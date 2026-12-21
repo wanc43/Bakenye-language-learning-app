@@ -13,7 +13,7 @@ The artifact is for testing only. It is not a Play Store release and is not sign
 Install:
 - Node.js 24
 - Android Studio 2026.1.4 or newer
-- Android SDK platform 37 and build tools 36.0.0
+- Android SDK platform 37.0 and build tools 36.0.0
 - The JDK supplied by the installed Android Studio (Capacitor 9 Android uses Java 21)
 
 Then run in PowerShell from the repository root:
