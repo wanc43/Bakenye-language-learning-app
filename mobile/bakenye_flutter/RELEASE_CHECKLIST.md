@@ -15,8 +15,10 @@ This checklist separates automated code verification from deployment, device tes
 
 ## Backend and security
 
-- [ ] Create/identify the dedicated Bakenye Supabase project. Never use Scholink credentials or project IDs.
+- [x] Identify the active Supabase project in the Bakenye organization (ref: `mmkucjtoulveeowyiccv`, region `eu-west-1`). Confirm it remains the intended production project before public launch; never use Scholink credentials or project IDs.
+- [ ] Reconcile the existing `learning_paths` / `learning_modules` schema with the Flutter contract (`learning_courses`, `learning_lessons`, `learning_exercises`, `learning_progress`) using an additive migration; do not drop or rewrite existing tables.
 - [ ] Review the complete migration sequence and backup/rollback plan.
+- [ ] Revoke public/anonymous execution of the flagged `public.rls_auto_enable()` SECURITY DEFINER event-trigger function.
 - [ ] Apply migrations to a non-production Bakenye staging project only after explicit approval.
 - [ ] Verify anonymous users can read only published courses, lessons and exercises.
 - [ ] Verify authenticated learners can read only their own progress and attempts.
