@@ -811,52 +811,29 @@ const fName = (s: string) => s.split('/').pop() || s;
 
 // Helper to verify user is admin in Supabase profiles or sandbox mode
 export const checkIsAdmin = async (user: any): Promise<boolean> => {
-  if (!user) return false;
-  
-  const email = user.email?.toLowerCase() || '';
-  if (
-    email === 'wanchaaaron@gmail.com' ||
-    email === 'aaronwancha@gmail.com' ||
-    email === 'superadmin@bakenye.com'
-  ) {
-    return true;
-  }
-  
-  // Query real Supabase profiles database table
-  const client = getSupabase();
-  if (client) {
-    try {
-      const { data, error } = await client
-        .from('profiles')
-        .select('role, is_admin')
-        .eq('id', user.id)
-        .single();
-      
-      if (!error && data) {
-        return (
-          data.role === 'super_admin' ||
-          data.role === 'admin' ||
-          data.role === 'historian' ||
-          data.role === 'community_leader' ||
-          data.role === 'reporter' ||
-          data.role === 'staff' ||
-          data.is_admin === true
-        );
-      }
-    } catch (err) {
-      console.error('checkIsAdmin table query failed:', err);
-    }
-  }
+  if (!user?.id) return false;
 
-  // 3. Fallback only to secure app_metadata (never trust user_metadata for authorization)
-  const appRole = (user.app_metadata?.role || '').toLowerCase();
-  return (
-    appRole === 'super_admin' ||
-    appRole === 'admin' ||
-    appRole === 'historian' ||
-    appRole === 'community_leader' ||
-    appRole === 'reporter' ||
-    appRole === 'staff'
-  );
+  const client = getSupabase();
+  if (!client) return false;
+
+  try {
+    // Authorization must come from trusted database state, never email addresses
+    // or user-editable user_metadata supplied by the browser.
+    const { data, error } = await client
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error('checkIsAdmin profile query failed:', error);
+      return false;
+    }
+
+    return data?.role === 'super_admin' || data?.role === 'admin';
+  } catch (error) {
+    console.error('checkIsAdmin failed closed:', error);
+    return false;
+  }
 };
 
