@@ -340,30 +340,9 @@ export default function App() {
         return;
       }
       try {
-        const { isConfigured } = getSupabaseConfig();
-        const email = user.email?.toLowerCase() || '';
-
-        // Unified Elder role override for testing & design review
-        if (email === 'superadmin@bakenye.com' || email === 'wanchaaaron@gmail.com' || email === 'aaronwancha@gmail.com') {
-          setAppUserRole('super_admin');
-          return;
-        }
-
-        // Real Supabase mode: STRICTLY query database profiles table, never use hardcoded emails or user_metadata for authorization
-        const client = getSupabase();
-        let rawRole = 'customer';
-        if (client) {
-          const { data, error } = await client
-            .from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .maybeSingle();
-          if (!error && data?.role) {
-            rawRole = data.role;
-          }
-        } else {
-          rawRole = user.app_metadata?.role || 'customer';
-        }
+        // Authorization uses only trusted Supabase app_metadata.
+        // profiles.role and email addresses are display data, not permission sources.
+        const rawRole = String(user.app_metadata?.role || 'customer').toLowerCase();
         
         if (rawRole === 'super_admin') {
           setAppUserRole('super_admin');
