@@ -14,7 +14,8 @@ import {
   BarChart2,
   Activity,
   Heart,
-  Home
+  Home,
+  GraduationCap
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -54,6 +55,7 @@ export default function Sidebar({
     { id: 'dashboard', label: (resolvedRole === 'reporter' || resolvedRole === 'historian') ? 'My Workspace' : (isElder ? 'Council Chamber' : 'Dashboard'), icon: LayoutDashboard },
     { id: 'users', label: isElder ? 'Heritage Guardians' : 'Users', icon: Users },
     { id: 'roles', label: isElder ? 'Council Hierarchy' : 'Roles & Permissions', icon: Shield },
+    { id: 'learning', label: 'Learning Courses', icon: GraduationCap },
     { id: 'content', label: (resolvedRole === 'reporter' || resolvedRole === 'historian') ? 'My Submissions' : (isElder ? 'Chronicled Wisdom' : 'Content'), icon: FileText },
     { id: 'media', label: (resolvedRole === 'reporter' || resolvedRole === 'historian') ? 'My Media' : (isElder ? 'Sacred Media Library' : 'Media Library'), icon: Image },
     { id: 'reports', label: 'Reports', icon: BarChart2 },
@@ -64,7 +66,7 @@ export default function Sidebar({
   let navItems = allNavItems;
   if (resolvedRole === 'admin' || resolvedRole === 'community_leader') {
     // Admins and Community Leaders see everything except roles, settings, system_health
-    navItems = allNavItems.filter(item => ['dashboard', 'users', 'content', 'media', 'reports', 'activity_logs'].includes(item.id));
+    navItems = allNavItems.filter(item => ['dashboard', 'users', 'content', 'learning', 'media', 'reports', 'activity_logs'].includes(item.id));
   } else if (resolvedRole === 'reporter' || resolvedRole === 'historian') {
     // Reporters and Historians see workspace, submissions, media
     navItems = allNavItems.filter(item => ['dashboard', 'content', 'media'].includes(item.id));
