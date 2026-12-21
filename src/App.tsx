@@ -45,6 +45,7 @@ const ReportsView = lazy(() => import('./components/admin/views/ReportsView'));
 const ActivityLogsView = lazy(() => import('./components/admin/views/ActivityLogsView'));
 const SettingsView = lazy(() => import('./components/admin/views/SettingsView'));
 const SystemHealthView = lazy(() => import('./components/admin/views/SystemHealthView'));
+const LearningView = lazy(() => import('./components/admin/views/LearningView'));
 
 /**
  * Beautiful Page Loader with pulsing Bakenyi cultural pattern.
@@ -220,10 +221,10 @@ function DashboardApp({ user, userRole, onLogout }: { user: any; userRole: any; 
 
   const getAllowedTabs = (role: string) => {
     if (role === 'super_admin') {
-      return ['dashboard', 'users', 'roles', 'content', 'media', 'reports', 'activity_logs', 'settings', 'system_health'];
+      return ['dashboard', 'users', 'roles', 'content', 'learning', 'media', 'reports', 'activity_logs', 'settings', 'system_health'];
     }
     if (role === 'admin' || role === 'community_leader') {
-      return ['dashboard', 'users', 'content', 'media', 'reports', 'activity_logs'];
+      return ['dashboard', 'users', 'content', 'learning', 'media', 'reports', 'activity_logs'];
     }
     if (role === 'reporter' || role === 'historian') {
       return ['dashboard', 'content', 'media'];
@@ -264,6 +265,8 @@ function DashboardApp({ user, userRole, onLogout }: { user: any; userRole: any; 
         return <RolesView currentUserRoleProp={resolvedRole} currentUserEmailProp={user?.email} />;
       case 'content':
         return <ContentView userRole={resolvedRole} />;
+      case 'learning':
+        return <LearningView />;
       case 'media':
         return <MediaView />;
       case 'reports':
