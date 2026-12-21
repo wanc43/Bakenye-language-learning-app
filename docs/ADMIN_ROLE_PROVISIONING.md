@@ -71,3 +71,8 @@ The script is not run by CI and has not been executed against the live project.
 The non-forced `npm audit fix` completed and the updated lockfile was committed to the development branch. The dependency workflow passed TypeScript and production build checks before committing. The audit now reports **6 remaining findings: 4 high, 1 moderate, 1 low, and 0 critical**, down from 27 findings including 4 critical. The remaining high findings include a Firebase dependency chain; npm reports that fully fixing it would require a breaking Firebase upgrade. That upgrade was deliberately not forced.
 
 The application CI and Deno Edge Function checks also passed on the development branch after the role-provisioning changes. A fresh CI run is being triggered against the dependency-update commit.
+
+
+## Updated dependency audit result
+
+The unused `firebase` package was removed after confirming there are no Firebase imports in the application source. This removed the vulnerable Firebase/Firestore dependency chain without a breaking major-version upgrade. The compatible lockfile update passed TypeScript and production build checks. The latest audit reports **2 remaining findings: 1 moderate and 1 low, with 0 high and 0 critical**.
