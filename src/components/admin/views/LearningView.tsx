@@ -23,7 +23,7 @@ export default function LearningView() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
-  async function load() {
+  async function load(preferredCourseId?: string) {
     const client = getSupabase();
     if (!client) { setMessage('Connect Supabase before creating learning content.'); return; }
     setBusy(true);
@@ -33,8 +33,11 @@ export default function LearningView() {
     else {
       const list = (data || []) as Course[];
       setCourses(list);
-      if (!selectedCourse || !list.some(course => course.id === selectedCourse)) {
+      const currentCourseId = preferredCourseId || selectedCourse;
+      if (!currentCourseId || !list.some(course => course.id === currentCourseId)) {
         setSelectedCourse(list[0]?.id || '');
+      } else if (preferredCourseId) {
+        setSelectedCourse(preferredCourseId);
       }
       setMessage('');
     }
@@ -87,7 +90,7 @@ export default function LearningView() {
     if (error) setMessage(error.message);
     else {
       setCourseForm(emptyCourse); setSelectedCourse(data.id); setMessage('Course saved.');
-      await load();
+      await load(data.id);
     }
   }
 
