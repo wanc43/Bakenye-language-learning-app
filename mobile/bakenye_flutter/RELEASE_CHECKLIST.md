@@ -2,31 +2,32 @@
 
 Status: **NOT READY FOR PUBLIC RELEASE**
 
-This checklist separates automated code verification from deployment, device testing and operational readiness. A checked CI item must be backed by a successful run for the exact release commit.
+This checklist separates automated code verification from deployment, device testing and operational readiness. A green CI run proves only the checks it actually executed.
 
 ## Automated verification
 
-- [x] Flutter static analysis passed in CI for the M8 source commit.
-- [x] Flutter widget tests passed in CI for the M8 source commit.
-- [x] Android debug APK compiled in CI for the M8 source commit.
-- [x] Debug APK artifact uploaded and its SHA-256 recorded.
+- [x] Flutter static analysis passed on commit `5261e6f8079493d55d1e2b6a7f22d8c299300435` (GitHub Actions run 50905484437).
+- [x] Flutter widget tests passed on the same commit.
+- [x] Android debug APK compiled on the same commit.
+- [x] Debug APK artifact uploaded: `bakenye-android-debug-apk`; SHA-256 `d0201060e264e040a8ef5e4df02228f72fa1ffed1cbf3d50786de25f3bfe2476`.
 - [ ] Re-run all Android CI gates against the final release candidate commit.
 - [ ] Add integration tests for sign-up, sign-in, sign-out, published catalogue loading, attempt submission and progress refresh against a dedicated Bakenye test project.
 
 ## Backend and security
 
 - [x] Identify the active Supabase project in the Bakenye organization (ref: `mmkucjtoulveeowyiccv`, region `eu-west-1`). Confirm it remains the intended production project before public launch; never use Scholink credentials or project IDs.
-- [ ] Reconcile the existing `learning_paths` / `learning_modules` schema with the Flutter contract (`learning_courses`, `learning_lessons`, `learning_exercises`, `learning_progress`) using an additive migration; do not drop or rewrite existing tables.
+- [x] Confirm the Flutter learning tables and RPCs are deployed by the additive migration sequence. Existing legacy tables were not dropped or rewritten.
 - [ ] Review the complete migration sequence and backup/rollback plan.
-- [ ] Revoke public/anonymous execution of the flagged `public.rls_auto_enable()` SECURITY DEFINER event-trigger function.
-- [ ] Apply migrations to a non-production Bakenye staging project only after explicit approval.
-- [ ] Verify anonymous users can read only published courses, lessons and exercises.
-- [ ] Verify authenticated learners can read only their own progress and attempts.
-- [ ] Verify answer keys and private idempotency records are inaccessible through the Data API.
+- [x] Confirm RLS policies restrict course and lesson reads to published content, and exercise reads to exercises belonging to published lessons and courses.
+- [x] Confirm learner progress and attempt SELECT policies are scoped to `auth.uid() = user_id`.
+- [x] Confirm answer-key rows have an editor-only RLS policy; the mobile client does not select answer keys.
+- [x] Confirm private idempotency records have RLS enabled and no client SELECT grant/policy.
+- [x] Confirm `public.rls_auto_enable()` is a SECURITY DEFINER event-trigger function whose execute ACL is limited to `postgres` and `service_role`; anonymous and authenticated execute privileges are absent.
 - [ ] Verify editor authorization and publishing workflow with separate learner and editor accounts.
-- [ ] Verify idempotent retry behaviour, request-ID payload mismatch rejection, and streak calculation.
-- [ ] Configure authentication email confirmation, password recovery, redirect URLs and abuse protections.
+- [ ] Exercise idempotent retry behaviour, request-ID payload mismatch rejection, and streak calculation using authenticated integration tests.
+- [ ] Configure and test authentication email confirmation, password recovery, redirect URLs and abuse protections.
 - [ ] Confirm backups, monitoring, rate limits and incident recovery procedures.
+- [ ] Add verified course, lesson and exercise content. The learning tables currently contain no published learning rows.
 
 ## Physical-device and UX testing
 
@@ -60,4 +61,4 @@ This checklist separates automated code verification from deployment, device tes
 
 ## Release decision
 
-Do not describe Bakenye as production-ready or publish it publicly until all mandatory backend, physical-device, content, privacy and signed-release items are complete. A green CI run proves only the checks that CI actually executed.
+Do not describe Bakenye as production-ready or publish it publicly until all mandatory backend, physical-device, content, privacy and signed-release items are complete. Authenticated integration tests and physical-device verification are still outstanding.
