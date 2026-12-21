@@ -642,37 +642,10 @@ export const updateUserStatus = async (id: string, status: UserProfile['status']
   return null;
 };
 
-export const updateUserRole = async (id: string, role: UserProfile['role']): Promise<UserProfile | null> => {
-  console.log('[ADMIN_USER_DEBUG] Selected updateUserRole user ID:', id);
-  const valid = isValidUUID(id);
-  console.log(`[ADMIN_USER_DEBUG] UUID validation result for updateUserRole ID "${id}":`, valid ? 'VALID' : 'INVALID');
-  if (!valid) {
-    console.error(`[ADMIN_USER_DEBUG] Operation rejected: ID "${id}" is not a valid UUID.`);
-    return null;
-  }
-
-  const client = getSupabase();
-  if (client) {
-    try {
-      const { data, error } = await client.from('profiles').update({ role }).eq('id', id).select().single();
-      if (!error && data) {
-        const mapped: UserProfile = {
-          id: data.id,
-          email: data.email,
-          role: data.role,
-          status: data.status,
-          full_name: data.name || data.full_name || '',
-          avatar_url: data.avatar_url || '',
-          created_at: data.created_at
-        };
-        return mapped;
-      }
-      console.error('[ADMIN_USER_DEBUG] Supabase updateUserRole query error:', error);
-    } catch (e) {
-      console.error('[ADMIN_USER_DEBUG] Supabase updateUserRole exception:', e);
-    }
-  }
-  return null;
+export const updateUserRole = async (_id: string, _role: UserProfile['role']): Promise<UserProfile | null> => {
+  // Auth roles live in Supabase Auth app_metadata and must only be changed
+  // by a trusted server-side Admin API workflow. Never update profiles.role.
+  throw new Error('Role changes are disabled in the browser. Use the secure server-side admin provisioning process.');
 };
 
 export const updateUserProfile = async (id: string, updates: Partial<UserProfile>): Promise<UserProfile | null> => {
