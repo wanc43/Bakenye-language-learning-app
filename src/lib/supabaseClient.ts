@@ -642,10 +642,46 @@ export const updateUserStatus = async (id: string, status: UserProfile['status']
   return null;
 };
 
-export const updateUserRole = async (_id: string, _role: UserProfile['role']): Promise<UserProfile | null> => {
-  // Auth roles live in Supabase Auth app_metadata and must only be changed
-  // by a trusted server-side Admin API workflow. Never update profiles.role.
-  throw new Error('Role changes are disabled in the browser. Use the secure server-side admin provisioning process.');
+export const updateUserRole = async (id: string, role: UserProfile['role']): Promise<UserProfile | null> => {
+  const client = getSupabase();
+  if (!client) throw new Error('Supabase is not configured.');
+
+  const { data, error } = await client.functions.invoke('admin-set-user-role', {
+    body: { userId: id, role },
+  });
+  if (error) {
+    throw new Error(error.message || 'Secure role assignment failed. Confirm the admin-set-user-role function is deployed.');
+  }
+  if (data?.warning) {
+    console.warn(data.warning);
+  }
+  if (!data?.userId || data.userId !== id || data.role !== role) {
+    throw new Error(data?.error || 'The server did not confirm the requested role change.');
+  }
+
+  const { data: profile, error: profileError } = await client
+    .from('profiles')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  if (profileError || !profile) {
+    return {
+      id,
+      email: data.email || '',
+      role,
+      status: 'active',
+      created_at: new Date().toISOString(),
+    };
+  }
+  return {
+    id: profile.id,
+    email: profile.email || data.email || '',
+    role,
+    status: profile.status || 'active',
+    full_name: profile.name || profile.full_name || '',
+    avatar_url: profile.avatar_url || '',
+    created_at: profile.created_at || new Date().toISOString(),
+  };
 };
 
 export const updateUserProfile = async (id: string, updates: Partial<UserProfile>): Promise<UserProfile | null> => {
