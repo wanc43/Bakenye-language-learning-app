@@ -17,7 +17,9 @@ This checklist separates automated code verification from deployment, device tes
 
 - [x] Identify the active Supabase project in the Bakenye organization (ref: `mmkucjtoulveeowyiccv`, region `eu-west-1`). Confirm it remains the intended production project before public launch; never use Scholink credentials or project IDs.
 - [x] Confirm the Flutter learning tables and RPCs are deployed by the additive migration sequence. Existing legacy tables were not dropped or rewritten.
-- [ ] Review the complete migration sequence and backup/rollback plan.
+- [x] Recover the complete applied migration sequence from `supabase_migrations.schema_migrations` and restore the four versioned SQL files under `supabase/migrations/`.
+- [x] Reconcile the recovered Flutter learning-engine schema with the live tables, RPCs and RLS policies; no destructive changes were made.
+- [ ] Document and verify a production backup/restore and rollback plan before future database changes.
 - [x] Confirm RLS policies restrict course and lesson reads to published content, and exercise reads to exercises belonging to published lessons and courses.
 - [x] Confirm learner progress and attempt SELECT policies are scoped to `auth.uid() = user_id`.
 - [x] Confirm answer-key rows have an editor-only RLS policy; the mobile client does not select answer keys.
