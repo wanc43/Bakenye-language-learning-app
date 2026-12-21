@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { BookOpen, Plus, RefreshCw, Save } from 'lucide-react';
 import { getSupabase } from '../../../lib/supabaseClient';
 
@@ -34,14 +34,14 @@ export default function LearningView() {
   }
   useEffect(()=>{void load();},[]);
 
-  async function createCourse(e:React.FormEvent) {
+  async function createCourse(e:FormEvent) {
     e.preventDefault();const client=getSupabase();if(!client)return;
     setBusy(true);setMessage('');
     const slug=courseForm.slug.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
     const {error}=await client.from('learning_courses').insert({...courseForm,slug});
     setBusy(false);if(error)setMessage(error.message);else{setCourseForm(emptyCourse);setMessage('Course saved.');await load();}
   }
-  async function createLesson(e:React.FormEvent) {
+  async function createLesson(e:FormEvent) {
     e.preventDefault();const client=getSupabase();if(!client||!selectedCourse)return;
     setBusy(true);setMessage('');
     const slug=lessonForm.slug.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
