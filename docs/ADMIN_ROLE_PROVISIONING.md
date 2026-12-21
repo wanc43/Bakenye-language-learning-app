@@ -64,3 +64,10 @@ node scripts/bootstrap-super-admin.mjs
 Replace the placeholders locally. Never commit them, paste the service-role key into ChatGPT, or place it in any `VITE_*` variable. After the script confirms success, sign out and sign in again. Then deploy `admin-set-user-role` so that the super administrator can securely delegate other roles from the app.
 
 The script is not run by CI and has not been executed against the live project.
+
+
+## Dependency remediation status (December 2026)
+
+The non-forced `npm audit fix` completed and the updated lockfile was committed to the development branch. The dependency workflow passed TypeScript and production build checks before committing. The audit now reports **6 remaining findings: 4 high, 1 moderate, 1 low, and 0 critical**, down from 27 findings including 4 critical. The remaining high findings include a Firebase dependency chain; npm reports that fully fixing it would require a breaking Firebase upgrade. That upgrade was deliberately not forced.
+
+The application CI and Deno Edge Function checks also passed on the development branch after the role-provisioning changes. A fresh CI run is being triggered against the dependency-update commit.
