@@ -293,7 +293,7 @@ export default function UsersView({ currentUserRoleProp, currentUserEmailProp }:
     console.log('[ADMIN_USER_DEBUG] Delete button clicked for user:', user);
     console.log('[ADMIN_USER_DEBUG] Selected delete user ID:', user?.id);
 
-    if (currentUserRole !== 'admin' && currentUserRole !== 'super_admin') {
+    if (currentUserRole !== 'super_admin') {
       alert('Access Denied: Only Elders can delete user profiles.');
       return;
     }
@@ -429,7 +429,7 @@ export default function UsersView({ currentUserRoleProp, currentUserEmailProp }:
       </div>
 
       {/* Security Warning for Non-Admins */}
-      {!isAuthLoading && currentUserRole !== 'admin' && currentUserRole !== 'super_admin' && (
+      {!isAuthLoading && currentUserRole !== 'super_admin' && (
         <div className="bg-amber-500/10 border border-amber-500/20 p-4 rounded-2xl flex items-start gap-3 shadow-xs">
           <ShieldAlert className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
           <div className="space-y-1">
