@@ -6,13 +6,21 @@ This is a native Flutter Android application, kept separate from the existing Re
 
 - Home, Learn, Heritage and Profile sections.
 - Guest browsing of published courses and lessons.
-- Email/password sign-up, sign-in and sign-out when Bakenye Supabase public credentials are configured.
+- Email/password sign-up, sign-in and sign-out using the Bakenye Supabase Auth project.
 - Published learning catalogue, lesson content and supported multiple-choice / true-false exercises.
-- Server-authoritative exercise scoring, completion and XP are implemented in the client contract; they become active after the pending database migration is deployed.
-- Learner progress dashboard is designed for server-calculated streaks using the Kampala calendar; streak RPC deployment is pending.
-- Idempotent attempt submission uses `submit_learning_attempt_idempotent`; the required RPC is pending deployment.
+- Server-authoritative exercise scoring, completion and XP through the deployed learning RPCs.
+- Learner progress dashboard with server-calculated streaks using the Kampala calendar.
+- Idempotent attempt submission through `submit_learning_attempt_idempotent`.
 - Local persistence of unconfirmed submissions so retries after app restarts reuse the same request ID.
 - No fabricated Lukenye vocabulary, translations or recordings.
+
+## Backend status
+
+The Flutter client is configured for the Bakenye Supabase project (`mmkucjtoulveeowyiccv`) using its public publishable key. The additive learning migrations are applied to the live project, including the learning catalogue, learner progress and attempt tables, RLS policies, server-side scoring, idempotent submission and streak RPCs.
+
+The client reads from `learning_courses`, `learning_lessons`, `learning_exercises` and the signed-in learner's `learning_progress`. Attempts are scored by the server; answer keys are stored separately and are not selected by the mobile client. The existing `submit_learning_attempt` RPC remains available for the web client.
+
+**Important:** The learning tables currently contain no published course, lesson or exercise rows. The database schema and RPCs exist, but learners will see an empty catalogue until administrators add and publish verified learning content. Authentication and real-device end-to-end flows still need to be exercised with a test account before calling the integration production-verified.
 
 ## Offline behaviour
 
@@ -31,21 +39,15 @@ flutter test
 flutter build apk --debug
 ```
 
-The app is configured by default for the Bakenye Supabase project (`mmkucjtoulveeowyiccv`) using its public publishable key. Both values are compile-time overridable for staging or key rotation:
+The app is configured by default for the Bakenye Supabase project. Both values are compile-time overridable for staging or key rotation:
 
 ```sh
 flutter build apk --debug \
   --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
-  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_ANON_OR_PUBLISHABLE_KEY
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
 ```
 
 The publishable key is intentionally public and protected by database RLS. Never put a Supabase secret/service-role key in the mobile app. Do not use Scholink credentials for Bakenye.
-
-## Backend contract
-
-The mobile adapter reads published records from `learning_courses`, `learning_lessons`, `learning_exercises`, and the signed-in learner's `learning_progress`. Attempts are sent through `submit_learning_attempt_idempotent`; the existing two-argument `submit_learning_attempt` remains available for the web client. Streaks are read from `get_my_learning_streak`.
-
-The Bakenye Supabase project is identified and the Flutter client is configured. Authentication can use the existing Auth service. The live database currently has `learning_paths`, `learning_modules`, `lessons`, `exercises` and `lesson_progress`, while this Flutter app expects `learning_courses`, `learning_lessons`, `learning_exercises` and `learning_progress`. The additive Flutter learning migration, server-side attempt/streak functions and a small RLS security fix still require review and approval before catalogue loading, scoring and synced progress can work. Existing tables and content are not dropped or rewritten. The Android build never changes the database.
 
 ## Verification and release limitations
 
