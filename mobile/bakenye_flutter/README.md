@@ -8,9 +8,9 @@ This is a native Flutter Android application, kept separate from the existing Re
 - Guest browsing of published courses and lessons.
 - Email/password sign-up, sign-in and sign-out when Bakenye Supabase public credentials are configured.
 - Published learning catalogue, lesson content and supported multiple-choice / true-false exercises.
-- Server-authoritative exercise scoring, completion and XP; the client never fetches answer keys.
-- Learner progress dashboard with server-calculated streaks using the Kampala calendar.
-- Idempotent attempt submission through `submit_learning_attempt_idempotent`.
+- Server-authoritative exercise scoring, completion and XP are implemented in the client contract; they become active after the pending database migration is deployed.
+- Learner progress dashboard is designed for server-calculated streaks using the Kampala calendar; streak RPC deployment is pending.
+- Idempotent attempt submission uses `submit_learning_attempt_idempotent`; the required RPC is pending deployment.
 - Local persistence of unconfirmed submissions so retries after app restarts reuse the same request ID.
 - No fabricated Lukenye vocabulary, translations or recordings.
 
@@ -45,7 +45,7 @@ The publishable key is intentionally public and protected by database RLS. Never
 
 The mobile adapter reads published records from `learning_courses`, `learning_lessons`, `learning_exercises`, and the signed-in learner's `learning_progress`. Attempts are sent through `submit_learning_attempt_idempotent`; the existing two-argument `submit_learning_attempt` remains available for the web client. Streaks are read from `get_my_learning_streak`.
 
-The Bakenye Supabase project is identified and the Flutter client is configured. Its existing learning schema does not yet match the Flutter contract; the additive learning migration and server-side attempt/streak functions still require review and deployment before published courses, scoring and synced progress can work. The Android build never changes the database.
+The Bakenye Supabase project is identified and the Flutter client is configured. Authentication can use the existing Auth service. The live database currently has `learning_paths`, `learning_modules`, `lessons`, `exercises` and `lesson_progress`, while this Flutter app expects `learning_courses`, `learning_lessons`, `learning_exercises` and `learning_progress`. The additive Flutter learning migration, server-side attempt/streak functions and a small RLS security fix still require review and approval before catalogue loading, scoring and synced progress can work. Existing tables and content are not dropped or rewritten. The Android build never changes the database.
 
 ## Verification and release limitations
 
