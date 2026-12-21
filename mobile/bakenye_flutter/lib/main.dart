@@ -625,43 +625,6 @@ class ProfilePage extends StatelessWidget {
       );
 }
 
-class _PlaceholderPage extends StatelessWidget {
-  const _PlaceholderPage({
-    required this.icon,
-    required this.title,
-    required this.description,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 54, color: const Color(0xFF142B45)),
-            const SizedBox(height: 18),
-            Text(title,
-                style:
-                    const TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            Text(
-              description,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFF667085), height: 1.5),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _SectionHeading extends StatelessWidget {
   const _SectionHeading({required this.title});
 
