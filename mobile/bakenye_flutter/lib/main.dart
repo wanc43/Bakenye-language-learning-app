@@ -23,11 +23,16 @@ Future<void> main() async {
     );
   }
 
-  runApp(const BakenyeApp());
+  runApp(BakenyeApp(
+    supabaseConfigured: _supabaseUrl.isNotEmpty &&
+        _supabasePublishableKey.isNotEmpty,
+  ));
 }
 
 class BakenyeApp extends StatelessWidget {
-  const BakenyeApp({super.key});
+  const BakenyeApp({super.key, this.supabaseConfigured = false});
+
+  final bool supabaseConfigured;
 
   @override
   Widget build(BuildContext context) {
@@ -53,13 +58,15 @@ class BakenyeApp extends StatelessWidget {
           centerTitle: false,
         ),
       ),
-      home: const BakenyeShell(),
+      home: BakenyeShell(supabaseConfigured: supabaseConfigured),
     );
   }
 }
 
 class BakenyeShell extends StatefulWidget {
-  const BakenyeShell({super.key});
+  const BakenyeShell({super.key, this.supabaseConfigured = false});
+
+  final bool supabaseConfigured;
 
   @override
   State<BakenyeShell> createState() => _BakenyeShellState();
@@ -67,13 +74,6 @@ class BakenyeShell extends StatefulWidget {
 
 class _BakenyeShellState extends State<BakenyeShell> {
   int _selectedIndex = 0;
-
-  static const _pages = <Widget>[
-    HomePage(),
-    LearningPage(),
-    HeritagePage(),
-    ProfilePage(),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +91,15 @@ class _BakenyeShellState extends State<BakenyeShell> {
           ),
         ],
       ),
-      body: IndexedStack(index: _selectedIndex, children: _pages),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          const HomePage(),
+          LearningPage(supabaseConfigured: supabaseConfigured),
+          const HeritagePage(),
+          ProfilePage(supabaseConfigured: supabaseConfigured),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) =>
@@ -195,11 +203,13 @@ class HomePage extends StatelessWidget {
 }
 
 class LearningPage extends StatelessWidget {
-  const LearningPage({super.key});
+  const LearningPage({super.key, required this.supabaseConfigured});
+
+  final bool supabaseConfigured;
 
   @override
   Widget build(BuildContext context) {
-    if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
+    if (supabaseConfigured) {
       return const PublishedLearningPage();
     }
     return const _PreviewLearningPage();
@@ -623,11 +633,13 @@ class _HeritageCollectionCard extends StatelessWidget {
 }
 
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({super.key, required this.supabaseConfigured});
+
+  final bool supabaseConfigured;
 
   @override
   Widget build(BuildContext context) => AccountPage(
-        supabaseConfigured: _supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty,
+        supabaseConfigured: supabaseConfigured,
       );
 }
 
