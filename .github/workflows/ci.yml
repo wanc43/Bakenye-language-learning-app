@@ -6,7 +6,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -17,23 +17,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Apply non-breaking dependency security fixes
-        run: npm audit fix || true
       - name: Summarize dependency security findings
         run: |
           npm audit --json > npm-audit.json || true
           node -e "const a=require('./npm-audit.json'); const rows=Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,direct:v.isDirect,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{title:x.title,range:x.range,url:x.url})})); console.log(JSON.stringify({totals:a.metadata?.vulnerabilities,packages:rows},null,2));"
       - run: npm run lint
       - run: npm run build
-      - name: Save patched lockfile on development branch
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/build/')
-        run: |
-          if git diff --quiet -- package-lock.json; then
-            echo "No dependency lockfile changes."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "chore: apply non-breaking dependency security updates"
-          git push
