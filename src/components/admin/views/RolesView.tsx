@@ -104,19 +104,6 @@ export default function RolesView({ currentUserRoleProp, currentUserEmailProp }:
     const userToChange = users.find(u => u.id === id);
     if (!userToChange) return;
 
-    const isPrimaryElder = userToChange.email === 'aaronwancha@gmail.com' || userToChange.email === 'wanchaaaron@gmail.com' || userToChange.email === 'superadmin@bakenye.com';
-    if (isPrimaryElder && newRole !== 'super_admin' && newRole !== 'admin') {
-      alert('Action Blocked: To prevent lockout, you cannot revoke Elder/Admin role from the primary account.');
-      logAdminActivity(
-        'Elder',
-        'Role Demotion Blocked',
-        `Attempted to demote primary Elder ${userToChange.email} to ${newRole.toUpperCase()} but was blocked to prevent platform lockout.`,
-        'Roles',
-        'Warning',
-        id
-      );
-      return;
-    }
 
     setUpdatingId(id);
     try {
