@@ -3,7 +3,8 @@ name: Flutter Android MVP
 on:
   push:
     branches:
-      - feat/flutter-android-mvp
+      - feat/flutter-app-integration
+      - main
     paths:
       - 'mobile/bakenye_flutter/**'
       - '.github/workflows/flutter-android.yml'
