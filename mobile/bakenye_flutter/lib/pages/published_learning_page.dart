@@ -69,7 +69,7 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
               }
               if (snapshot.hasError) {
                 return _LoadMessage(
-                  message: 'Published courses could not be loaded. Check your connection and try again.',
+                  message: 'Bakenye's published course catalogue is unavailable. The learning database migration may still be pending; check your connection and retry.',
                   onRetry: _reload,
                 );
               }
@@ -139,7 +139,7 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
             }
             if (snapshot.hasError) {
               return _LoadMessage(
-                message: 'Lessons could not be loaded. Check your connection and try again.',
+                message: 'Lessons are unavailable. The learning database migration may still be pending; check your connection and retry.',
                 onRetry: () => setState(() {
                   _lessons = widget.repository.getPublishedLessons(widget.course.id);
                 }),
@@ -415,7 +415,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
             }
             if (snapshot.hasError) {
               return _LoadMessage(
-                message: 'Lesson exercises could not be loaded. Check your connection and try again.',
+                message: 'Exercises are unavailable. The learning database migration may still be pending; check your connection and retry.',
                 onRetry: () => setState(() {
                   _exercises = widget.repository.getPublishedExercises(widget.lesson.id);
                 }),
