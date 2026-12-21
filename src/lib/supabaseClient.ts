@@ -809,54 +809,10 @@ export const deleteMediaFile = async (name: string): Promise<boolean> => {
 
 const fName = (s: string) => s.split('/').pop() || s;
 
-// Helper to verify user is admin in Supabase profiles or sandbox mode
+// Admin authorization is based only on trusted Supabase app_metadata.
+// Never use profiles.role, user_metadata, or email allowlists for access control.
 export const checkIsAdmin = async (user: any): Promise<boolean> => {
   if (!user) return false;
-  
-  const email = user.email?.toLowerCase() || '';
-  if (
-    email === 'wanchaaaron@gmail.com' ||
-    email === 'aaronwancha@gmail.com' ||
-    email === 'superadmin@bakenye.com'
-  ) {
-    return true;
-  }
-  
-  // Query real Supabase profiles database table
-  const client = getSupabase();
-  if (client) {
-    try {
-      const { data, error } = await client
-        .from('profiles')
-        .select('role, is_admin')
-        .eq('id', user.id)
-        .single();
-      
-      if (!error && data) {
-        return (
-          data.role === 'super_admin' ||
-          data.role === 'admin' ||
-          data.role === 'historian' ||
-          data.role === 'community_leader' ||
-          data.role === 'reporter' ||
-          data.role === 'staff' ||
-          data.is_admin === true
-        );
-      }
-    } catch (err) {
-      console.error('checkIsAdmin table query failed:', err);
-    }
-  }
-
-  // 3. Fallback only to secure app_metadata (never trust user_metadata for authorization)
-  const appRole = (user.app_metadata?.role || '').toLowerCase();
-  return (
-    appRole === 'super_admin' ||
-    appRole === 'admin' ||
-    appRole === 'historian' ||
-    appRole === 'community_leader' ||
-    appRole === 'reporter' ||
-    appRole === 'staff'
-  );
+  const appRole = String(user.app_metadata?.role || '').toLowerCase();
+  return ['super_admin', 'admin', 'historian', 'community_leader', 'reporter', 'staff'].includes(appRole);
 };
-
