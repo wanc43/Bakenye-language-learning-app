@@ -13,7 +13,7 @@ Future<void> main() async {
   if (_supabaseUrl.isNotEmpty && _supabaseAnonKey.isNotEmpty) {
     await Supabase.initialize(
       url: _supabaseUrl,
-      anonKey: _supabaseAnonKey,
+      publishableKey: _supabaseAnonKey,
     );
   }
 
@@ -614,6 +614,7 @@ class _HeritageCollectionCard extends StatelessWidget {
           ),
         ),
       );
+}
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
