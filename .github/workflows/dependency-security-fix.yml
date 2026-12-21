@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - build/mvp-learning-system
+    paths:
+      - package.json
+      - package-lock.json
   workflow_dispatch:
 
 permissions:
