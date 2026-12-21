@@ -13,6 +13,8 @@ const allowedRoles = new Set([
   'community_leader',
   'reporter',
   'staff',
+  'member',
+  'public',
   'customer',
 ]);
 
