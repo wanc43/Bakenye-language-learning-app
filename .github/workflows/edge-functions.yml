@@ -24,4 +24,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check role provisioning function
-        run: deno check supabase/functions/admin-set-user-role/index.ts
+        run: deno check --node-modules-dir=none supabase/functions/admin-set-user-role/index.ts
