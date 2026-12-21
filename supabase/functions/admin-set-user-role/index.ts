@@ -99,5 +99,5 @@ Deno.serve(async (req: Request) => {
     }, 200);
   }
 
-  return json({ userId, role, message: 'Role updated. The target user must refresh their session.' });
+  return json({ userId, role, email: updated.user.email ?? '', message: 'Role updated. The target user must refresh their session.' });
 });
