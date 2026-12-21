@@ -37,7 +37,6 @@ create table if not exists public.learning_exercises (
   prompt text not null,
   exercise_type text not null default 'text' check (exercise_type in ('text','multiple_choice')),
   options jsonb not null default '[]'::jsonb check (jsonb_typeof(options) = 'array'),
-  answer_key text,
   explanation text not null default '',
   sort_order integer not null default 0,
   created_at timestamptz not null default now()
