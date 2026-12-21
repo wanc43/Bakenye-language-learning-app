@@ -223,8 +223,11 @@ function DashboardApp({ user, userRole, onLogout }: { user: any; userRole: any; 
     if (role === 'super_admin') {
       return ['dashboard', 'users', 'roles', 'content', 'learning', 'media', 'reports', 'activity_logs', 'settings', 'system_health'];
     }
-    if (role === 'admin' || role === 'community_leader') {
+    if (role === 'admin') {
       return ['dashboard', 'users', 'content', 'learning', 'media', 'reports', 'activity_logs'];
+    }
+    if (role === 'community_leader') {
+      return ['dashboard', 'content', 'media', 'reports', 'activity_logs'];
     }
     if (role === 'reporter' || role === 'historian') {
       return ['dashboard', 'content', 'media'];
