@@ -527,7 +527,7 @@ class _ExerciseCard extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   value: option.id,
                   groupValue: selectedId,
-                  onChanged: enabled && selectedId == null
+                  onChanged: enabled
                       ? (value) {
                           if (value != null) onSelected(value);
                         }
