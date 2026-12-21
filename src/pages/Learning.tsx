@@ -100,8 +100,9 @@ export default function Learning() {
   async function submitAnswer(exercise: ExerciseRow) {
     const optionId = answers[exercise.id];
     if (!client || !optionId) return;
-    const { data, error: answerError } = await client.schema('private')
-      .rpc('check_exercise_answer', { p_exercise_id: exercise.id, p_option_id: optionId });
+    const { data, error: answerError } = await client.functions.invoke('check-exercise-answer', {
+      body: { exercise_id: exercise.id, option_id: optionId }
+    });
     if (answerError) {
       setFeedback(current => ({ ...current, [exercise.id]: 'Could not check this answer. Please try again.' }));
       return;
