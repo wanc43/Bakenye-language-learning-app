@@ -54,7 +54,7 @@ export const isProduction = (): boolean => {
 export const getSupabaseConfig = () => {
   const metaEnv = (import.meta as any).env || {};
   const url = String(metaEnv.VITE_SUPABASE_URL || (typeof process !== 'undefined' ? process.env?.VITE_SUPABASE_URL : '') || '').trim();
-  const key = String(metaEnv.VITE_SUPABASE_ANON_KEY || (typeof process !== 'undefined' ? process.env?.VITE_SUPABASE_ANON_KEY : '') || '').trim();
+  const key = String(metaEnv.VITE_SUPABASE_PUBLISHABLE_KEY || metaEnv.VITE_SUPABASE_ANON_KEY || (typeof process !== 'undefined' ? (process.env?.VITE_SUPABASE_PUBLISHABLE_KEY || process.env?.VITE_SUPABASE_ANON_KEY) : '') || '').trim();
   
   let isValidUrl = false;
   if (url) {
@@ -66,7 +66,7 @@ export const getSupabaseConfig = () => {
     }
   }
 
-  const isPlaceholder = url === 'https://your-project.supabase.co' || key === 'your-anon-key-here';
+  const isPlaceholder = url === 'https://your-project.supabase.co' || key === 'your-anon-key-here' || key === 'your-publishable-key-here';
   const isConfigured = url !== '' && key !== '' && !isPlaceholder && isValidUrl;
 
   return { url, key, isConfigured, isPlaceholder, isValidUrl };
