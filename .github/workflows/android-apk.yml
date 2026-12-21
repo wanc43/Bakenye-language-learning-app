@@ -71,7 +71,6 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           roots = [Path("android"), Path("node_modules/@capacitor/android")]
           patched = 0
@@ -79,22 +78,24 @@ jobs:
               if not root.exists():
                   continue
               for gradle_file in root.rglob("build.gradle"):
-                  source = gradle_file.read_text()
-                  if "compileSdkMinor" in source:
+                  source_lines = gradle_file.read_text().splitlines()
+                  if any("compileSdkMinor" in line for line in source_lines):
                       continue
-                  updated, count = re.subn(
-                      r"(?m)^(\\s*compileSdk\\s*=.*)$",
-                      r"\\1\\n    compileSdkMinor = 0",
-                      source,
-                  )
-                  if count:
-                      gradle_file.write_text(updated)
-                      patched += count
+                  output_lines = []
+                  changes = 0
+                  for line in source_lines:
+                      output_lines.append(line)
+                      if line.lstrip().startswith("compileSdk ="):
+                          indent = line[:len(line) - len(line.lstrip())]
+                          output_lines.append(indent + "compileSdkMinor = 0")
+                          changes += 1
+                  if changes:
+                      gradle_file.write_text("\n".join(output_lines) + "\n")
+                      patched += changes
           if patched < 2:
               raise SystemExit(f"Expected to patch app and Capacitor Android modules; patched {patched}")
           print(f"Configured minor API level 0 in {patched} Android modules")
           PY
-
       - name: Sync web assets to Android
         run: npx cap sync android
 
