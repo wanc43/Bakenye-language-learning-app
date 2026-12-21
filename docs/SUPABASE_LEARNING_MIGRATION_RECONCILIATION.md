@@ -64,3 +64,18 @@ The old feature branch contains legacy migration files defining a different `is_
 4. Only after that validation should any migration be considered for production. No production migration has been applied as part of this work.
 
 For Supabase CLI v3, database commands target the local stack by default; explicitly select the remote project with `--remote=<project-ref>` when intentionally pulling from a hosted project. See the [CLI v3 migration guide](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3).
+
+## Additional catalog verification
+
+The live catalog also confirms these important details:
+
+- The idempotency primary key is `(user_id, request_id)`; it prevents duplicate processing for the same learner/request pair.
+- Attempts and progress have learner ownership foreign keys and score/count checks; lessons and courses use cascading relationships.
+- Exercises are unique by `(lesson_id, exercise_order)`; lessons are unique by `(course_id, lesson_order)` and `(course_id, slug)`.
+- The attempt submission implementation and idempotent wrapper are `SECURITY DEFINER` functions in the private schema with an empty `search_path`. Their execute ACLs are restricted to authenticated users and the database owner. The public wrappers are invoker functions; anonymous execution is not granted for submission.
+- The server calculates scores from answer keys and awards first-completion XP only when the score reaches 70%. The app sends answers but never receives answer keys.
+- The streak RPC uses the `Africa/Kampala` calendar date, matching the project's operating timezone.
+- No triggers were returned for the Flutter learning tables in the catalog query.
+- The Supabase security issue check completed and returned no warning-level security findings at the time of review.
+
+These details are recorded to guide reconstruction. They are not a substitute for a full schema dump and must be verified again against a fresh database before a restored migration set is accepted.
