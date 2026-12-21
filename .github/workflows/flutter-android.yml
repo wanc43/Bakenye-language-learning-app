@@ -1,0 +1,68 @@
+name: Flutter Android MVP
+
+on:
+  push:
+    branches:
+      - feat/flutter-android-mvp
+    paths:
+      - 'mobile/bakenye_flutter/**'
+      - '.github/workflows/flutter-android.yml'
+  pull_request:
+    paths:
+      - 'mobile/bakenye_flutter/**'
+      - '.github/workflows/flutter-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/bakenye_flutter
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform
+        run: flutter create --platforms=android --org org.bakenye --project-name bakenye --no-pub .
+
+      - name: Ensure Android network permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('android/app/src/main/AndroidManifest.xml')
+          text = path.read_text()
+          permission = '    <uses-permission android:name="android.permission.INTERNET"/>'
+          if permission not in text:
+              text = text.replace('<application', permission + '\\n    <application', 1)
+          path.write_text(text)
+          PY
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Widget tests
+        run: flutter test
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bakenye-android-debug-apk
+          path: mobile/bakenye_flutter/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
