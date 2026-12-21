@@ -28,3 +28,17 @@ After changing a role, the target user must refresh their session/sign in again 
 ## Important rollout note
 
 Do not apply the learning migration until every intended administrator has been provisioned with `app_metadata.role`. The learning-content RLS policies currently grant authoring access only to `admin` and `super_admin`; the other trusted staff roles can access the admin shell but are not authorized to author learning content.
+
+
+## Deploying the role-assignment function
+
+The repository includes `supabase/functions/admin-set-user-role/index.ts`. Deploy it from a trusted developer machine with the Supabase CLI after linking the correct project:
+
+```sh
+supabase link --project-ref mmkucjtoulveeowyiccv
+supabase functions deploy admin-set-user-role
+```
+
+The function uses the project's server-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` environment values. Do not copy the service-role key into the app or commit it. Only an authenticated user whose current trusted `app_metadata.role` is `super_admin` may call the function. The function blocks changing one's own role.
+
+The browser role-management screen now calls this function. Role changes will fail closed until the function is deployed and a super administrator is provisioned. The database migration still needs separate review and approval; the function's profile synchronization is only for display and does not authorize access.
