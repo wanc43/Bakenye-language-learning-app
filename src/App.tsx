@@ -440,6 +440,7 @@ export default function App() {
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/language" element={<Language />} />
               <Route path="/learn" element={<Learning />} />
+              <Route path="/learn/:lessonId" element={<Learning />} />
               <Route path="/articles" element={<Articles />} />
               <Route path="/articles/:id" element={<Articles />} />
               <Route path="/news" element={<News />} />
