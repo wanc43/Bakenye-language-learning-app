@@ -283,32 +283,6 @@ grant select, insert, update, delete on public.learning_paths, public.learning_m
 grant select, update on public.profiles to authenticated;
 grant select, insert, update on public.lesson_progress to authenticated;
 
-create or replace function private.check_exercise_answer(
-  p_exercise_id uuid,
-  p_option_id uuid
-)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select
-    (select auth.uid()) is not null
-    and exists (
-      select 1
-      from public.exercise_answer_keys k
-      join public.exercise_options o
-        on o.id = k.correct_option_id
-       and o.exercise_id = k.exercise_id
-      where k.exercise_id = p_exercise_id
-        and k.correct_option_id = p_option_id
-    );
-$$;
-
-revoke all on function private.check_exercise_answer(uuid, uuid) from public;
-grant execute on function private.check_exercise_answer(uuid, uuid) to authenticated;
-
 commit;
 
 -- ADMIN BOOTSTRAP (run manually in Supabase SQL Editor after creating your account):
