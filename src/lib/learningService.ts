@@ -48,6 +48,8 @@ export async function listLessonExercises(lessonId: string) {
 export async function listMyLearningProgress() {
   const client = getSupabase();
   if (!client) return { data: [] as LessonProgress[], error: null };
+  const { data: { user }, error: authError } = await client.auth.getUser();
+  if (authError || !user) return { data: [] as LessonProgress[], error: null };
   const { data, error } = await client.from('learning_progress')
     .select('lesson_id,status,score,completed_at');
   return { data: (data || []) as LessonProgress[], error: error?.message || null };
