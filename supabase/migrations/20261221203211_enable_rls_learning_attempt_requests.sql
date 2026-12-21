@@ -1,0 +1,1 @@
+ALTER TABLE bakenye_learning_private.learning_attempt_requests ENABLE ROW LEVEL SECURITY;
