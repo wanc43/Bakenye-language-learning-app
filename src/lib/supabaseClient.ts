@@ -700,7 +700,7 @@ export const updateUserProfile = async (id: string, updates: Partial<UserProfile
       if (updates.full_name !== undefined) dbUpdates.name = updates.full_name;
       if (updates.avatar_url !== undefined) dbUpdates.avatar_url = updates.avatar_url;
       if (updates.status !== undefined) dbUpdates.status = updates.status;
-      if (updates.role !== undefined) dbUpdates.role = updates.role;
+      // Role assignment is handled only by the trusted admin Edge Function.
 
       const { data, error } = await client.from('profiles').update(dbUpdates).eq('id', id).select().single();
       if (!error && data) {
