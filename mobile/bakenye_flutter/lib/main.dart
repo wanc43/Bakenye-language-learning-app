@@ -452,14 +452,168 @@ class HeritagePage extends StatelessWidget {
   const HeritagePage({super.key});
 
   @override
-  Widget build(BuildContext context) => const _PlaceholderPage(
-        icon: Icons.account_balance_rounded,
-        title: 'Bakenye heritage',
-        description:
-            'A curated space for verified history, traditions, news and '
-            'community knowledge.',
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: const Color(0xFF142B45),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'IDENTITY · MEMORY · COMMUNITY',
+                  style: TextStyle(
+                    color: Color(0xFFD6A84F),
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                SizedBox(height: 12),
+                Text(
+                  'Our heritage, carefully preserved.',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 25,
+                    height: 1.15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'A home for Bakenye history, traditions, voices and '
+                  'knowledge—shared with care and reviewed before publication.',
+                  style: TextStyle(color: Colors.white70, height: 1.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          const _SectionHeading(title: 'Explore the archive'),
+          const SizedBox(height: 6),
+          const Text(
+            'Choose a collection. Verified contributions will be added '
+            'as they are reviewed by the community and authorized editors.',
+            style: TextStyle(color: Color(0xFF667085), height: 1.5),
+          ),
+          const SizedBox(height: 14),
+          _HeritageCollectionCard(
+            icon: Icons.history_edu_rounded,
+            title: 'History & origins',
+            subtitle: 'Historical records and documented accounts.',
+          ),
+          const SizedBox(height: 10),
+          _HeritageCollectionCard(
+            icon: Icons.diversity_3_rounded,
+            title: 'Traditions & practices',
+            subtitle: 'Cultural practices shared with context and consent.',
+          ),
+          const SizedBox(height: 10),
+          _HeritageCollectionCard(
+            icon: Icons.forum_outlined,
+            title: 'Community stories',
+            subtitle: 'First-hand memories and approved community voices.',
+          ),
+          const SizedBox(height: 10),
+          _HeritageCollectionCard(
+            icon: Icons.record_voice_over_rounded,
+            title: 'Lukenye language archive',
+            subtitle: 'Words, meanings and recordings reviewed by speakers.',
+          ),
+          const SizedBox(height: 22),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF7E8),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFF1E2C4)),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.verified_user_outlined,
+                    color: Color(0xFF8A6A2E)),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Respect comes first. Cultural and language material '
+                    'will only be published with appropriate sources, '
+                    'community review and permission.',
+                    style: TextStyle(
+                      color: Color(0xFF604B2B),
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       );
 }
+
+class _HeritageCollectionCard extends StatelessWidget {
+  const _HeritageCollectionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        elevation: 0,
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(17),
+          side: const BorderSide(color: Color(0xFFE8EBF0)),
+        ),
+        child: ListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          leading: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F3F7),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(icon, color: const Color(0xFF142B45)),
+          ),
+          title: Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(subtitle),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(title),
+              content: const Text(
+                'This collection is being prepared. Only sourced, '
+                'reviewed and approved material will appear here.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Close'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});

@@ -21,6 +21,30 @@ void main() {
     expect(find.text('Profile'), findsOneWidget);
   });
 
+  testWidgets('heritage tab opens the reviewed collections hub',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const BakenyeApp());
+
+    await tester.tap(find.text('Heritage'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Our heritage, carefully preserved.'), findsOneWidget);
+    expect(find.text('History & origins'), findsOneWidget);
+    expect(find.text('Traditions & practices'), findsOneWidget);
+    expect(find.text('Community stories'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Lukenye language archive'),
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Lukenye language archive'), findsOneWidget);
+
+    await tester.tap(find.text('History & origins'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('This collection is being prepared'),
+        findsOneWidget);
+  });
+
   testWidgets('guest can browse the course and open a lesson',
       (WidgetTester tester) async {
     await tester.pumpWidget(const BakenyeApp());
