@@ -42,3 +42,25 @@ supabase functions deploy admin-set-user-role
 The function uses the project's server-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` environment values. Do not copy the service-role key into the app or commit it. Only an authenticated user whose current trusted `app_metadata.role` is `super_admin` may call the function. The function blocks changing one's own role.
 
 The browser role-management screen now calls this function. Role changes will fail closed until the function is deployed and a super administrator is provisioned. The database migration still needs separate review and approval; the function's profile synchronization is only for display and does not authorize access.
+
+
+## First super administrator (one-time bootstrap)
+
+The Edge Function intentionally requires an existing `super_admin`, so the first one must be assigned from a trusted local machine by the project owner:
+
+1. Create your normal account through the app and verify the email address.
+2. Find that account's Auth user UUID in Supabase Dashboard → Authentication → Users.
+3. Run the bootstrap script locally. It reads secrets only from environment variables and does not print the service-role key.
+
+PowerShell example:
+
+```powershell
+$env:SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co"
+$env:SUPABASE_SERVICE_ROLE_KEY = "YOUR_SERVICE_ROLE_KEY"
+$env:BAKENYE_BOOTSTRAP_USER_ID = "YOUR_AUTH_USER_UUID"
+node scripts/bootstrap-super-admin.mjs
+```
+
+Replace the placeholders locally. Never commit them, paste the service-role key into ChatGPT, or place it in any `VITE_*` variable. After the script confirms success, sign out and sign in again. Then deploy `admin-set-user-role` so that the super administrator can securely delegate other roles from the app.
+
+The script is not run by CI and has not been executed against the live project.
