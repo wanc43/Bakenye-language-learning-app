@@ -69,7 +69,7 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
               }
               if (snapshot.hasError) {
                 return _LoadMessage(
-                  message: 'Bakenye's published course catalogue is unavailable. The learning database migration may still be pending; check your connection and retry.',
+                  message: "Bakenye's published course catalogue is unavailable. The learning database migration may still be pending; check your connection and retry.",
                   onRetry: _reload,
                 );
               }
