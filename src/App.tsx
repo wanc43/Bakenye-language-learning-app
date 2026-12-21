@@ -2,7 +2,7 @@ import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
-import { getSupabaseConfig, getSupabase, checkIsAdmin } from './lib/supabaseClient';
+import { getSupabase, checkIsAdmin } from './lib/supabaseClient';
 import { registerOnlineSyncListener } from './lib/syncService';
 
 // Core Layout components
