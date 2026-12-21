@@ -1,10 +1,11 @@
 import {StrictMode} from 'react';
+import { Capacitor } from '@capacitor/core';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
 // Register Service Worker for PWA support
-if ('serviceWorker' in navigator && (import.meta as any).env?.PROD) {
+if (!Capacitor.isNativePlatform() && 'serviceWorker' in navigator && (import.meta as any).env?.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js')
       .then((reg) => console.log('Service Worker registered successfully:', reg.scope))
