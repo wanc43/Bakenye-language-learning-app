@@ -20,8 +20,12 @@ Deno.serve(async (request: Request) => {
   const authorization = request.headers.get("Authorization");
   const url = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!authorization || !url || !anonKey || !serviceKey) {
+  const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  let secretKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (secretKeysRaw) {
+    try { secretKey = JSON.parse(secretKeysRaw).default || secretKey; } catch { /* use legacy key if present */ }
+  }
+  if (!authorization || !url || !anonKey || !secretKey) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -52,7 +56,7 @@ Deno.serve(async (request: Request) => {
     }
 
     // The service key stays inside the Edge Function and is never returned to the client.
-    const adminClient = createClient(url, serviceKey, {
+    const adminClient = createClient(url, secretKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
