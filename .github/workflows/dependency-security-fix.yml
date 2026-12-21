@@ -30,7 +30,8 @@ jobs:
         run: npm ci
 
       - name: Apply non-forced compatible security fixes
-        run: npm audit fix --no-fund
+        run: |
+          npm audit fix --no-fund || echo "Some advisories need manual review or a breaking upgrade; continue with validation."
 
       - name: Type-check
         run: npm run lint
