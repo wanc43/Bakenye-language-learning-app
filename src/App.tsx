@@ -17,6 +17,8 @@ import Header from './components/admin/Header';
 
 // Storefront Pages (Lazy loaded for massive speed improvements and micro-chunk code-splitting)
 const Home = lazy(() => import('./pages/Home'));
+const Learn = lazy(() => import('./pages/Learn'));
+const Lesson = lazy(() => import('./pages/Lesson'));
 const About = lazy(() => import('./pages/About'));
 const Bookmarks = lazy(() => import('./pages/Bookmarks'));
 const History = lazy(() => import('./pages/History'));
@@ -439,6 +441,8 @@ export default function App() {
             {/* Public Storefront Routes */}
             <Route element={<StorefrontLayout user={user} userRole={appUserRole} />}>
               <Route path="/" element={<Home />} />
+              <Route path="/learn" element={<Learn />} />
+              <Route path="/learn/lessons/:id" element={<Lesson />} />
               <Route path="/about" element={<About />} />
               <Route path="/bookmarks" element={<Bookmarks />} />
               <Route path="/history" element={<History />} />
