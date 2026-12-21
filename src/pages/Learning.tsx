@@ -109,7 +109,7 @@ export default function Learning() {
     }
     setFeedback(current => ({
       ...current,
-      [exercise.id]: data
+      [exercise.id]: data?.correct === true
         ? (exercise.explanation || 'Correct. Well done!')
         : 'Not quite. Review the lesson and try again.'
     }));
