@@ -6,7 +6,7 @@ The web app is being wrapped with Capacitor 9. The Android project is generated 
 
 The `Android debug APK` workflow builds the web app, generates the Android project, syncs the bundled assets, runs Gradle, and uploads a debug APK artifact named `bakenye-android-debug-apk`.
 
-The artifact is for testing only. It is not a Play Store release and is not signed with a release key.
+The artifact is for testing only. It is not a Play Store release and is not signed with a release key. The workflow is still being validated; do not treat an APK as available until a successful run publishes the artifact.
 
 ## Build locally on Windows
 
