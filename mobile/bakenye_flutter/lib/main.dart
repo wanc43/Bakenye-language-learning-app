@@ -95,9 +95,9 @@ class _BakenyeShellState extends State<BakenyeShell> {
         index: _selectedIndex,
         children: [
           const HomePage(),
-          LearningPage(supabaseConfigured: supabaseConfigured),
+          LearningPage(supabaseConfigured: widget.supabaseConfigured),
           const HeritagePage(),
-          ProfilePage(supabaseConfigured: supabaseConfigured),
+          ProfilePage(supabaseConfigured: widget.supabaseConfigured),
         ],
       ),
       bottomNavigationBar: NavigationBar(
