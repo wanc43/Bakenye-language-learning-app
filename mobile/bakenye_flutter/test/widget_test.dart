@@ -31,6 +31,19 @@ void main() {
     expect(find.text('Our heritage, carefully preserved.'), findsOneWidget);
     expect(find.text('History & origins'), findsOneWidget);
     expect(find.text('Traditions & practices'), findsOneWidget);
+
+    await tester.tap(find.text('History & origins'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('This collection is being prepared'),
+        findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Community stories'),
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Community stories'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Lukenye language archive'),
@@ -38,11 +51,6 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('Lukenye language archive'), findsOneWidget);
-
-    await tester.tap(find.text('History & origins'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('This collection is being prepared'),
-        findsOneWidget);
   });
 
   testWidgets('guest can browse the course and open a lesson',
