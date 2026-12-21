@@ -54,3 +54,12 @@ The publishable key is intentionally public and protected by database RLS. Never
 The CI debug APK is a test artifact, not a signed production release. CI analysis, widget tests and APK compilation do not prove physical-device compatibility, production backend integration, account recovery, accessibility, or Play Store readiness. Install and test on supported physical Android devices and complete the release checklist before distribution.
 
 Authentic Lukenye words, meanings, examples and pronunciation recordings must come from knowledgeable Bakenye speakers and be reviewed before publication. Do not invent language material.
+
+
+## Windows desktop test build
+
+A Windows x64 desktop build is produced by the `.github/workflows/flutter-windows.yml` workflow. In GitHub, open **Actions → Flutter Windows Desktop**, select the latest successful run, and download the `bakenye-windows-x64` artifact. Extract the ZIP, then run `bakenye.exe` from the extracted folder. Keep the other DLL and data files beside the executable.
+
+This is an unsigned Windows test build, not an installer. Windows may show a SmartScreen warning because the executable is not code-signed. The app uses the same Supabase project and authentication flow as the Android build. Create your account in the app, confirm the email from your inbox, then return to Bakenye and sign in. Never share your password or a service-role key.
+
+Windows desktop builds require Windows 10/11 x64. The CI workflow compiles on a Windows runner; physical Windows testing is still required before distribution.
