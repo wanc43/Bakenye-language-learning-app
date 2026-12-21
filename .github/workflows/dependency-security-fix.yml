@@ -1,6 +1,9 @@
 name: Safe dependency security update
 
 on:
+  push:
+    branches:
+      - build/mvp-learning-system
   workflow_dispatch:
 
 permissions:
@@ -8,7 +11,7 @@ permissions:
 
 jobs:
   update:
-    if: github.ref != 'refs/heads/main'
+    if: github.ref != 'refs/heads/main' && github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Check out selected development branch
