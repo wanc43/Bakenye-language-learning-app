@@ -31,21 +31,21 @@ flutter test
 flutter build apk --debug
 ```
 
-To enable the Supabase client in a build, pass the Bakenye project's public URL and anon/publishable key:
+The app is configured by default for the Bakenye Supabase project (`mmkucjtoulveeowyiccv`) using its public publishable key. Both values are compile-time overridable for staging or key rotation:
 
 ```sh
 flutter build apk --debug \
   --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_OR_PUBLISHABLE_KEY
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_ANON_OR_PUBLISHABLE_KEY
 ```
 
-Never put a Supabase service-role key in the mobile app. Do not use Scholink credentials for Bakenye.
+The publishable key is intentionally public and protected by database RLS. Never put a Supabase secret/service-role key in the mobile app. Do not use Scholink credentials for Bakenye.
 
 ## Backend contract
 
 The mobile adapter reads published records from `learning_courses`, `learning_lessons`, `learning_exercises`, and the signed-in learner's `learning_progress`. Attempts are sent through `submit_learning_attempt_idempotent`; the existing two-argument `submit_learning_attempt` remains available for the web client. Streaks are read from `get_my_learning_streak`.
 
-The mobile app does not create or alter database tables. The relevant migrations must be deployed to a dedicated Bakenye Supabase project before cloud learning can work. No production migration or deployment is performed by this repository's Android build.
+The Bakenye Supabase project is identified and the Flutter client is configured. Its existing learning schema does not yet match the Flutter contract; the additive learning migration and server-side attempt/streak functions still require review and deployment before published courses, scoring and synced progress can work. The Android build never changes the database.
 
 ## Verification and release limitations
 
