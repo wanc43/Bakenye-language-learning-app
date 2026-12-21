@@ -76,3 +76,8 @@ The application CI and Deno Edge Function checks also passed on the development 
 ## Updated dependency audit result
 
 The unused `firebase` package was removed after confirming there are no Firebase imports in the application source. This removed the vulnerable Firebase/Firestore dependency chain without a breaking major-version upgrade. The compatible lockfile update passed TypeScript and production build checks. The latest audit reports **2 remaining findings: 1 moderate and 1 low, with 0 high and 0 critical**.
+
+
+## Final compatible dependency audit (December 2026)
+
+The unused Firebase dependency was removed, and the transitive `qs` package was pinned to patched version `6.17.2`. The latest non-forced npm audit now reports **zero vulnerabilities** (0 critical, 0 high, 0 moderate, 0 low). The dependency update workflow passed TypeScript and production build checks before committing the lockfile.
