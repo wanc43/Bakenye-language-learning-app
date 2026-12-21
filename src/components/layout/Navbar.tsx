@@ -11,7 +11,7 @@ import { getSupabase, checkIsAdmin } from '../../lib/supabaseClient';
 import { useTheme } from '../../context/ThemeContext';
 import { searchGlobal, GlobalSearchResult } from '../../lib/globalSearch';
 
-const heritageItems = [
+const heritageItems = [\n  { name: 'Learn Lukenye', desc: 'Structured lessons and learning progress.', path: '/learn', icon: BookOpen, color: 'text-amber-600 bg-amber-500/10' },
   { 
     name: 'History & Timeline', 
     desc: 'Journey through our migrations, Kyoga settlements, and oral accounts.', 
