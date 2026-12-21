@@ -50,37 +50,16 @@ export default function RolesView({ currentUserRoleProp, currentUserEmailProp }:
       if (client) {
         const { data: { user } } = await client.auth.getUser();
         if (user) {
-          setCurrentUserEmail(user.email);
-          const { data, error } = await client
-            .from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .maybeSingle();
-          if (!error && data) {
-            setCurrentUserRole(data.role as any);
-            return;
-          }
-        }
-      }
-      
-      // Sandbox fallback mode check
-      const stored = localStorage.getItem('bakenye_demo_users');
-      if (stored) {
-        const demoUsers = JSON.parse(stored);
-        const activeEmail = 'aaronwancha@gmail.com'; // Admin default session
-        setCurrentUserEmail(activeEmail);
-        const matched = demoUsers.find((u: any) => u.email === activeEmail);
-        if (matched) {
-          setCurrentUserRole(matched.role);
+          setCurrentUserEmail(user.email || '');
+          const trustedRole = String(user.app_metadata?.role || 'customer').toLowerCase();
+          setCurrentUserRole(trustedRole as any);
           return;
         }
       }
-      
-      setCurrentUserEmail('aaronwancha@gmail.com');
-      setCurrentUserRole('admin');
+      setCurrentUserRole('customer');
     } catch (err) {
-      console.error('Failed to resolve authenticated session role:', err);
-      setCurrentUserRole('admin');
+      console.error('Failed to resolve trusted session role:', err);
+      setCurrentUserRole('customer');
     } finally {
       setIsAuthLoading(false);
     }
