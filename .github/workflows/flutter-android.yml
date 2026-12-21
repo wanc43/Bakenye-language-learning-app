@@ -3,7 +3,7 @@ name: Flutter Android MVP
 on:
   push:
     branches:
-      - feat/flutter-app-integration
+      - feat/flutter-mobile-mainline
       - main
     paths:
       - 'mobile/bakenye_flutter/**'
