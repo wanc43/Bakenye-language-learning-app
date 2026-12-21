@@ -96,7 +96,7 @@ export default function RolesView({ currentUserRoleProp, currentUserEmailProp }:
   }
 
   async function handleRoleChange(id: string, newRole: UserProfile['role']) {
-    if (currentUserRole !== 'admin' && currentUserRole !== 'super_admin') {
+    if (currentUserRole !== 'super_admin') {
       alert('Access Denied: You do not have Elder authority required to change system roles.');
       return;
     }
@@ -182,7 +182,7 @@ export default function RolesView({ currentUserRoleProp, currentUserEmailProp }:
       </div>
 
        {/* Security Authorization Banner for Non-Authorized Users */}
-      {!isAuthLoading && currentUserRole !== 'admin' && currentUserRole !== 'super_admin' && (
+      {!isAuthLoading && currentUserRole !== 'super_admin' && (
         <div className="bg-amber-500/10 border border-amber-500/20 p-4 rounded-2xl flex items-start gap-3 animate-fade-in shadow-xs">
           <ShieldAlert className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
           <div className="space-y-1">
