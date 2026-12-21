@@ -115,47 +115,21 @@ export default function UsersView({ currentUserRoleProp, currentUserEmailProp }:
     setIsAuthLoading(true);
     try {
       const client = getSupabase();
-      const { isConfigured } = getSupabaseConfig();
-      let emailVal = '';
-      let rawRole = 'customer';
-      if (isConfigured && client) {
+      if (client) {
         const { data: { user } } = await client.auth.getUser();
         if (user) {
-          emailVal = user.email || '';
-          const { data, error } = await client
-            .from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .maybeSingle();
-          if (!error && data?.role) {
-            rawRole = data.role;
-          } else {
-            rawRole = user.app_metadata?.role || 'customer';
-          }
+          const email = user.email || '';
+          const trustedRole = String(user.app_metadata?.role || 'public').toLowerCase();
+          const allowedRoles = ['super_admin', 'admin', 'historian', 'community_leader', 'reporter', 'staff'];
+          setCurrentUserEmail(email);
+          setCurrentUserRole((allowedRoles.includes(trustedRole) ? trustedRole : 'public') as any);
+          return;
         }
       }
-      
-      const email = emailVal.toLowerCase();
-      let role: 'super_admin' | 'admin' | 'historian' | 'community_leader' | 'reporter' | 'public' = 'public';
-      
-      // Strict profile check
-      if (rawRole === 'super_admin' || email === 'wanchaaaron@gmail.com' || email === 'aaronwancha@gmail.com' || email === 'superadmin@bakenye.com') {
-        role = 'super_admin';
-      } else if (rawRole === 'admin') {
-        role = 'admin';
-      } else if (rawRole === 'historian') {
-        role = 'historian';
-      } else if (rawRole === 'community_leader') {
-        role = 'community_leader';
-      } else if (rawRole === 'staff' || rawRole === 'reporter') {
-        role = 'reporter';
-      }
-
-      setCurrentUserEmail(emailVal);
-      setCurrentUserRole(role);
+      setCurrentUserRole('public');
     } catch (err) {
-      console.error('Failed to resolve authenticated session role:', err);
-      setCurrentUserRole('admin');
+      console.error('Failed to resolve trusted session role:', err);
+      setCurrentUserRole('public');
     } finally {
       setIsAuthLoading(false);
     }
