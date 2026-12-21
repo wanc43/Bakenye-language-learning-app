@@ -4,16 +4,22 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'pages/account_page.dart';
 import 'pages/published_learning_page.dart';
 
-const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const _supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+const _supabaseUrl = String.fromEnvironment(
+  'SUPABASE_URL',
+  defaultValue: 'https://mmkucjtoulveeowyiccv.supabase.co',
+);
+const _supabasePublishableKey = String.fromEnvironment(
+  'SUPABASE_PUBLISHABLE_KEY',
+  defaultValue: 'sb_publishable_1m88DEZoueNHd8uxdWBIkQ_94mJU8uN',
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  if (_supabaseUrl.isNotEmpty && _supabaseAnonKey.isNotEmpty) {
+  if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
     await Supabase.initialize(
       url: _supabaseUrl,
-      publishableKey: _supabaseAnonKey,
+      publishableKey: _supabasePublishableKey,
     );
   }
 
@@ -193,7 +199,7 @@ class LearningPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (_supabaseUrl.isNotEmpty && _supabaseAnonKey.isNotEmpty) {
+    if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
       return const PublishedLearningPage();
     }
     return const _PreviewLearningPage();
@@ -621,7 +627,7 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AccountPage(
-        supabaseConfigured: _supabaseUrl.isNotEmpty && _supabaseAnonKey.isNotEmpty,
+        supabaseConfigured: _supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty,
       );
 }
 
