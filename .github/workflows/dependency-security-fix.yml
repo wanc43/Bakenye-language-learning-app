@@ -51,7 +51,13 @@ jobs:
       - name: Report remaining vulnerabilities
         run: |
           npm audit --json > audit-report.json || true
-          node -e "const a=require('./audit-report.json'); console.log('Remaining dependency findings:', JSON.stringify(a.metadata?.vulnerabilities || {}))"
+          node <<'NODE'
+          const audit = require('./audit-report.json');
+          console.log('Remaining dependency findings:', JSON.stringify(audit.metadata?.vulnerabilities || {}));
+          for (const [name, item] of Object.entries(audit.vulnerabilities || {})) {
+            console.log(`${name}: severity=${item.severity}; direct=${item.isDirect}; fixAvailable=${JSON.stringify(item.fixAvailable)}`);
+          }
+          NODE
 
       - name: Commit updated dependency manifests
         run: |
