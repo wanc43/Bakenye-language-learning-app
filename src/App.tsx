@@ -24,6 +24,7 @@ const Clans = lazy(() => import('./pages/Clans'));
 const Leadership = lazy(() => import('./pages/Leadership'));
 const Gallery = lazy(() => import('./pages/Gallery'));
 const Language = lazy(() => import('./pages/Language'));
+const Learning = lazy(() => import('./pages/Learning'));
 const Articles = lazy(() => import('./pages/Articles'));
 const News = lazy(() => import('./pages/News'));
 const Contribute = lazy(() => import('./pages/Contribute'));
@@ -336,14 +337,6 @@ export default function App() {
       }
       try {
         const { isConfigured } = getSupabaseConfig();
-        const email = user.email?.toLowerCase() || '';
-
-        // Unified Elder role override for testing & design review
-        if (email === 'superadmin@bakenye.com' || email === 'wanchaaaron@gmail.com' || email === 'aaronwancha@gmail.com') {
-          setAppUserRole('super_admin');
-          return;
-        }
-
         // Real Supabase mode: STRICTLY query database profiles table, never use hardcoded emails or user_metadata for authorization
         const client = getSupabase();
         let rawRole = 'customer';
@@ -446,6 +439,7 @@ export default function App() {
               <Route path="/leadership" element={<Leadership />} />
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/language" element={<Language />} />
+              <Route path="/learn" element={<Learning />} />
               <Route path="/articles" element={<Articles />} />
               <Route path="/articles/:id" element={<Articles />} />
               <Route path="/news" element={<News />} />
