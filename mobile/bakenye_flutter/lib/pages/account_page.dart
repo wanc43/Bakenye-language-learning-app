@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -19,14 +21,23 @@ class AccountPage extends StatefulWidget {
 class _AccountPageState extends State<AccountPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _guardianEmail = TextEditingController();
+  DateTime? _dateOfBirth;
+  String? _signupAuthorization;
+  String? _signupRequestId;
+  String? _preSignupStatus;
+  Timer? _consentPoller;
   bool _creatingAccount = false;
   bool _busy = false;
+  bool _checkingConsent = false;
   String? _message;
 
   @override
   void dispose() {
+    _consentPoller?.cancel();
     _email.dispose();
     _password.dispose();
+    _guardianEmail.dispose();
     super.dispose();
   }
 
@@ -47,11 +58,23 @@ class _AccountPageState extends State<AccountPage> {
     try {
       final auth = Supabase.instance.client.auth;
       if (_creatingAccount) {
-        final response = await auth.signUp(email: email, password: password);
+        if (_signupAuthorization == null) {
+          setState(() => _message = 'Complete age assurance and any required guardian consent before creating your account.');
+          return;
+        }
+        final response = await auth.signUp(
+          email: email,
+          password: password,
+          data: {'bakenye_signup_authorization': _signupAuthorization},
+        );
         if (mounted) {
-          setState(() => _message = response.session == null
-              ? 'Account created. Check your email to confirm it, then sign in.'
-              : 'Account created and signed in.');
+          setState(() {
+            _message = response.session == null
+                ? 'Account created. Check your email to confirm it, then sign in.'
+                : 'Account created and signed in.';
+            _signupAuthorization = null;
+            _consentPoller?.cancel();
+          });
         }
       } else {
         await auth.signInWithPassword(email: email, password: password);
@@ -69,6 +92,127 @@ class _AccountPageState extends State<AccountPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _chooseSignupDateOfBirth() async {
+    final now = DateTime.now();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: DateTime(now.year - 16, now.month, now.day),
+      firstDate: DateTime(1900),
+      lastDate: now,
+      helpText: 'Select your date of birth',
+    );
+    if (selected != null && mounted) {
+      setState(() {
+        _dateOfBirth = selected;
+        _message = null;
+        _signupAuthorization = null;
+        _preSignupStatus = null;
+      });
+      _consentPoller?.cancel();
+    }
+  }
+
+  Future<void> _startPreSignupAssurance() async {
+    final dob = _dateOfBirth;
+    if (dob == null) {
+      setState(() => _message = 'Select your date of birth first.');
+      return;
+    }
+    setState(() { _busy = true; _message = null; });
+    try {
+      final result = await Supabase.instance.client.functions.invoke(
+        'pre-signup-age-assurance',
+        body: {
+          'action': 'start',
+          'date_of_birth': '${dob.year.toString().padLeft(4, '0')}-${dob.month.toString().padLeft(2, '0')}-${dob.day.toString().padLeft(2, '0')}',
+          'guardian_email': _guardianEmail.text.trim(),
+        },
+      );
+      final data = result.data;
+      if (data is! Map || data['status'] is! String || data['signup_authorization'] is! String) {
+        throw const FormatException('Invalid age assurance response');
+      }
+      final status = data['status'] as String;
+      setState(() {
+        _signupAuthorization = data['signup_authorization'] as String;
+        _signupRequestId = data['request_id'] as String?;
+        _preSignupStatus = status;
+        _message = status == 'authorized'
+            ? 'Age band confirmed. You can now enter your account email and password.'
+            : 'A consent email has been sent. No Bakenye account has been created. Waiting for your parent or legal guardian to confirm.';
+      });
+      if (status == 'pending_guardian') {
+        _consentPoller?.cancel();
+        _consentPoller = Timer.periodic(const Duration(seconds: 12), (_) {
+          if (mounted && !_checkingConsent) unawaited(_checkPreSignupConsent(showPendingMessage: false));
+        });
+      }
+    } on FunctionException catch (error) {
+      final details = error.details;
+      setState(() => _message = details is Map && details['error'] is String
+          ? details['error'] as String
+          : 'Could not start age assurance. Check your connection and try again.');
+    } catch (_) {
+      setState(() => _message = 'Could not start age assurance. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _checkPreSignupConsent({bool showPendingMessage = true}) async {
+    final requestId = _signupRequestId;
+    final authorization = _signupAuthorization;
+    if (requestId == null || authorization == null || _checkingConsent) return;
+    setState(() => _checkingConsent = true);
+    try {
+      final result = await Supabase.instance.client.functions.invoke(
+        'pre-signup-age-assurance',
+        body: {
+          'action': 'status',
+          'request_id': requestId,
+          'signup_authorization': authorization,
+        },
+      );
+      final data = result.data;
+      final status = data is Map ? data['status'] as String? : null;
+      if (status == 'authorized') {
+        _consentPoller?.cancel();
+        setState(() {
+          _preSignupStatus = 'authorized';
+          _message = 'Guardian consent received. No account existed before this approval. You can now register.';
+        });
+      } else if (status == 'expired') {
+        _consentPoller?.cancel();
+        setState(() {
+          _preSignupStatus = 'expired';
+          _signupAuthorization = null;
+          _message = 'The consent request expired. Start age assurance again.';
+        });
+      } else if (showPendingMessage && mounted) {
+        setState(() => _message = 'Guardian consent has not been confirmed yet. Your account remains uncreated.');
+      }
+    } catch (_) {
+      if (showPendingMessage && mounted) {
+        setState(() => _message = 'Could not check consent status. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _checkingConsent = false);
+    }
+  }
+
+  void _toggleAuthenticationMode() {
+    _consentPoller?.cancel();
+    setState(() {
+      _creatingAccount = !_creatingAccount;
+      _message = null;
+      _signupAuthorization = null;
+      _signupRequestId = null;
+      _preSignupStatus = null;
+      _dateOfBirth = null;
+      _guardianEmail.clear();
+    });
   }
 
   Future<void> _signOut() async {
@@ -515,6 +659,63 @@ class _AccountPageState extends State<AccountPage> {
           _creatingAccount ? 'Create your account' : 'Sign in',
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
+        if (_creatingAccount) ...[
+          const Text(
+            'Age assurance comes before registration. We do not save your exact date of birth.',
+            style: TextStyle(height: 1.45),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.calendar_month_outlined),
+              title: const Text('Date of birth'),
+              subtitle: Text(_dateOfBirth == null
+                  ? 'Required before account details'
+                  : '${_dateOfBirth!.day.toString().padLeft(2, '0')}/${_dateOfBirth!.month.toString().padLeft(2, '0')}/${_dateOfBirth!.year}'),
+              trailing: const Icon(Icons.edit_calendar_outlined),
+              onTap: _busy ? null : _chooseSignupDateOfBirth,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (_preSignupStatus == null || _preSignupStatus == 'pending_guardian')
+            TextField(
+              controller: _guardianEmail,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              decoration: const InputDecoration(
+                labelText: 'Parent or legal guardian email (ages 13–17)',
+                helperText: 'Only used to send the consent request. No account is created while consent is pending.',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          const SizedBox(height: 12),
+          if (_preSignupStatus == null || _preSignupStatus == 'expired')
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _startPreSignupAssurance,
+                icon: const Icon(Icons.verified_user_outlined),
+                label: const Text('Check age and continue'),
+              ),
+            ),
+          if (_preSignupStatus == 'pending_guardian')
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _checkingConsent ? null : () => _checkPreSignupConsent(),
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(_checkingConsent ? 'Checking…' : 'Check guardian consent'),
+              ),
+            ),
+          if (_preSignupStatus == 'authorized')
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.verified_user_rounded, color: Colors.green),
+              title: Text('Age assurance complete'),
+              subtitle: Text('You may now create your account.'),
+            ),
+        ],
+        if (!_creatingAccount || _signupAuthorization != null) ...[
         const SizedBox(height: 12),
         TextField(
           controller: _email,
@@ -546,13 +747,9 @@ class _AccountPageState extends State<AccountPage> {
                   ? 'Create account'
                   : 'Sign in'),
         ),
+        ],
         TextButton(
-          onPressed: _busy
-              ? null
-              : () => setState(() {
-                    _creatingAccount = !_creatingAccount;
-                    _message = null;
-                  }),
+          onPressed: _busy ? null : _toggleAuthenticationMode,
           child: Text(_creatingAccount
               ? 'Already have an account? Sign in'
               : 'New here? Create an account'),
