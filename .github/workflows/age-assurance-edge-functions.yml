@@ -1,0 +1,38 @@
+name: Age Assurance Edge Functions
+
+on:
+  push:
+    branches: [feat/flutter-app-integration]
+    paths:
+      - "supabase/functions/age-assurance/**"
+      - "supabase/functions/guardian-consent-confirm/**"
+      - "supabase/functions/pre-signup-age-assurance/**"
+      - "supabase/functions/guardian-pre-signup-confirm/**"
+      - ".github/workflows/age-assurance-edge-functions.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/age-assurance/**"
+      - "supabase/functions/guardian-consent-confirm/**"
+      - "supabase/functions/pre-signup-age-assurance/**"
+      - "supabase/functions/guardian-pre-signup-confirm/**"
+      - ".github/workflows/age-assurance-edge-functions.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check age assurance functions
+        run: |
+          deno check supabase/functions/age-assurance/index.ts
+          deno check supabase/functions/guardian-consent-confirm/index.ts
+          deno check supabase/functions/pre-signup-age-assurance/index.ts
+          deno check supabase/functions/guardian-pre-signup-confirm/index.ts
