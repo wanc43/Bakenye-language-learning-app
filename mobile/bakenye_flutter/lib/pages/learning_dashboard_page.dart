@@ -103,16 +103,22 @@ class _LearningDashboardPageState extends State<LearningDashboardPage> {
                             ],
                           ),
                           const SizedBox(height: 18),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(20),
-                            child: LinearProgressIndicator(
-                              value: totalLessons == 0
-                                  ? 0
-                                  : completed / totalLessons,
-                              minHeight: 9,
-                              backgroundColor: Colors.white24,
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                  Color(0xFFD6A84F)),
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(
+                              begin: 0,
+                              end: totalLessons == 0 ? 0 : completed / totalLessons,
+                            ),
+                            duration: const Duration(milliseconds: 900),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, value, child) => ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+                              child: LinearProgressIndicator(
+                                value: value,
+                                minHeight: 10,
+                                backgroundColor: Colors.white24,
+                                valueColor: const AlwaysStoppedAnimation<Color>(
+                                    Color(0xFFD6A84F)),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 8),
