@@ -113,6 +113,7 @@ Deno.serve(async (req: Request) => {
       html: `<div style="font-family:Arial,sans-serif;line-height:1.6;max-width:620px">
         <h2>Bakenye parent or guardian consent</h2>
         <p>A young person has indicated they are aged ${ageBand === "13_15" ? "13–15" : "16–17"} and provided this address as their parent or legal guardian's email.</p>
+        <p>Registration reference: <strong>${requestId.slice(-6).toUpperCase()}</strong>. Ask the young person to confirm that this reference matches the one shown in their Bakenye app.</p>
         <p>No Bakenye account has been created for the young person. If you consent, the young person may then create an account using their own email address.</p>
         <p>Bakenye requests consent to process the young person's account details, age group, learning progress and information they choose to submit in community features, for the purposes and retention practices described in the privacy notice.</p>
         <p><a href="${PRIVACY_NOTICE_URL}">Read the Bakenye privacy notice</a></p>
