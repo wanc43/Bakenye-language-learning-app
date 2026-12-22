@@ -1,0 +1,65 @@
+name: Flutter Windows Desktop
+
+on:
+  push:
+    branches:
+      - feat/flutter-app-integration
+    paths:
+      - 'mobile/bakenye_flutter/**'
+      - '.github/workflows/flutter-windows.yml'
+  pull_request:
+    paths:
+      - 'mobile/bakenye_flutter/**'
+      - '.github/workflows/flutter-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: mobile/bakenye_flutter
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Windows desktop platform
+        run: flutter create --platforms=windows --org org.bakenye --project-name bakenye --no-pub .
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Widget tests
+        run: flutter test
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Package Windows app
+        shell: pwsh
+        run: |
+          $source = "build/windows/x64/runner/Release"
+          if (-not (Test-Path "$source/bakenye.exe")) {
+            throw "Expected Bakenye executable was not produced."
+          }
+          Compress-Archive -Path "$source/*" -DestinationPath "build/bakenye-windows-x64.zip" -Force
+
+      - name: Upload Windows app
+        uses: actions/upload-artifact@v4
+        with:
+          name: bakenye-windows-x64
+          path: mobile/bakenye_flutter/build/bakenye-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
