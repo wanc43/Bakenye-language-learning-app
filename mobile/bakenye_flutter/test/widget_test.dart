@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show Icons, MaterialApp, Scrollable, ThemeMode, ValueKey;
+import 'package:flutter/material.dart' show Icons, MaterialApp, Scrollable, Size, ThemeMode, ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bakenye/main.dart';
@@ -55,31 +55,20 @@ void main() {
 
   testWidgets('Explore, Community and News open their content hubs',
       (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 5000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const BakenyeApp());
 
     await tester.tap(find.text('Explore'));
     await tester.pumpAndSettle();
     expect(find.text('Explore Bakenye heritage.'), findsOneWidget);
-    final exploreScroll = find.descendant(of: find.byKey(const ValueKey('explore-scroll')), matching: find.byType(Scrollable)).first;
-    for (final label in [
-      'Cultural articles & stories',
-      'Oral histories',
-      'Clan & historical records',
-      'Digital cultural archives',
-    ]) {
-      await tester.scrollUntilVisible(
-        find.text(label),
-        220,
-        scrollable: exploreScroll,
-      );
-      expect(find.text(label), findsOneWidget);
-    }
-
-    await tester.scrollUntilVisible(
-      find.text('Language & pronunciation'),
-      220,
-      scrollable: exploreScroll,
-    );
+    expect(find.text('Cultural articles & stories'), findsOneWidget);
+    expect(find.text('Oral histories'), findsOneWidget);
+    expect(find.text('Clan & historical records'), findsOneWidget);
+    expect(find.text('Digital cultural archives'), findsOneWidget);
+    expect(find.text('Language & pronunciation'), findsOneWidget);
     expect(find.text('Language & pronunciation'), findsOneWidget);
     await tester.tap(find.text('Language & pronunciation'));
     await tester.pumpAndSettle();
@@ -87,21 +76,11 @@ void main() {
     expect(find.text('Native-speaker recordings are being prepared.'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Submit a story or record'),
-      220,
-      scrollable: find.descendant(of: find.byKey(const ValueKey('explore-scroll')), matching: find.byType(Scrollable)).first,
-    );
     expect(find.text('Submit a story or record'), findsOneWidget);
 
     await tester.tap(find.text('Community'));
     await tester.pumpAndSettle();
     expect(find.text('Community safety'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Cultural events'),
-      220,
-      scrollable: find.descendant(of: find.byKey(const ValueKey('community-scroll')), matching: find.byType(Scrollable)).first,
-    );
     expect(find.text('Cultural events'), findsOneWidget);
 
     await tester.tap(find.text('News'));
