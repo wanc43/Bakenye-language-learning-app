@@ -142,7 +142,7 @@ Deno.serve(async (req: Request) => {
   });
   if (saveError) return response({ error: "Could not create the guardian-consent request." }, 500);
 
-  const confirmationUrl = `${SUPABASE_URL}/functions/v1/guardian-consent-confirm?token=${encodeURIComponent(token)}`;
+  const confirmationUrl = `${SUPABASE_URL}/functions/v1/guardian-consent-confirm#token=${encodeURIComponent(token)}`;
   const emailPayload = {
     from: FROM_EMAIL,
     to: [guardianEmail],
