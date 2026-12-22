@@ -30,12 +30,7 @@ class _VideosPageState extends State<VideosPage> {
         .eq('is_published', true)
         .order('created_at', ascending: false)
         .limit(30);
-    return Future.wait(rows.map((row) async {
-      final clip = Map<String, dynamic>.from(row);
-      clip['stream_url'] = await db.storage.from('community-videos')
-          .createSignedUrl(clip['storage_path'] as String, 3600);
-      return clip;
-    }));
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList(growable: false);
   }
 
   Future<void> _submitClip() async {
@@ -214,7 +209,7 @@ class _VideoClip extends StatefulWidget {
 }
 
 class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
-  late final VideoPlayerController _controller;
+  VideoPlayerController? _controller;
   late final Future<void> _initialization;
   bool _muted = false;
 
@@ -222,39 +217,48 @@ class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _controller = VideoPlayerController.networkUrl(
-      Uri.parse(widget.clip['stream_url'] as String),
+    _initialization = _preparePlayer();
+  }
+
+  Future<void> _preparePlayer() async {
+    final signedUrl = await Supabase.instance.client.storage.from('community-videos')
+        .createSignedUrl(widget.clip['storage_path'] as String, 3600);
+    if (!mounted) return;
+    final controller = VideoPlayerController.networkUrl(
+      Uri.parse(signedUrl),
       videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
     );
-    _initialization = _controller.initialize().then((_) async {
-      await _controller.setLooping(true);
-      if (widget.active) await _controller.play();
-      if (mounted) setState(() {});
-    });
+    _controller = controller;
+    await controller.initialize();
+    await controller.setLooping(true);
+    if (widget.active) await controller.play();
+    if (mounted) setState(() {});
   }
 
   @override
   void didUpdateWidget(covariant _VideoClip oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.active != widget.active && _controller.value.isInitialized) {
+    final controller = _controller;
+    if (oldWidget.active != widget.active && controller?.value.isInitialized == true) {
       if (widget.active) {
-        _controller.play();
+        controller!.play();
       } else {
-        _controller.pause();
+        controller!.pause();
       }
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _controller.pause();
-    else if (widget.active && _controller.value.isInitialized) _controller.play();
+    final controller = _controller;
+    if (state != AppLifecycleState.resumed) controller?.pause();
+    else if (widget.active && controller?.value.isInitialized == true) controller!.play();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -262,6 +266,7 @@ class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final title = widget.clip['title']?.toString() ?? 'Bakenye community clip';
     final caption = widget.clip['caption']?.toString() ?? '';
+    final controller = _controller;
     return Container(
       color: Colors.black,
       child: Stack(fit: StackFit.expand, children: [
@@ -269,19 +274,21 @@ class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
           future: _initialization,
           builder: (context, snapshot) {
             if (snapshot.hasError) return const Center(child: Icon(Icons.broken_image_outlined, color: Colors.white, size: 48));
-            if (!_controller.value.isInitialized) return const Center(child: CircularProgressIndicator());
+            if (controller == null || !controller.value.isInitialized) {
+              return const Center(child: CircularProgressIndicator());
+            }
             return GestureDetector(
               onTap: () {
-                if (_controller.value.isPlaying) _controller.pause();
-                else _controller.play();
+                if (controller.value.isPlaying) controller.pause();
+                else controller.play();
                 setState(() {});
               },
               child: FittedBox(
                 fit: BoxFit.contain,
                 child: SizedBox(
-                  width: _controller.value.size.width,
-                  height: _controller.value.size.height,
-                  child: VideoPlayer(_controller),
+                  width: controller.value.size.width,
+                  height: controller.value.size.height,
+                  child: VideoPlayer(controller),
                 ),
               ),
             );
@@ -302,22 +309,22 @@ class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
         Positioned(right: 14, bottom: 34, child: SafeArea(
           child: Column(children: [
             IconButton.filledTonal(
-              onPressed: () {
+              onPressed: controller == null ? null : () {
                 setState(() => _muted = !_muted);
-                _controller.setVolume(_muted ? 0 : 1);
+                controller.setVolume(_muted ? 0 : 1);
               },
               icon: Icon(_muted ? Icons.volume_off_rounded : Icons.volume_up_rounded),
               tooltip: _muted ? 'Unmute' : 'Mute',
             ),
             const SizedBox(height: 12),
             IconButton.filledTonal(
-              onPressed: () {
-                if (_controller.value.isPlaying) _controller.pause();
-                else _controller.play();
+              onPressed: controller == null ? null : () {
+                if (controller.value.isPlaying) controller.pause();
+                else controller.play();
                 setState(() {});
               },
-              icon: Icon(_controller.value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
-              tooltip: _controller.value.isPlaying ? 'Pause' : 'Play',
+              icon: Icon(controller?.value.isPlaying == true ? Icons.pause_rounded : Icons.play_arrow_rounded),
+              tooltip: controller?.value.isPlaying == true ? 'Pause' : 'Play',
             ),
           ]),
         )),
