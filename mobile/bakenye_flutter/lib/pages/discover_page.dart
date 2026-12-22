@@ -130,11 +130,11 @@ class _DiscoverPageState extends State<DiscoverPage> {
           decoration: const InputDecoration(labelText: 'Introduce yourself', border: OutlineInputBorder())),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: intro.text.trim().isEmpty ? null : () => Navigator.pop(dialogContext, true), child: const Text('Send request')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Send request')),
         ],
       ),
     );
-    if (accepted == true) {
+    if (accepted == true && intro.text.trim().isNotEmpty) {
       try {
         await _client.from('direct_message_requests').insert({
           'sender_id': _client.auth.currentUser!.id,
