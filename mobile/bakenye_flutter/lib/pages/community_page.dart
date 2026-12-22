@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'discover_page.dart';
+import 'chat_hub_page.dart';
+import 'groups_page.dart';
 
 class CommunityPage extends StatefulWidget {
   const CommunityPage({super.key, required this.supabaseConfigured});
@@ -157,6 +159,37 @@ class _CommunityPageState extends State<CommunityPage> {
           },
         ),
       ),
+      const SizedBox(height: 10),
+      Card(child: ListTile(
+        leading: const Icon(Icons.forum_outlined),
+        title: const Text('Messages'),
+        subtitle: const Text('Message requests and accepted private conversations.'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () {
+          if (!signedIn) {
+            _message('Sign in to use community messages.');
+            return;
+          }
+          Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const ChatHubPage(),
+          ));
+        },
+      )),
+      Card(child: ListTile(
+        leading: const Icon(Icons.groups_outlined),
+        title: const Text('Community groups'),
+        subtitle: const Text('Join administrator-managed Bakenye groups.'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () {
+          if (!signedIn) {
+            _message('Sign in to browse community groups.');
+            return;
+          }
+          Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const GroupsPage(),
+          ));
+        },
+      )),
       const SizedBox(height: 18),
       Row(children: [
         const Expanded(child: Text('Community announcements', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold))),
