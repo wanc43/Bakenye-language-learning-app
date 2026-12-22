@@ -137,6 +137,7 @@ class _AgeAssurancePageState extends State<AgeAssurancePage> {
                 subtitle: Text('The one-time email link must be opened by your parent or legal guardian. Community features stay disabled until confirmation.'),
               ),
             ),
+          if (_status != 'verified') ...[
           const Text(
             'A safer Bakenye account',
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
@@ -189,6 +190,7 @@ class _AgeAssurancePageState extends State<AgeAssurancePage> {
           if (_message != null) ...[
             const SizedBox(height: 14),
             Text(_message!, style: const TextStyle(height: 1.5)),
+          ],
           ],
         ],
       ),
