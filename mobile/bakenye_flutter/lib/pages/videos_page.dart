@@ -48,6 +48,7 @@ class _VideosPageState extends State<VideosPage> {
     final title = TextEditingController();
     final caption = TextEditingController();
     PlatformFile? selectedFile;
+    bool permissionConfirmed = false;
     final accepted = await showDialog<bool>(context: context, builder: (dialogContext) =>
       StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         title: const Text('Submit a community clip'),
@@ -72,12 +73,16 @@ class _VideosPageState extends State<VideosPage> {
             label: Text(selectedFile?.name ?? 'Choose video · 100 MB max'),
           ),
           const SizedBox(height: 8),
-          const Text('Clips are private until a moderator approves them. Only share video you have permission to publish.',
+          const Text('Clips stay private until approved. Do not show addresses, phone numbers, school details or private information without permission. If you are under 18, involve a trusted adult before uploading.',
             style: TextStyle(fontSize: 12, height: 1.4)),
+          CheckboxListTile(contentPadding: EdgeInsets.zero, value: permissionConfirmed,
+            onChanged: (value) => setDialogState(() => permissionConfirmed = value ?? false),
+            controlAffinity: ListTileControlAffinity.leading,
+            title: const Text('I have permission to share this clip and confirm it respects other people’s privacy.')),
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: title.text.trim().length < 3 || selectedFile == null
+          FilledButton(onPressed: title.text.trim().length < 3 || selectedFile == null || !permissionConfirmed
             ? null : () => Navigator.pop(dialogContext, true), child: const Text('Submit for review')),
         ],
       )));
@@ -99,6 +104,7 @@ class _VideosPageState extends State<VideosPage> {
           'title': title.text.trim(), 'caption': caption.text.trim(),
           'storage_path': path, 'created_by': user.id,
           'review_status': 'pending', 'is_published': false,
+          'permission_confirmed': true,
         });
       } catch (_) {
         await db.storage.from('community-videos').remove([path]);
