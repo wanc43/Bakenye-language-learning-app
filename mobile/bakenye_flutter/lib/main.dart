@@ -21,18 +21,56 @@ const _supabasePublishableKey = String.fromEnvironment(
   defaultValue: 'sb_publishable_1m88DEZoueNHd8uxdWBIkQ_94mJU8uN',
 );
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await Future.wait([
-    SoundPreferences.load(), ThemePreferences.load(),
-    if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty)
-      Supabase.initialize(url: _supabaseUrl, publishableKey: _supabasePublishableKey),
-  ]);
+  runApp(const _StartupApp());
+}
 
-  runApp(BakenyeApp(
-    supabaseConfigured: _supabaseUrl.isNotEmpty &&
-        _supabasePublishableKey.isNotEmpty,
-  ));
+class _StartupApp extends StatefulWidget {
+  const _StartupApp({super.key});
+  @override
+  State<_StartupApp> createState() => _StartupAppState();
+}
+
+class _StartupAppState extends State<_StartupApp> {
+  late final Future<bool> _startup = _initialize();
+
+  Future<bool> _initialize() async {
+    await Future.wait([SoundPreferences.load(), ThemePreferences.load()]);
+    try {
+      await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabasePublishableKey);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: _startup,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(useMaterial3: true, colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF142B45), primary: const Color(0xFF142B45),
+            secondary: const Color(0xFFD6A84F))),
+          home: const Scaffold(
+            backgroundColor: Color(0xFFF7F5EF),
+            body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.account_balance_rounded, size: 54, color: Color(0xFF142B45)),
+              SizedBox(height: 14),
+              Text('BAKENYE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2,
+                color: Color(0xFF142B45))),
+              SizedBox(height: 18),
+              SizedBox(width: 150, child: LinearProgressIndicator()),
+            ])),
+          ),
+        );
+      }
+      return BakenyeApp(supabaseConfigured: snapshot.data == true);
+    },
+  );
 }
 
 class BakenyeApp extends StatefulWidget {
