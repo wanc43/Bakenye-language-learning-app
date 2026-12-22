@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/learning_repository.dart';
 import '../services/pending_learning_attempt_store.dart';
+import '../services/sound_preferences.dart';
 import 'learning_dashboard_page.dart';
 
 class PublishedLearningPage extends StatefulWidget {
@@ -301,6 +302,11 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
       );
       if (mounted) {
         setState(() => _result = result);
+        if (result.passed) {
+          await SoundPreferences.correctAnswer();
+        } else {
+          await SoundPreferences.incorrectAnswer();
+        }
       }
       // If local cleanup fails, a later retry safely receives the cached
       // server result because the request ID and payload remain unchanged.
