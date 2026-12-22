@@ -161,3 +161,9 @@ Remaining:
 - Test the entire flow on Android and Windows; current CI results must be checked after the latest Flutter changes.
 - The age declaration remains self-reported. Email control and guardian attestation do not independently prove identity or legal guardianship.
 - Existing accounts predate this gate and need a separately designed consent/re-consent path.
+
+
+Additional hardening:
+- Added short-lived HMAC rate-limit fingerprints for pre-signup requests: five requests per IP fingerprint/hour and three per guardian-email fingerprint/hour. Raw IP and guardian email are not stored in the rate-limit table.
+- Added a GitHub Actions Deno type-check workflow for the four age-assurance Edge Functions. Its latest run is pending.
+- The registration authorization trigger rejects an Auth user insert without a valid one-time ticket; a direct SQL bypass attempt was rejected and no user row was created.
