@@ -203,7 +203,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
   String _initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
     return parts.take(2).map((part) =>
-        part.isEmpty ? '' : part.characters.first.toUpperCase()).join();
+        part.isEmpty ? '' : part.substring(0, 1).toUpperCase()).join();
   }
 
   @override
