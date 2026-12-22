@@ -376,16 +376,15 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             Text((submission['submission_type'] ?? 'contribution').toString().replaceAll('_', ' ')),
             const SizedBox(height: 8),
             Text(submission['content']?.toString() ?? ''),
-            final mediaPath = submission['media_path']?.toString() ?? '';
-            if (mediaPath.isNotEmpty)
+            if ((submission['media_path']?.toString() ?? '').isNotEmpty)
               FutureBuilder<String>(
                 future: Supabase.instance.client.storage.from('cultural-media')
-                  .createSignedUrl(mediaPath, 900),
+                  .createSignedUrl(submission['media_path'].toString(), 900),
                 builder: (context, snapshot) {
                   if (!snapshot.hasData) return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: LinearProgressIndicator());
-                  final extension = mediaPath.split('.').last.toLowerCase();
+                  final extension = submission['media_path'].toString().split('.').last.toLowerCase();
                   if (['jpg','jpeg','png','webp'].contains(extension)) {
                     return Padding(padding: const EdgeInsets.symmetric(vertical: 10),
                       child: ClipRRect(borderRadius: BorderRadius.circular(12),
