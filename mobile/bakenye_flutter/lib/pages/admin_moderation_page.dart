@@ -153,7 +153,7 @@ class _AdminModerationPageState extends State<AdminModerationPage>
     try {
       if (publish) {
         await _db.from('cultural_records').insert({
-          'record_type': submission['submission_type'],
+          'record_type': submission['submission_type'] == 'audio_recording'\n              ? 'archive_item'\n              : submission['submission_type'],
           'title': submission['title'],
           'summary': '',
           'body': submission['content'],
