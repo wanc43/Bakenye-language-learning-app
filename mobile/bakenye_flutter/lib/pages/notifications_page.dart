@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'chat_hub_page.dart';
+import 'groups_page.dart';
+
 class NotificationsPage extends StatefulWidget{
  const NotificationsPage({super.key});
  @override State<NotificationsPage> createState()=>_NotificationsPageState();
@@ -25,6 +28,16 @@ class _NotificationsPageState extends State<NotificationsPage>{
   try{await _db.from('app_notifications').update({'is_read':true}).eq('id',n['id']);_refresh();}
   catch(_){}
  }
+ Future<void> _openNotification(Map<String,dynamic> n) async {
+  await _markRead(n);
+  if (!mounted) return;
+  final type = n['notification_type']?.toString();
+  if (type == 'message_request' || type == 'direct_message') {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ChatHubPage()));
+  } else if (type == 'group_message' || type == 'group_join_request') {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GroupsPage()));
+  }
+ }
  IconData _icon(String type)=>switch(type){
   'message_request'=>Icons.mark_chat_unread_outlined,
   'direct_message'=>Icons.chat_bubble_outline_rounded,
@@ -47,7 +60,7 @@ class _NotificationsPageState extends State<NotificationsPage>{
       title:Text(n['title'].toString(),style:TextStyle(fontWeight:n['is_read']==true?FontWeight.normal:FontWeight.bold)),
       subtitle:Text(n['body'].toString(),maxLines:3,overflow:TextOverflow.ellipsis),
       trailing:n['is_read']==true?null:const Icon(Icons.circle,size:9,color:Colors.blue),
-      onTap:()=>_markRead(n),
+      onTap:()=>_openNotification(n),
      ),
     );},
    );
