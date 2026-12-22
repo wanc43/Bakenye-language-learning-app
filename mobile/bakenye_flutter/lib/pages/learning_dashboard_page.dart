@@ -83,7 +83,7 @@ class _LearningDashboardPageState extends State<LearningDashboardPage> {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF142B45),
+                        color: Theme.of(context).colorScheme.onSurface,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Column(
@@ -140,7 +140,7 @@ class _LearningDashboardPageState extends State<LearningDashboardPage> {
                         style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF142B45))),
+                            color: Theme.of(context).colorScheme.onSurface)),
                     const SizedBox(height: 10),
                     if (data.courses.isEmpty)
                       const Text('Published courses will appear here.')
@@ -155,7 +155,7 @@ class _LearningDashboardPageState extends State<LearningDashboardPage> {
                     const Text(
                       'Progress is calculated from server-saved lesson records. XP and completion are not calculated or awarded by this device.',
                       style: TextStyle(
-                          color: Color(0xFF667085), height: 1.45, fontSize: 12),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.45, fontSize: 12),
                     ),
                   ],
                 );
@@ -278,14 +278,14 @@ class _AchievementPanel extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: value,
                   minHeight: 8,
-                  backgroundColor: const Color(0xFFE8EBF0),
+                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                   valueColor: const AlwaysStoppedAnimation(Color(0xFFD6A84F)),
                 ),
               ),
             ),
             const SizedBox(height: 6),
             Text((100 - (xp % 100)).toString() + ' XP to the next level',
-                style: const TextStyle(color: Color(0xFF667085), fontSize: 11)),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
             const SizedBox(height: 14),
             const Text('Achievements', style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 9),
@@ -297,12 +297,12 @@ class _AchievementPanel extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                     decoration: BoxDecoration(
-                      color: badge.$3 ? const Color(0xFFFFF4D9) : const Color(0xFFF1F3F7),
+                      color: badge.$3 ? Theme.of(context).colorScheme.secondaryContainer : Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(30),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(badge.$2, size: 15,
-                          color: badge.$3 ? const Color(0xFF8A6A2E) : const Color(0xFF98A2B3)),
+                          color: badge.$3 ? Theme.of(context).colorScheme.onSecondaryContainer : Theme.of(context).colorScheme.onSurfaceVariant),
                       const SizedBox(width: 5),
                       Text(badge.$1, style: const TextStyle(fontSize: 11)),
                     ]),
