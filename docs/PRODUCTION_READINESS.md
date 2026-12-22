@@ -140,3 +140,24 @@ Remaining blockers:
 - Date of birth is self-declared; this is not independent identity verification.
 - Complete a DPIA, retention schedule, account-deletion integration and Ugandan privacy counsel/PDPO review.
 - Test the age-group boundaries, email delivery, expiry/reuse, existing-account lockout and RLS/trigger denials with dedicated test accounts.
+
+
+## Pre-signup age and guardian consent gate — 22 Dec 2026
+
+Further implementation now moves age assurance ahead of account creation:
+
+- Flutter registration collects age information before showing the account email/password fields.
+- For 13–17-year-olds, the guardian must confirm before the child can proceed to create an Auth account.
+- A one-time, short-lived registration token is issued after adult self-attestation or guardian consent.
+- The `auth.users` insert trigger validates and atomically consumes the token, creates the age-assurance record and member profile, and removes the token from user metadata.
+- A missing, expired, or already-consumed token causes the Auth user insert transaction to fail. This remains a server-side barrier even before the optional Before User Created hook is enabled.
+- The Postgres Before User Created hook `public.bakenye_before_user_created(jsonb)` is ready and grants are restricted to `supabase_auth_admin`. It still needs to be enabled in Authentication → Hooks in the Supabase Dashboard for early rejection and a clearer signup error.
+- The pre-signup and guardian confirmation Edge Functions are deployed and active.
+- SQL verification confirmed private-table isolation, role grants, valid-ticket acceptance, missing-token rejection, guardian-consent state transition, and the Auth trigger installation.
+
+Remaining:
+- Enable the Before User Created hook in Supabase Dashboard.
+- Configure Resend sender/API key and the published privacy notice URL.
+- Test the entire flow on Android and Windows; current CI results must be checked after the latest Flutter changes.
+- The age declaration remains self-reported. Email control and guardian attestation do not independently prove identity or legal guardianship.
+- Existing accounts predate this gate and need a separately designed consent/re-consent path.
