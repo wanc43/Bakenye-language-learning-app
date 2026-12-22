@@ -57,15 +57,15 @@ class _VideosPageState extends State<VideosPage> {
               if (file == null) return;
               final ext = (file.extension ?? '').toLowerCase();
               final size = file.lengthSync() ?? await file.length();
-              if (!['mp4','webm','mov'].contains(ext) || size > 50 * 1024 * 1024) {
+              if (!['mp4','webm','mov'].contains(ext) || size > 6 * 1024 * 1024) {
                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Choose an MP4, WebM or MOV video up to 50 MB.')));
+                  const SnackBar(content: Text('Choose an MP4, WebM or MOV video up to 6 MB.')));
                 return;
               }
               setDialogState(() => selectedFile = file);
             },
             icon: const Icon(Icons.video_file_outlined),
-            label: Text(selectedFile?.name ?? 'Choose video · 50 MB max'),
+            label: Text(selectedFile?.name ?? 'Choose video · 6 MB max'),
           ),
           const SizedBox(height: 8),
           const Text('Clips stay private until approved. Do not show addresses, phone numbers, school details or private information without permission. If you are under 18, involve a trusted adult before uploading.',
