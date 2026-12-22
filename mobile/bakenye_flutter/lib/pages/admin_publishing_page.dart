@@ -46,8 +46,9 @@ class _AdminPublishingPageState extends State<AdminPublishingPage>
   Future<void> _edit(String table, [Map<String, dynamic>? item]) async {
     final news = table == 'app_news';
     final announcement = table == 'community_announcements';
+    final bodyField = news || announcement ? 'body' : 'description';
     final title = TextEditingController(text: item?['title']?.toString() ?? '');
-    final body = TextEditingController(text: (item?[news || announcement ? 'body' : 'description'])?.toString() ?? '');
+    final body = TextEditingController(text: item?[bodyField]?.toString() ?? '');
     final summary = TextEditingController(text: item?['summary']?.toString() ?? '');
     final start = TextEditingController(text: _dateInput(item?['starts_at']));
     final end = TextEditingController(text: _dateInput(item?['ends_at']));
