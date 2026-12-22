@@ -354,6 +354,7 @@ class _ContributionDialogState extends State<_ContributionDialog> {
   Future<void> _submit() async {
     if (!_consent || _title.text.trim().length < 3 || _content.text.trim().length < 20) return;
     setState(() { _saving = true; _uploading = _attachment != null; });
+    String? uploadedPath;
     try {
       final db = Supabase.instance.client;
       final user = db.auth.currentUser!;
@@ -372,6 +373,7 @@ class _ContributionDialogState extends State<_ContributionDialog> {
           fileOptions: FileOptions(contentType: _mimeType(extension), upsert: false),
         );
         mediaPath = path;
+        uploadedPath = path;
       }
       await db.from('cultural_submissions').insert({
         'submitted_by': user.id, 'submission_type': _type,
@@ -383,6 +385,9 @@ class _ContributionDialogState extends State<_ContributionDialog> {
       });
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
+      if (uploadedPath != null) {
+        try { await Supabase.instance.client.storage.from('cultural-media').remove([uploadedPath]); } catch (_) {}
+      }
       if (mounted) { setState(() { _saving = false; _uploading = false; }); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Submission failed. Check your connection and try again.'))); }
     }
   }
