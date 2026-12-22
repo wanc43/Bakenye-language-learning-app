@@ -66,6 +66,14 @@ void main() {
     expect(find.text('Digital cultural archives'), findsOneWidget);
     expect(find.text('Submit a story or record'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Language & pronunciation'));
+    await tester.tap(find.text('Language & pronunciation'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vocabulary & phrases'), findsOneWidget);
+    expect(find.text('Native-speaker recordings are being prepared.'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Community'));
     await tester.pumpAndSettle();
     expect(find.text('Community safety'), findsOneWidget);
