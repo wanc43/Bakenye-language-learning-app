@@ -63,3 +63,12 @@ A Windows x64 desktop build is produced by the `.github/workflows/flutter-window
 This is an unsigned Windows test build, not an installer. Windows may show a SmartScreen warning because the executable is not code-signed. The app uses the same Supabase project and authentication flow as the Android build. Create your account in the app, confirm the email from your inbox, then return to Bakenye and sign in. Never share your password or a service-role key.
 
 Windows desktop builds require Windows 10/11 x64. The CI workflow compiles on a Windows runner; physical Windows testing is still required before distribution.
+
+
+## Flutter learning administration
+
+Active accounts with the `admin`, `super_admin`, or `historian` profile role see **Learning administration** in the Profile section. The dashboard can create course drafts, add lesson reading content, create multiple-choice exercises with answer keys stored separately, and publish or unpublish lessons and courses.
+
+Publishing checks require each lesson to have at least one exercise and a private answer key, and require a course to contain at least one published lesson. Database RLS remains the authorization boundary; hiding the entry point in the UI is not treated as security.
+
+Do not publish invented Lukenye material. Obtain speaker-verified wording, meanings and correct answers, then review and approve them before publishing.
