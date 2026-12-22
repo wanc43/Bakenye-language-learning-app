@@ -263,6 +263,7 @@ class PublishedLessonPage extends StatefulWidget {
 
 class _PublishedLessonPageState extends State<PublishedLessonPage> {
   late Future<List<MobileLearningExercise>> _exercises;
+  late Future<List<Map<String, dynamic>>> _games;
   final Map<String, String> _answers = {};
   bool _submitting = false;
   String? _pendingRequestId;
@@ -274,9 +275,19 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
   void initState() {
     super.initState();
     _exercises = widget.repository.getPublishedExercises(widget.lesson.id);
+    _games = _loadGames();
     _restorePendingAttempt();
   }
 
+  Future<List<Map<String, dynamic>>> _loadGames() async {
+    final rows = await Supabase.instance.client
+        .from('learning_game_challenges')
+        .select('id, title, game_type, instructions')
+        .eq('lesson_id', widget.lesson.id)
+        .eq('is_published', true)
+        .order('sort_order');
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
   Future<void> _restorePendingAttempt() async {
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null) {
@@ -417,7 +428,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
       case 'video':
         return _VideoPlaceholderCard(title: block['title']?.toString() ?? 'Lesson video', description: block['description']?.toString() ?? '', videoUrl: block['video_url']?.toString(), placeholderLabel: block['placeholder_label']?.toString() ?? 'Video upload pending');
       case 'game':
-        return Card(elevation: 0, color: const Color(0xFFFFF7E8), child: ListTile(leading: const Icon(Icons.sports_esports_rounded, color: Color(0xFF8A6A2E)), title: Text(block['title']?.toString() ?? 'Game challenge', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text((block['description'] ?? '').toString() + '\nComplete the interactive challenge in the Practice section below.')));
+        return const SizedBox.shrink();
       case 'image':
         return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(block['alt']?.toString() ?? 'Image', style: const TextStyle(color: Color(0xFF667085))));
       default:
@@ -452,6 +463,28 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                 else
                   for (final block in widget.lesson.content) _contentBlock(block),
                 if (exercises.isNotEmpty) ...[
+                  FutureBuilder<List<Map<String, dynamic>>>(
+                    future: _games,
+                    builder: (context, gameSnapshot) {
+                      final games = gameSnapshot.data ?? const <Map<String, dynamic>>[];
+                      if (games.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Game challenges', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: Color(0xFF142B45))),
+                          const SizedBox(height: 10),
+                          for (final game in games)
+                            Card(elevation: 0, color: const Color(0xFFFFF7E8), child: ListTile(
+                              leading: const Icon(Icons.sports_esports_rounded, color: Color(0xFF8A6A2E)),
+                              title: Text(game['title']?.toString() ?? 'Challenge'),
+                              subtitle: Text((game['instructions'] ?? '').toString()),
+                              trailing: const Icon(Icons.stars_rounded, color: Color(0xFF8A6A2E)),
+                            )),
+                          const SizedBox(height: 12),
+                        ],
+                      );
+                    },
+                  ),
                   const SizedBox(height: 20),
                   if (_restoringPendingAttempt)
                     const LinearProgressIndicator(),
