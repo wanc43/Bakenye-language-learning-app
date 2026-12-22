@@ -86,8 +86,6 @@ void main() {
     expect(find.text('Community safety'), findsOneWidget);
     expect(find.text('Cultural events'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('More sections'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('News'));
     await tester.pumpAndSettle();
     expect(find.text('Bakenye News'), findsOneWidget);
