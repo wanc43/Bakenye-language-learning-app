@@ -173,6 +173,11 @@ class BakenyeShell extends StatefulWidget {
 
 class _BakenyeShellState extends State<BakenyeShell> {
   int _selectedIndex = 0;
+  final Set<int> _visitedIndices = {0};
+  void _selectTab(int index) => setState(() {
+    _selectedIndex = index;
+    _visitedIndices.add(index);
+  });
   bool _soundsEnabled = SoundPreferences.enabled;
 
   Future<void> _toggleSounds() async {
@@ -195,13 +200,13 @@ class _BakenyeShellState extends State<BakenyeShell> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      HomePage(onNavigate: (index) => setState(() => _selectedIndex = index)),
-      LearningPage(supabaseConfigured: widget.supabaseConfigured),
-      ExplorePage(supabaseConfigured: widget.supabaseConfigured),
-      VideosPage(supabaseConfigured: widget.supabaseConfigured),
-      CommunityPage(supabaseConfigured: widget.supabaseConfigured),
-      NewsPage(supabaseConfigured: widget.supabaseConfigured),
-      ProfilePage(supabaseConfigured: widget.supabaseConfigured),
+      if (_visitedIndices.contains(0)) HomePage(onNavigate: _selectTab) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(1)) LearningPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(2)) ExplorePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(3)) VideosPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(4)) CommunityPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(5)) NewsPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(6)) ProfilePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -222,7 +227,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
         if (!desktop) return content;
         return Row(children: [
           NavigationRail(selectedIndex: _selectedIndex,
-            onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+            onDestinationSelected: _selectTab,
             labelType: constraints.maxWidth >= 1200 ? NavigationRailLabelType.none : NavigationRailLabelType.all,
             extended: constraints.maxWidth >= 1200,
             destinations: _destinations.map((d) => NavigationRailDestination(
