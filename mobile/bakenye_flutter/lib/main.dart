@@ -251,8 +251,8 @@ class _BakenyeShellState extends State<BakenyeShell> {
       bottomNavigationBar: MediaQuery.sizeOf(context).width >= 900
           ? null
           : NavigationBar(selectedIndex: _selectedIndex,
-              onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-              destinations: _destinations),
+              onDestinationSelected: _selectTab,
+              destinations: _destinations.take(5).toList()),
     );
   }
 }
