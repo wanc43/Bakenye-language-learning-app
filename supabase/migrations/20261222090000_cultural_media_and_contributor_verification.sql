@@ -3,8 +3,7 @@ alter table public.cultural_records
   add column if not exists source_submission_id uuid
   references public.cultural_submissions(id) on delete set null;
 create unique index if not exists cultural_records_source_submission_unique
-  on public.cultural_records(source_submission_id)
-  where source_submission_id is not null;
+  on public.cultural_records(source_submission_id);
 
 -- Private media storage for cultural contributions.
 -- Uploads are private by default and are only exposed through authenticated
