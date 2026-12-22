@@ -41,6 +41,17 @@ function randomToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
+async function hmacFingerprint(value: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(serviceRoleKey),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(signature)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -79,7 +90,17 @@ Deno.serve(async (req: Request) => {
   const signupTokenHash = await sha256(signupAuthorization);
   const expiresAt = new Date(Date.now() + (ageBand === "18_plus" ? 30 : 72) * 60 * 60 * 1000).toISOString();
 
+  const rawIp = req.headers.get("cf-connecting-ip") ??
+    req.headers.get("x-real-ip") ??
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
+  const ipFingerprint = rawIp ? await hmacFingerprint(`ip:${rawIp}`) : null;
+
   if (ageBand === "18_plus") {
+    const { data: allowed, error: rateError } = await supabase.rpc("_pre_signup_allow_request", {
+      p_ip_fingerprint: ipFingerprint,
+      p_email_fingerprint: null,
+    });
+    if (rateError || allowed !== true) return response({ error: "Too many age-assurance requests. Please wait before trying again." }, 429);
     const { error } = await supabase.rpc("_pre_signup_create", {
       p_request_id: requestId, p_age_band: ageBand, p_status: "authorized",
       p_signup_token_hash: signupTokenHash, p_guardian_token_hash: null, p_expires_at: expiresAt,
@@ -95,6 +116,12 @@ Deno.serve(async (req: Request) => {
   if (!RESEND_API_KEY || !FROM_EMAIL || !PRIVACY_NOTICE_URL || !PRIVACY_NOTICE_URL.startsWith("https://")) {
     return response({ error: "Guardian consent is unavailable until the verified email sender and published HTTPS privacy notice are configured.", code: "EMAIL_NOT_CONFIGURED" }, 503);
   }
+
+  const { data: allowed, error: rateError } = await supabase.rpc("_pre_signup_allow_request", {
+    p_ip_fingerprint: ipFingerprint,
+    p_email_fingerprint: await hmacFingerprint(`guardian-email:${guardianEmail}`),
+  });
+  if (rateError || allowed !== true) return response({ error: "Too many age-assurance requests. Please wait before trying again." }, 429);
 
   const guardianToken = randomToken();
   const { error: saveError } = await supabase.rpc("_pre_signup_create", {
