@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'admin_publishing_page.dart';
+
 class AdminModerationPage extends StatefulWidget {
   const AdminModerationPage({super.key});
 
@@ -203,6 +205,15 @@ class _AdminModerationPageState extends State<AdminModerationPage>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Admin moderation'),
+      actions: [
+        IconButton(
+          tooltip: 'Editorial publishing',
+          icon: const Icon(Icons.campaign_outlined),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const AdminPublishingPage()),
+          ),
+        ),
+      ],
       bottom: TabBar(
         controller: _tabs,
         isScrollable: true,
