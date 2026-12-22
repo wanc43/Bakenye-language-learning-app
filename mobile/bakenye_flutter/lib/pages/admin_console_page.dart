@@ -33,7 +33,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
 
     final results = await Future.wait([
       db.from('cultural_submissions')
-          .select('id,submission_type,title,content,contributor_display_name,contributor_role,source_attribution,permission_confirmed,created_at')
+          .select('id,submitted_by,submission_type,title,content,contributor_display_name,contributor_role,source_attribution,permission_confirmed,created_at')
           .eq('review_status', 'pending')
           .order('created_at').limit(50),
       db.from('community_posts')
