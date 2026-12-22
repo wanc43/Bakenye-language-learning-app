@@ -72,3 +72,9 @@ Active accounts with the `admin`, `super_admin`, or `historian` profile role see
 Publishing checks require each lesson to have at least one exercise and a private answer key, and require a course to contain at least one published lesson. Database RLS remains the authorization boundary; hiding the entry point in the UI is not treated as security.
 
 Do not publish invented Lukenye material. Obtain speaker-verified wording, meanings and correct answers, then review and approve them before publishing.
+
+## Demo content across the app
+
+The Flutter app includes a local demo catalogue with two sample courses, three English-language sample lessons and interactive knowledge checks. Home links to the demo catalogue, the Learn tab exposes it alongside the live published catalogue, Heritage shows archive-entry templates, and Profile shows a clearly labelled sample overview.
+
+Demo material is deliberately separate from the live Supabase learning tables. Completing a demo question does not submit a learning attempt, create a learner-progress row, award XP, or publish course content. The demo text demonstrates product behaviour only; it is not Lukenye vocabulary, a translation, or a claim about Bakenye history or cultural practice. Replace it with speaker-supplied and reviewed source material before treating content as authentic.
