@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/learning_progress.dart';
 import '../services/learning_repository.dart';
+import 'admin_dashboard_page.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key, required this.supabaseConfigured});
@@ -115,6 +116,35 @@ class _AccountPageState extends State<AccountPage> {
                   children: [
                     Text('Signed in as ${user.email ?? 'Bakenye learner'}',
                         style: const TextStyle(fontWeight: FontWeight.w600)),
+                    FutureBuilder<Map<String, dynamic>?>(
+                      future: Supabase.instance.client
+                          .from('profiles')
+                          .select('role, status')
+                          .eq('id', user.id)
+                          .maybeSingle(),
+                      builder: (context, roleSnapshot) {
+                        final profile = roleSnapshot.data;
+                        final role = profile?['role'] as String?;
+                        final active = profile?['status'] == 'active';
+                        if (!active || !{'admin', 'super_admin', 'historian'}.contains(role)) {
+                          return const SizedBox.shrink();
+                        }
+                        return Card(
+                          elevation: 0,
+                          child: ListTile(
+                            leading: const Icon(Icons.admin_panel_settings_outlined),
+                            title: const Text('Learning administration'),
+                            subtitle: Text('Signed in with ' + role! + ' access'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const AdminDashboardPage(),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                     const SizedBox(height: 12),
                     FutureBuilder<List<MobileLearningProgress>>(
                       future: LearningRepository(Supabase.instance.client).getMyProgress(),
