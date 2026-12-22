@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'lukenye_music_page.dart';
+
+class ExplorePage extends StatefulWidget {
+  const ExplorePage({super.key, required this.supabaseConfigured});
+  final bool supabaseConfigured;
+  @override
+  State<ExplorePage> createState() => _ExplorePageState();
+}
+
+class _ExplorePageState extends State<ExplorePage> {
+  late Future<List<Map<String, dynamic>>> _records;
+  @override
+  void initState() { super.initState(); _records = _load(); }
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    if (!widget.supabaseConfigured) return [];
+    final rows = await Supabase.instance.client.from('cultural_records')
+      .select('id, record_type, title, summary, body, contributor_display_name, contributor_role, source_attribution')
+      .eq('is_published', true).eq('review_status', 'approved')
+      .eq('permission_confirmed', true).order('published_at', ascending: false).limit(50);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> _contribute() async {
+    if (!widget.supabaseConfigured || Supabase.instance.client.auth.currentUser == null) {
+      _message('Sign in from Profile to submit a cultural contribution.');
+      return;
+    }
+    final submitted = await showDialog<bool>(
+      context: context, builder: (_) => const _ContributionDialog());
+    if (submitted == true && mounted) {
+      _message('Contribution received. It remains private until reviewed.');
+    }
+  }
+
+  void _message(String value) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 28), children: [
+      Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(22)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('IDENTITY · MEMORY · COMMUNITY', style: TextStyle(color: colors.onPrimaryContainer, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+          const SizedBox(height: 12),
+          Text('Explore Bakenye heritage.', style: TextStyle(color: colors.onPrimaryContainer, fontSize: 25, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text('Stories, histories, language resources and cultural memory—shared with consent and reviewed before publication.', style: TextStyle(color: colors.onPrimaryContainer, height: 1.5)),
+        ]),
+      ),
+      const SizedBox(height: 20),
+      const Text('Explore collections', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      const _CollectionTile(icon: Icons.menu_book_rounded, title: 'Cultural articles & stories', detail: 'Documented traditions, personal accounts and community stories.'),
+      const _CollectionTile(icon: Icons.mic_none_rounded, title: 'Oral histories', detail: 'First-hand memories contributed by elders and knowledgeable speakers.'),
+      const _CollectionTile(icon: Icons.account_tree_outlined, title: 'Clan & historical records', detail: 'Carefully attributed records reviewed by cultural authorities.'),
+      const _CollectionTile(icon: Icons.archive_outlined, title: 'Digital cultural archives', detail: 'Approved photographs, documents, audio and historical materials.'),
+      const _CollectionTile(icon: Icons.translate_rounded, title: 'Language & pronunciation', detail: 'Verified Lukenye vocabulary and native-speaker recordings.'),
+      Card(child: ListTile(
+        leading: const Icon(Icons.library_music_rounded),
+        title: const Text('Lukenye music archive'),
+        subtitle: const Text('Approved music and recordings with documented permission.'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LukenyeMusicPage())),
+      )),
+      const SizedBox(height: 18),
+      Row(children: [
+        const Expanded(child: Text('Published cultural records', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold))),
+        IconButton(onPressed: () => setState(() => _records = _load()), icon: const Icon(Icons.refresh_rounded)),
+      ]),
+      FutureBuilder<List<Map<String, dynamic>>>(
+        future: _records,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()));
+          if (snapshot.hasError) return _ArchiveNotice(text: 'The cultural archive is unavailable. Check your connection and retry.', action: TextButton(onPressed: () => setState(() => _records = _load()), child: const Text('Retry')));
+          final items = snapshot.data ?? [];
+          if (items.isEmpty) return const _ArchiveNotice(text: 'The archive is being prepared. No cultural records have been approved for publication yet. Submissions will be checked for source, consent and cultural accuracy before appearing here.');
+          return Column(children: items.map((item) => Card(child: ListTile(
+            leading: const Icon(Icons.auto_stories_rounded),
+            title: Text(item['title']?.toString() ?? ''),
+            subtitle: Text(item['summary']?.toString() ?? ''),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _RecordPage(record: item))),
+          ))).toList());
+        },
+      ),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Contribute to the archive', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        const Text('Elders, native speakers, cultural leaders, historians, diaspora members and partner institutions can submit material for editorial review.'),
+        const SizedBox(height: 12),
+        SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _contribute, icon: const Icon(Icons.volunteer_activism_rounded), label: const Text('Submit a story or record'))),
+      ]))),
+      const SizedBox(height: 8),
+      Text('Partnerships and archive access will be listed with permission from the relevant people and institutions.', style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12, height: 1.5)),
+    ]);
+  }
+}
+
+class _CollectionTile extends StatelessWidget {
+  const _CollectionTile({required this.icon, required this.title, required this.detail});
+  final IconData icon; final String title; final String detail;
+  @override
+  Widget build(BuildContext context) => Card(child: ListTile(
+    leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+    subtitle: Text(detail),
+  ));
+}
+
+class _ArchiveNotice extends StatelessWidget {
+  const _ArchiveNotice({required this.text, this.action});
+  final String text; final Widget? action;
+  @override
+  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(text, style: const TextStyle(height: 1.5)),
+    if (action != null) Align(alignment: Alignment.centerRight, child: action!),
+  ])));
+}
+
+class _RecordPage extends StatelessWidget {
+  const _RecordPage({required this.record});
+  final Map<String, dynamic> record;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(record['title']?.toString() ?? 'Cultural record')),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      Text((record['record_type'] ?? 'Cultural record').toString().replaceAll('_', ' ').toUpperCase(),
+        style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      Text(record['title']?.toString() ?? '', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      Text(record['summary']?.toString() ?? '', style: const TextStyle(fontSize: 16, height: 1.5)),
+      const Divider(height: 30),
+      Text(record['body']?.toString() ?? '', style: const TextStyle(fontSize: 16, height: 1.7)),
+      const SizedBox(height: 24),
+      if ((record['contributor_display_name'] ?? '').toString().isNotEmpty) Text('Contributor: ' + record['contributor_display_name'].toString()),
+      if ((record['contributor_role'] ?? '').toString().isNotEmpty) Text('Contributor role: ' + record['contributor_role'].toString().replaceAll('_', ' ')),
+      if ((record['source_attribution'] ?? '').toString().isNotEmpty) Text('Source: ' + record['source_attribution'].toString()),
+    ]),
+  );
+}
+
+class _ContributionDialog extends StatefulWidget {
+  const _ContributionDialog();
+  @override
+  State<_ContributionDialog> createState() => _ContributionDialogState();
+}
+
+class _ContributionDialogState extends State<_ContributionDialog> {
+  final _title = TextEditingController();
+  final _content = TextEditingController();
+  final _name = TextEditingController();
+  final _source = TextEditingController();
+  String _type = 'oral_history';
+  String _role = 'community_member';
+  bool _consent = false;
+  bool _saving = false;
+
+  @override
+  void dispose() { _title.dispose(); _content.dispose(); _name.dispose(); _source.dispose(); super.dispose(); }
+
+  Future<void> _submit() async {
+    if (!_consent || _title.text.trim().length < 3 || _content.text.trim().length < 20) return;
+    setState(() => _saving = true);
+    try {
+      final user = Supabase.instance.client.auth.currentUser!;
+      await Supabase.instance.client.from('cultural_submissions').insert({
+        'submitted_by': user.id, 'submission_type': _type,
+        'title': _title.text.trim(), 'content': _content.text.trim(),
+        'contributor_display_name': _name.text.trim().isEmpty ? null : _name.text.trim(),
+        'contributor_role': _role, 'source_attribution': _source.text.trim(),
+        'permission_confirmed': true, 'review_status': 'pending',
+      });
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (_) {
+      if (mounted) { setState(() => _saving = false); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Submission failed. Check your connection and try again.'))); }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Contribute to the archive'),
+    content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      TextField(controller: _title, maxLength: 180, decoration: const InputDecoration(labelText: 'Title')),
+      DropdownButtonFormField<String>(value: _type, decoration: const InputDecoration(labelText: 'Contribution type'), items: const [
+        DropdownMenuItem(value: 'article', child: Text('Cultural article')),
+        DropdownMenuItem(value: 'oral_history', child: Text('Oral history')),
+        DropdownMenuItem(value: 'clan_history', child: Text('Clan or family history')),
+        DropdownMenuItem(value: 'archive_item', child: Text('Archive record')),
+        DropdownMenuItem(value: 'language_resource', child: Text('Language resource')),
+        DropdownMenuItem(value: 'audio_recording', child: Text('Audio recording description')),
+      ], onChanged: _saving ? null : (v) => setState(() => _type = v ?? _type)),
+      TextField(controller: _content, minLines: 4, maxLines: 8, maxLength: 30000, decoration: const InputDecoration(labelText: 'Story or contribution')),
+      TextField(controller: _name, decoration: const InputDecoration(labelText: 'Contributor name (optional)')),
+      DropdownButtonFormField<String>(value: _role, decoration: const InputDecoration(labelText: 'Contributor role (self-described)'), items: const [
+        DropdownMenuItem(value: 'elder', child: Text('Elder')),
+        DropdownMenuItem(value: 'native_speaker', child: Text('Native speaker')),
+        DropdownMenuItem(value: 'cultural_leader', child: Text('Cultural leader')),
+        DropdownMenuItem(value: 'historian', child: Text('Historian')),
+        DropdownMenuItem(value: 'community_member', child: Text('Community member')),
+        DropdownMenuItem(value: 'institution', child: Text('Institution')),
+      ], onChanged: _saving ? null : (v) => setState(() => _role = v ?? _role)),
+      TextField(controller: _source, maxLines: 2, decoration: const InputDecoration(labelText: 'Source, context or permission details')),
+      CheckboxListTile(contentPadding: EdgeInsets.zero, value: _consent, onChanged: _saving ? null : (v) => setState(() => _consent = v ?? false),
+        controlAffinity: ListTileControlAffinity.leading,
+        title: const Text('I have permission to share this material and understand it will be reviewed before publication.')),
+    ]))),
+    actions: [
+      TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+      FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'Submitting…' : 'Submit for review')),
+    ],
+  );
+}
