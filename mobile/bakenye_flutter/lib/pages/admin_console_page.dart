@@ -110,7 +110,6 @@ class _AdminConsolePageState extends State<AdminConsolePage>
     final organizer = TextEditingController();
     String category = kind == 'news' ? 'update' : 'community';
     DateTime startsAt = DateTime.now().add(const Duration(days: 7));
-    bool saving = false;
 
     final saved = await showDialog<bool>(
       context: context,
@@ -158,7 +157,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
                             .map((v) => DropdownMenuItem(value: v,
                                 child: Text(v[0].toUpperCase()+v.substring(1))))
                             .toList(),
-                        onChanged: saving ? null : (v) =>
+                        onChanged: (v) =>
                             setDialogState(() => category = v ?? category),
                       ),
                     TextField(controller: body, minLines: 4, maxLines: 8,
@@ -176,7 +175,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
                         decoration: const InputDecoration(labelText: 'Organizer')),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
-                        onPressed: saving ? null : chooseDate,
+                        onPressed: chooseDate,
                         icon: const Icon(Icons.calendar_month_outlined),
                         label: Text('Starts: ${MaterialLocalizations.of(context).formatMediumDate(startsAt)} · ${TimeOfDay.fromDateTime(startsAt).format(context)}'),
                       ),
@@ -187,11 +186,11 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             ),
             actions: [
               TextButton(
-                onPressed: saving ? null : () =>
+                onPressed: () =>
                     Navigator.of(dialogContext).pop(false),
                 child: const Text('Cancel')),
               FilledButton(
-                onPressed: saving || title.text.trim().length < 3 ||
+                onPressed: title.text.trim().length < 3 ||
                     body.text.trim().isEmpty ? null : () =>
                       Navigator.of(dialogContext).pop(true),
                 child: const Text('Publish')),
