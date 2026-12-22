@@ -140,9 +140,12 @@ class _AccountPageState extends State<AccountPage> {
         _signupAuthorization = data['signup_authorization'] as String;
         _signupRequestId = data['request_id'] as String?;
         _preSignupStatus = status;
+        final reference = _signupRequestId == null
+            ? ''
+            : ' Reference: ${_signupRequestId!.substring(_signupRequestId!.length - 6).toUpperCase()}.';
         _message = status == 'authorized'
             ? 'Age band confirmed. You can now enter your account email and password.'
-            : 'A consent email has been sent. No Bakenye account has been created. Waiting for your parent or legal guardian to confirm.';
+            : 'A consent email has been sent. No Bakenye account has been created. Ask your guardian to match the reference shown in their email.$reference';
       });
       if (status == 'pending_guardian') {
         _consentPoller?.cancel();
