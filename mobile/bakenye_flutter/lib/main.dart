@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pages/account_page.dart';
 import 'pages/published_learning_page.dart';
+import 'pages/lukenye_music_page.dart';
+import 'services/sound_preferences.dart';
 
 const _supabaseUrl = String.fromEnvironment(
   'SUPABASE_URL',
@@ -15,6 +17,7 @@ const _supabasePublishableKey = String.fromEnvironment(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SoundPreferences.load();
 
   if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
     await Supabase.initialize(
@@ -74,6 +77,14 @@ class BakenyeShell extends StatefulWidget {
 
 class _BakenyeShellState extends State<BakenyeShell> {
   int _selectedIndex = 0;
+  bool _soundsEnabled = SoundPreferences.enabled;
+
+  Future<void> _toggleSounds() async {
+    final next = !_soundsEnabled;
+    await SoundPreferences.setEnabled(next);
+    if (mounted) setState(() => _soundsEnabled = next);
+    if (mounted) _showNotice(context, next ? 'Sound effects enabled.' : 'Sound effects muted.');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,20 +96,41 @@ class _BakenyeShellState extends State<BakenyeShell> {
         ),
         actions: [
           IconButton(
+            tooltip: _soundsEnabled ? 'Mute sound effects' : 'Enable sound effects',
+            onPressed: _toggleSounds,
+            icon: Icon(_soundsEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded),
+          ),
+          IconButton(
             tooltip: 'Notifications',
             onPressed: () => _showNotice(context, 'No new notifications.'),
             icon: const Icon(Icons.notifications_none_rounded),
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: [
-          const HomePage(),
-          LearningPage(supabaseConfigured: widget.supabaseConfigured),
-          const HeritagePage(),
-          ProfilePage(supabaseConfigured: widget.supabaseConfigured),
-        ],
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 280),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0.025, 0),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: KeyedSubtree(
+          key: ValueKey<int>(_selectedIndex),
+          child: [
+            const HomePage(),
+            LearningPage(supabaseConfigured: widget.supabaseConfigured),
+            const HeritagePage(),
+            const LukenyeMusicPage(),
+            ProfilePage(supabaseConfigured: widget.supabaseConfigured),
+          ][_selectedIndex],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
@@ -119,6 +151,11 @@ class _BakenyeShellState extends State<BakenyeShell> {
             icon: Icon(Icons.account_balance_outlined),
             selectedIcon: Icon(Icons.account_balance_rounded),
             label: 'Heritage',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.library_music_outlined),
+            selectedIcon: Icon(Icons.library_music_rounded),
+            label: 'Music',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
