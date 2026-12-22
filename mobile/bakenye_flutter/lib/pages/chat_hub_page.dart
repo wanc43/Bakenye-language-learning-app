@@ -6,14 +6,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/adult_presence_service.dart';
 
 class ChatHubPage extends StatefulWidget {
-  const ChatHubPage({super.key});
+  const ChatHubPage({super.key, this.initialTab = 0});
+  final int initialTab;
 
   @override
   State<ChatHubPage> createState() => _ChatHubPageState();
 }
 
 class _ChatHubPageState extends State<ChatHubPage> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 2, vsync: this);
+  late final TabController _tabs;
   late Future<_ChatData> _future = _load();
   RealtimeChannel? _channel;
   SupabaseClient get _db => Supabase.instance.client;
@@ -21,6 +22,7 @@ class _ChatHubPageState extends State<ChatHubPage> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
+    _tabs = TabController(length: 2, vsync: this, initialIndex: widget.initialTab);
     _channel = _db.channel('chat-hub:${_db.auth.currentUser?.id ?? 'guest'}',
       opts: const RealtimeChannelConfig(private: true))
       ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public',
