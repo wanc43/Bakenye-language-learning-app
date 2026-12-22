@@ -24,8 +24,8 @@ class _CommunityPageState extends State<CommunityPage> {
       .eq('status', 'published').order('starts_at').limit(20);
     final user = db.auth.currentUser;
     final posts = user == null ? <Map<String,dynamic>>[] :
-      (await db.from('community_posts').select('id,title,body,category,created_at')
-        .eq('moderation_status', 'approved').order('created_at', ascending: false).limit(30))
+      (await db.from('community_posts').select('id,title,body,category,created_at,moderation_status,author_id')
+        .order('created_at', ascending: false).limit(30))
         .map((r) => Map<String,dynamic>.from(r)).toList();
     return _Feed(
       announcements: announcements.map((r) => Map<String,dynamic>.from(r)).toList(),
@@ -134,7 +134,7 @@ class _CommunityPageState extends State<CommunityPage> {
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
         Text('Community safety', style: TextStyle(fontWeight: FontWeight.bold)),
         SizedBox(height: 5),
-        Text('No private messaging. Posts are reviewed before publication. Report harmful content, protect personal information and treat people respectfully.', style: TextStyle(height: 1.45)),
+        Text('No private messaging. Posts are reviewed before publication. Report harmful content, protect personal information and treat people respectfully. Members under 18 should not share school details, phone numbers, addresses, private images or other identifying information.', style: TextStyle(height: 1.45)),
       ]))),
       const SizedBox(height: 18),
       Row(children: [
@@ -164,14 +164,18 @@ class _CommunityPageState extends State<CommunityPage> {
           if (!signedIn) const _Empty(text: 'Sign in from Profile to read approved discussions, submit a post and report content.')
           else if (feed.posts.isEmpty) const _Empty(text: 'No approved discussions yet. New posts are held for moderation before they appear.')
           else for (final p in feed.posts) Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((p['title']?.toString().isNotEmpty == true) ? p['title'].toString() : (p['category'] ?? 'Community discussion').toString().replaceAll('_',' '), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Row(children: [
+              Expanded(child: Text((p['title']?.toString().isNotEmpty == true) ? p['title'].toString() : (p['category'] ?? 'Community discussion').toString().replaceAll('_',' '), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+              if (p['moderation_status'] == 'pending') const Chip(label: Text('Awaiting review')),
+            ]),
             const SizedBox(height: 6), Text(p['body']?.toString() ?? '', style: const TextStyle(height: 1.5)),
-            Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: () => _report(p), icon: const Icon(Icons.flag_outlined, size: 18), label: const Text('Report'))),
+            if (p['moderation_status'] == 'approved')
+              Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: () => _report(p), icon: const Icon(Icons.flag_outlined, size: 18), label: const Text('Report'))),
           ]))),
         ]);
       }),
       const SizedBox(height: 8),
-      Text(signedIn ? 'Your new posts remain private to you until approved.' : 'Community discussion is available to signed-in members only.',
+      Text(signedIn ? 'Your pending posts are visible only to you and moderators until approved.' : 'Community discussion is available to signed-in members only.',
         style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
     ]);
   }
