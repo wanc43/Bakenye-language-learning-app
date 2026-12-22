@@ -160,18 +160,9 @@ Deno.serve(async (req: Request) => {
     return response({ error: "The consent email could not be sent. Please retry later." }, 502);
   }
 
-  await supabase.from("member_profiles").upsert({
-    user_id: user.id,
-    username: (user.userMetadata?.username as string | undefined) ?? (user.email?.split("@")[0] ?? "member"),
-    display_name: (user.userMetadata?.display_name as string | undefined) ?? "Bakenye learner",
-    bio: "",
-    location_label: "",
-    interests: [],
-    age_band: ageBand,
-    age_band_set_at: new Date().toISOString(),
-    is_discoverable: false,
-    show_online_status: false,
-  }, { onConflict: "user_id", ignoreDuplicates: false });
+  try { await ensureMemberProfile(user, ageBand); } catch {
+    return response({ error: "Consent email sent, but the community profile could not be initialized." }, 500);
+  }
 
   return response({ status: "pending_guardian", age_band: ageBand });
 });
