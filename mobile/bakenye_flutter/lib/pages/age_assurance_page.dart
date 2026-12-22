@@ -14,6 +14,30 @@ class _AgeAssurancePageState extends State<AgeAssurancePage> {
   bool _busy = false;
   String? _message;
   String? _status;
+  bool _loadingStatus = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStatus();
+  }
+
+  Future<void> _loadStatus() async {
+    try {
+      final result = await Supabase.instance.client.functions.invoke(
+        'age-assurance',
+        method: HttpMethod.get,
+      );
+      final data = result.data;
+      if (data is Map && data['status'] is String && mounted) {
+        setState(() => _status = data['status'] as String);
+      }
+    } catch (_) {
+      // The user can still submit the onboarding form; the server remains authoritative.
+    } finally {
+      if (mounted) setState(() => _loadingStatus = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -95,6 +119,24 @@ class _AgeAssurancePageState extends State<AgeAssurancePage> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          if (_loadingStatus)
+            const LinearProgressIndicator(),
+          if (_status == 'verified')
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.verified_user, color: Colors.green),
+                title: const Text('Age assurance completed'),
+                subtitle: const Text('Your account has completed the required age assurance and consent checks.'),
+              ),
+            ),
+          if (_status == 'pending_guardian')
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.hourglass_top_rounded),
+                title: Text('Waiting for guardian consent'),
+                subtitle: Text('The one-time email link must be opened by your parent or legal guardian. Community features stay disabled until confirmation.'),
+              ),
+            ),
           const Text(
             'A safer Bakenye account',
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
