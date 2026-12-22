@@ -75,7 +75,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('DEMO CONTENT'), findsOneWidget);
 
-    await tester.tap(find.text('To check what you understood'));
+    final demoAnswer = find.text('To check what you understood');
+    await tester.scrollUntilVisible(
+      demoAnswer,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(demoAnswer, findsOneWidget);
+    await tester.tap(demoAnswer);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
