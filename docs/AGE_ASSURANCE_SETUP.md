@@ -107,7 +107,9 @@ Both functions are active in the Bakenye Supabase project. They use the existing
 - SQL confirmed the Auth user-creation trigger is installed.
 - A valid temporary adult ticket passed the hook validation; the test ticket was deleted.
 - A temporary minor ticket transitioned from `pending_guardian` to `authorized` only after the consent RPC; the test record was deleted.
-- A missing token was rejected by the hook with HTTP 403 semantics.
+- A missing token was rejected by the Before User Created hook with HTTP 403 semantics.
+- A direct `auth.users` insert without a registration token was rejected by the database trigger and no Auth user row was created.
+- A complete successful Auth-user insert with a valid token still requires end-to-end testing through the Supabase Auth API; it has not yet been verified.
 
 ### Remaining launch conditions
 
