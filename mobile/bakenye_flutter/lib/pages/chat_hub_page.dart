@@ -21,7 +21,8 @@ class _ChatHubPageState extends State<ChatHubPage> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
-    _channel = _db.channel('chat-hub:${_db.auth.currentUser?.id ?? 'guest'}')
+    _channel = _db.channel('chat-hub:${_db.auth.currentUser?.id ?? 'guest'}',
+      opts: const RealtimeChannelConfig(private: true))
       ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public',
         table: 'direct_message_requests', callback: (_) => _refresh())
       ..onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public',
@@ -226,7 +227,7 @@ class _DirectChatPageState extends State<DirectChatPage>{
   bool _otherAllowsPresence=false;
   RealtimeChannel? _channel;
   SupabaseClient get _db=>Supabase.instance.client;
-  @override void initState(){super.initState();_load();_loadOtherProfile();_channel=_db.channel('dm:${widget.conversationId}')
+  @override void initState(){super.initState();_load();_loadOtherProfile();_channel=_db.channel('dm:${widget.conversationId}',opts:const RealtimeChannelConfig(private:true))
     ..onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'direct_messages',
       filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'conversation_id',value:widget.conversationId),callback:(_)=>_load())
     ..subscribe();}
