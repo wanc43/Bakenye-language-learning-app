@@ -112,6 +112,7 @@ class _ContributorVerificationPageState
           const Text('Verification helps editors understand a contributor’s experience. It does not automatically approve or publish submitted material.'),
           const SizedBox(height: 16),
           TextField(controller: _name, maxLength: 100,
+            onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(labelText: 'Display name')),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
@@ -130,6 +131,7 @@ class _ContributorVerificationPageState
           ),
           const SizedBox(height: 8),
           TextField(controller: _experience, minLines: 4, maxLines: 8,
+            onChanged: (_) => setState(() {}),
             maxLength: 3000,
             decoration: const InputDecoration(
               labelText: 'Experience and knowledge',
