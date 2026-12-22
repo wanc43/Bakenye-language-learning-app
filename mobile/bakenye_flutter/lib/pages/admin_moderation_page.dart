@@ -154,35 +154,29 @@ class _AdminModerationPageState extends State<AdminModerationPage>
     setState(() => _busy = true);
     try {
       if (publish) {
-        await _db.from('cultural_records').insert({
-          'record_type': submission['submission_type'] == 'audio_recording'
-              ? 'archive_item'
-              : submission['submission_type'],
-          'title': submission['title'],
-          'summary': '',
-          'body': submission['content'],
-          'language_code': 'en',
-          'contributor_display_name': submission['contributor_display_name'],
-          'contributor_role': submission['contributor_role'],
-          'source_attribution': submission['source_attribution'] ?? '',
-          'source_reference': note.text.trim(),
-          'permission_confirmed': submission['permission_confirmed'] == true,
-          'access_level': 'public',
-          'review_status': 'approved',
-          'is_published': true,
-          'audio_url': submission['audio_url'],
-          'media_url': submission['media_url'],
-          'created_by': submission['submitted_by'],
-          'published_by': _userId,
-          'published_at': DateTime.now().toUtc().toIso8601String(),
-        });
+        await _db.rpc(
+          'admin_approve_cultural_submission',
+          params: {
+            'p_submission_id': submission['id'],
+            'p_reviewer_note': note.text.trim(),
+          },
+        );
+      } else {
+        final updated = await _db
+            .from('cultural_submissions')
+            .update({
+              'review_status': 'rejected',
+              'reviewer_note': note.text.trim(),
+              'reviewed_by': _userId,
+              'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+            })
+            .eq('id', submission['id'])
+            .eq('review_status', 'pending')
+            .select('id');
+        if (updated.isEmpty) {
+          throw StateError('Submission is no longer pending review.');
+        }
       }
-      await _db.from('cultural_submissions').update({
-        'review_status': publish ? 'approved' : 'rejected',
-        'reviewer_note': note.text.trim(),
-        'reviewed_by': _userId,
-        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', submission['id']);
       _notice(publish
           ? 'Submission approved and added to the public archive.'
           : 'Submission declined.');
