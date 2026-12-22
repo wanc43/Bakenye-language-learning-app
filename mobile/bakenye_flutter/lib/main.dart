@@ -3,7 +3,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pages/account_page.dart';
 import 'pages/published_learning_page.dart';
+import 'pages/explore_page.dart';
+import 'pages/community_page.dart';
+import 'pages/news_page.dart';
 import 'pages/lukenye_music_page.dart';
+import 'pages/vocabulary_page.dart';
 import 'services/sound_preferences.dart';
 import 'services/theme_preferences.dart';
 
@@ -188,8 +192,9 @@ class _BakenyeShellState extends State<BakenyeShell> {
           child: [
             HomePage(onNavigate: (index) => setState(() => _selectedIndex = index)),
             LearningPage(supabaseConfigured: widget.supabaseConfigured),
-            const HeritagePage(),
-            const LukenyeMusicPage(),
+            ExplorePage(supabaseConfigured: widget.supabaseConfigured),
+            CommunityPage(supabaseConfigured: widget.supabaseConfigured),
+            NewsPage(supabaseConfigured: widget.supabaseConfigured),
             ProfilePage(supabaseConfigured: widget.supabaseConfigured),
           ][_selectedIndex],
         ),
@@ -199,31 +204,12 @@ class _BakenyeShellState extends State<BakenyeShell> {
         onDestinationSelected: (index) =>
             setState(() => _selectedIndex = index),
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.school_outlined),
-            selectedIcon: Icon(Icons.school_rounded),
-            label: 'Learn',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.account_balance_outlined),
-            selectedIcon: Icon(Icons.account_balance_rounded),
-            label: 'Heritage',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.library_music_outlined),
-            selectedIcon: Icon(Icons.library_music_rounded),
-            label: 'Music',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
+          NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
+          NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
+          NavigationDestination(icon: Icon(Icons.newspaper_outlined), selectedIcon: Icon(Icons.newspaper_rounded), label: 'News'),
+          NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
         ],
       ),
     );
@@ -326,7 +312,20 @@ class HomePage extends StatelessWidget {
           icon: Icons.library_music_rounded,
           title: 'Lukenye music',
           subtitle: 'Listen to music and audio shared in the app.',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LukenyeMusicPage())),
+        ),
+        _HomeDestinationCard(
+          icon: Icons.groups_rounded,
+          title: 'Community hub',
+          subtitle: 'Join moderated discussions and find cultural events.',
           onTap: () => onNavigate(3),
+        ),
+        const SizedBox(height: 10),
+        _HomeDestinationCard(
+          icon: Icons.newspaper_rounded,
+          title: 'Bakenye News',
+          subtitle: 'Read verified updates and announcements.',
+          onTap: () => onNavigate(4),
         ),
         const SizedBox(height: 20),
         Text(
@@ -400,6 +399,14 @@ class _PreviewLearningPage extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => const CoursePage(),
             )),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const VocabularyPage(supabaseConfigured: false),
+            )),
+            icon: const Icon(Icons.record_voice_over_rounded),
+            label: const Text('Vocabulary & phrases'),
           ),
           const SizedBox(height: 14),
           const _InfoNote(
