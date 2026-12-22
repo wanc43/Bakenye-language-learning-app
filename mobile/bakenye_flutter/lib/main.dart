@@ -27,7 +27,7 @@ void main() {
 }
 
 class _StartupApp extends StatefulWidget {
-  const _StartupApp({super.key});
+  const _StartupApp();
   @override
   State<_StartupApp> createState() => _StartupAppState();
 }
