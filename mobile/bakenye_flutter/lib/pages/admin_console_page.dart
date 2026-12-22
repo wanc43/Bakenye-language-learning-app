@@ -379,6 +379,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             const SizedBox(height: 4),
             Text((submission['submission_type'] ?? 'contribution').toString().replaceAll('_', ' ')),
             Text('Visibility: ${(submission['access_level'] ?? 'community').toString()}'),
+            Text('Submitted role (self-described): ${(submission['contributor_role'] ?? 'not provided').toString().replaceAll('_', ' ')}'),
             const SizedBox(height: 8),
             Text(submission['content']?.toString() ?? ''),
             if ((submission['media_path']?.toString() ?? '').isNotEmpty)
