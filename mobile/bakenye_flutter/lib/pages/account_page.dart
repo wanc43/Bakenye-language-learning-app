@@ -58,7 +58,7 @@ class _AccountPageState extends State<AccountPage> {
     try {
       final auth = Supabase.instance.client.auth;
       if (_creatingAccount) {
-        if (_signupAuthorization == null) {
+        if (_signupAuthorization == null || _preSignupStatus != 'authorized') {
           setState(() => _message = 'Complete age assurance and any required guardian consent before creating your account.');
           return;
         }
@@ -715,7 +715,7 @@ class _AccountPageState extends State<AccountPage> {
               subtitle: Text('You may now create your account.'),
             ),
         ],
-        if (!_creatingAccount || _signupAuthorization != null) ...[
+        if (!_creatingAccount || _preSignupStatus == 'authorized') ...[
         const SizedBox(height: 12),
         TextField(
           controller: _email,
