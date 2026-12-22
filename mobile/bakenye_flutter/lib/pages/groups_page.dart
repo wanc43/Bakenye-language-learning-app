@@ -111,7 +111,7 @@ class _GroupChatPageState extends State<GroupChatPage>{
  bool _loading=true,_sending=false;
  RealtimeChannel? _channel;
  SupabaseClient get _db=>Supabase.instance.client;
- @override void initState(){super.initState();_load();_loadMembers();_channel=_db.channel('group:${widget.groupId}')
+ @override void initState(){super.initState();_load();_loadMembers();_channel=_db.channel('group:${widget.groupId}',opts:const RealtimeChannelConfig(private:true))
   ..onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'community_group_messages',
     filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'group_id',value:widget.groupId),callback:(_)=>_load())
   ..subscribe();}
