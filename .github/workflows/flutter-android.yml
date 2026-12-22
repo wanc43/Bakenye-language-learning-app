@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - feat/flutter-app-integration
+      - feat/flutter-showcase-theme
+      - feat/flutter-learner-dashboard
+      - feat/flutter-explore-community-news
       - main
     paths:
       - 'mobile/bakenye_flutter/**'

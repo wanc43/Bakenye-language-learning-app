@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart' show Scrollable;
+import 'package:flutter/material.dart' show Icons, MaterialApp, Scrollable, Size, ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bakenye/main.dart';
 import 'package:bakenye/services/learning_repository.dart';
 import 'package:bakenye/services/pending_learning_attempt_store.dart';
+import 'package:bakenye/services/theme_preferences.dart';
 
 void main() {
   setUp(() {
@@ -17,41 +18,77 @@ void main() {
     expect(find.text('BAKENYE'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Learn'), findsOneWidget);
-    expect(find.text('Heritage'), findsOneWidget);
+    expect(find.text('Explore'), findsOneWidget);
+    expect(find.text('Community'), findsOneWidget);
+    expect(find.text('News'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
 
-  testWidgets('heritage tab opens the reviewed collections hub',
+  testWidgets('home dashboard opens the learning area', (WidgetTester tester) async {
+    await tester.pumpWidget(const BakenyeApp());
+
+    await tester.tap(find.text('Start learning'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lukenye foundations'), findsOneWidget);
+  });
+
+  testWidgets('theme toggle switches to dark mode and persists preference',
       (WidgetTester tester) async {
     await tester.pumpWidget(const BakenyeApp());
 
-    await tester.tap(find.text('Heritage'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Our heritage, carefully preserved.'), findsOneWidget);
-    expect(find.text('History & origins'), findsOneWidget);
-    expect(find.text('Traditions & practices'), findsOneWidget);
-
-    await tester.tap(find.text('History & origins'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('This collection is being prepared'),
-        findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(
-      find.text('Community stories'),
-      250,
-      scrollable: find.byType(Scrollable).last,
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.system,
     );
-    expect(find.text('Community stories'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Lukenye language archive'),
-      250,
-      scrollable: find.byType(Scrollable).last,
+    await tester.tap(find.byIcon(Icons.dark_mode_rounded));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
     );
-    expect(find.text('Lukenye language archive'), findsOneWidget);
+    expect(ThemePreferences.mode, ThemeMode.dark);
+    expect(find.byIcon(Icons.light_mode_rounded), findsOneWidget);
+    await ThemePreferences.setMode(ThemeMode.system);
   });
+
+  testWidgets('Explore, Community and News open their content hubs',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 5000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const BakenyeApp());
+
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    expect(find.text('Explore Bakenye heritage.'), findsOneWidget);
+    expect(find.text('Cultural articles & stories'), findsOneWidget);
+    expect(find.text('Oral histories'), findsOneWidget);
+    expect(find.text('Clan & historical records'), findsOneWidget);
+    expect(find.text('Digital cultural archives'), findsOneWidget);
+    expect(find.text('Language & pronunciation'), findsOneWidget);
+    expect(find.text('Language & pronunciation'), findsOneWidget);
+    await tester.tap(find.text('Language & pronunciation'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vocabulary & phrases'), findsOneWidget);
+    expect(find.text('Native-speaker recordings are being prepared.'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Submit a story or record'), findsOneWidget);
+
+    await tester.tap(find.text('Community'));
+    await tester.pumpAndSettle();
+    expect(find.text('Community safety'), findsOneWidget);
+    expect(find.text('Cultural events'), findsOneWidget);
+
+    await tester.tap(find.text('News'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bakenye News'), findsOneWidget);
+    expect(find.textContaining('No news has been published yet'), findsOneWidget);
+  });
+
 
   testWidgets('guest can browse the course and open a lesson',
       (WidgetTester tester) async {
@@ -86,7 +123,7 @@ void main() {
     await tester.scrollUntilVisible(
       correctOption,
       250,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(correctOption);
     await tester.pumpAndSettle();

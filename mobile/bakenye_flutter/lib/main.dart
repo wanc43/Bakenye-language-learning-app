@@ -3,6 +3,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pages/account_page.dart';
 import 'pages/published_learning_page.dart';
+import 'pages/explore_page.dart';
+import 'pages/community_page.dart';
+import 'pages/news_page.dart';
+import 'pages/lukenye_music_page.dart';
+import 'pages/vocabulary_page.dart';
+import 'services/sound_preferences.dart';
+import 'services/theme_preferences.dart';
 
 const _supabaseUrl = String.fromEnvironment(
   'SUPABASE_URL',
@@ -15,6 +22,8 @@ const _supabasePublishableKey = String.fromEnvironment(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SoundPreferences.load();
+  await ThemePreferences.load();
 
   if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
     await Supabase.initialize(
@@ -29,27 +38,49 @@ Future<void> main() async {
   ));
 }
 
-class BakenyeApp extends StatelessWidget {
+class BakenyeApp extends StatefulWidget {
   const BakenyeApp({super.key, this.supabaseConfigured = false});
 
   final bool supabaseConfigured;
 
   @override
+  State<BakenyeApp> createState() => _BakenyeAppState();
+}
+
+class _BakenyeAppState extends State<BakenyeApp> {
+  ThemeMode _themeMode = ThemePreferences.mode;
+
+  Future<void> _setThemeMode(ThemeMode mode) async {
+    await ThemePreferences.setMode(mode);
+    if (mounted) setState(() => _themeMode = mode);
+  }
+
+  @override
   Widget build(BuildContext context) {
     const navy = Color(0xFF142B45);
     const gold = Color(0xFFD6A84F);
+    final lightScheme = ColorScheme.fromSeed(
+      seedColor: navy,
+      primary: navy,
+      secondary: gold,
+      surface: const Color(0xFFF7F8FA),
+      brightness: Brightness.light,
+    );
+    final darkScheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF9CB9D8),
+      primary: const Color(0xFFB7CDE5),
+      secondary: gold,
+      surface: const Color(0xFF1C2733),
+      brightness: Brightness.dark,
+    );
 
     return MaterialApp(
       title: 'Bakenye',
       debugShowCheckedModeBanner: false,
+      themeMode: _themeMode,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: navy,
-          primary: navy,
-          secondary: gold,
-          surface: const Color(0xFFF7F8FA),
-        ),
+        colorScheme: lightScheme,
         scaffoldBackgroundColor: const Color(0xFFF7F8FA),
         appBarTheme: const AppBarTheme(
           backgroundColor: Color(0xFFF7F8FA),
@@ -57,16 +88,49 @@ class BakenyeApp extends StatelessWidget {
           elevation: 0,
           centerTitle: false,
         ),
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        ),
       ),
-      home: BakenyeShell(supabaseConfigured: supabaseConfigured),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        colorScheme: darkScheme,
+        scaffoldBackgroundColor: const Color(0xFF111A24),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF111A24),
+          foregroundColor: Color(0xFFF3F6FA),
+          elevation: 0,
+          centerTitle: false,
+        ),
+        cardTheme: CardThemeData(
+          color: const Color(0xFF1C2733),
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        ),
+        navigationBarTheme: const NavigationBarThemeData(
+          backgroundColor: Color(0xFF1C2733),
+          indicatorColor: Color(0xFF34485D),
+        ),
+        dividerColor: const Color(0xFF344252),
+      ),
+      home: BakenyeShell(
+        supabaseConfigured: widget.supabaseConfigured,
+        onThemeChanged: _setThemeMode,
+        themeMode: _themeMode,
+      ),
     );
   }
 }
 
 class BakenyeShell extends StatefulWidget {
-  const BakenyeShell({super.key, this.supabaseConfigured = false});
+  const BakenyeShell({super.key, this.supabaseConfigured = false, required this.onThemeChanged, required this.themeMode});
 
   final bool supabaseConfigured;
+  final ValueChanged<ThemeMode> onThemeChanged;
+  final ThemeMode themeMode;
 
   @override
   State<BakenyeShell> createState() => _BakenyeShellState();
@@ -74,6 +138,14 @@ class BakenyeShell extends StatefulWidget {
 
 class _BakenyeShellState extends State<BakenyeShell> {
   int _selectedIndex = 0;
+  bool _soundsEnabled = SoundPreferences.enabled;
+
+  Future<void> _toggleSounds() async {
+    final next = !_soundsEnabled;
+    await SoundPreferences.setEnabled(next);
+    if (mounted) setState(() => _soundsEnabled = next);
+    if (mounted) _showNotice(context, next ? 'Sound effects enabled.' : 'Sound effects muted.');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,46 +157,59 @@ class _BakenyeShellState extends State<BakenyeShell> {
         ),
         actions: [
           IconButton(
+            tooltip: widget.themeMode == ThemeMode.dark ? 'Switch to light theme' : 'Switch to dark theme',
+            onPressed: () => widget.onThemeChanged(widget.themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark),
+            icon: Icon(widget.themeMode == ThemeMode.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+          ),
+          IconButton(
+            tooltip: _soundsEnabled ? 'Mute sound effects' : 'Enable sound effects',
+            onPressed: _toggleSounds,
+            icon: Icon(_soundsEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded),
+          ),
+          IconButton(
             tooltip: 'Notifications',
             onPressed: () => _showNotice(context, 'No new notifications.'),
             icon: const Icon(Icons.notifications_none_rounded),
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: [
-          const HomePage(),
-          LearningPage(supabaseConfigured: widget.supabaseConfigured),
-          const HeritagePage(),
-          ProfilePage(supabaseConfigured: widget.supabaseConfigured),
-        ],
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 280),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0.025, 0),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: KeyedSubtree(
+          key: ValueKey<int>(_selectedIndex),
+          child: [
+            HomePage(onNavigate: (index) => setState(() => _selectedIndex = index)),
+            LearningPage(supabaseConfigured: widget.supabaseConfigured),
+            ExplorePage(supabaseConfigured: widget.supabaseConfigured),
+            CommunityPage(supabaseConfigured: widget.supabaseConfigured),
+            NewsPage(supabaseConfigured: widget.supabaseConfigured),
+            ProfilePage(supabaseConfigured: widget.supabaseConfigured),
+          ][_selectedIndex],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) =>
             setState(() => _selectedIndex = index),
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.school_outlined),
-            selectedIcon: Icon(Icons.school_rounded),
-            label: 'Learn',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.account_balance_outlined),
-            selectedIcon: Icon(Icons.account_balance_rounded),
-            label: 'Heritage',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
+          NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
+          NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
+          NavigationDestination(icon: Icon(Icons.newspaper_outlined), selectedIcon: Icon(Icons.newspaper_rounded), label: 'News'),
+          NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
         ],
       ),
     );
@@ -132,10 +217,13 @@ class _BakenyeShellState extends State<BakenyeShell> {
 }
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.onNavigate});
+
+  final ValueChanged<int> onNavigate;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
@@ -173,33 +261,109 @@ class HomePage extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 26),
-        const _SectionHeading(title: 'Your learning journey'),
-        const SizedBox(height: 12),
-        const _FeatureCard(
-          icon: Icons.menu_book_rounded,
-          title: 'Lukenye learning',
-          subtitle: 'Lessons and practice will appear here.',
-          tag: 'COMING SOON',
-        ),
-        const SizedBox(height: 12),
-        const _FeatureCard(
-          icon: Icons.auto_stories_rounded,
-          title: 'Bakenye heritage',
-          subtitle: 'Explore history, traditions and community stories.',
-          tag: 'EXPLORE',
-        ),
         const SizedBox(height: 24),
-        const _SectionHeading(title: 'A living archive'),
-        const SizedBox(height: 8),
-        const Text(
-          'Official learning materials and cultural records will be '
-          'published by approved Bakenye administrators.',
-          style: TextStyle(color: Color(0xFF667085), height: 1.5),
+        const _SectionHeading(title: 'Continue your journey'),
+        const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.school_rounded, color: colors.primary, size: 26),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text('Learn Lukenye',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  'Browse published courses, complete short lessons and build your learning progress.',
+                  style: TextStyle(color: colors.onSurfaceVariant, height: 1.45),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => onNavigate(1),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Start learning'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        const _SectionHeading(title: 'Explore Bakenye'),
+        const SizedBox(height: 10),
+        _HomeDestinationCard(
+          icon: Icons.account_balance_rounded,
+          title: 'Heritage & culture',
+          subtitle: 'Explore reviewed collections, traditions and community stories.',
+          onTap: () => onNavigate(2),
+        ),
+        const SizedBox(height: 10),
+        _HomeDestinationCard(
+          icon: Icons.library_music_rounded,
+          title: 'Lukenye music',
+          subtitle: 'Listen to music and audio shared in the app.',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LukenyeMusicPage())),
+        ),
+        _HomeDestinationCard(
+          icon: Icons.groups_rounded,
+          title: 'Community hub',
+          subtitle: 'Join moderated discussions and find cultural events.',
+          onTap: () => onNavigate(3),
+        ),
+        const SizedBox(height: 10),
+        _HomeDestinationCard(
+          icon: Icons.newspaper_rounded,
+          title: 'Bakenye News',
+          subtitle: 'Read verified updates and announcements.',
+          onTap: () => onNavigate(4),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          'Learning progress and achievements are based on published lessons and server-saved activity. Sign in from Profile to sync your progress.',
+          style: TextStyle(color: colors.onSurfaceVariant, height: 1.45, fontSize: 12),
         ),
       ],
     );
   }
+}
+
+class _HomeDestinationCard extends StatelessWidget {
+  const _HomeDestinationCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          leading: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 26),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(subtitle),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: onTap,
+        ),
+      );
 }
 
 class LearningPage extends StatelessWidget {
@@ -235,6 +399,14 @@ class _PreviewLearningPage extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => const CoursePage(),
             )),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const VocabularyPage(supabaseConfigured: false),
+            )),
+            icon: const Icon(Icons.record_voice_over_rounded),
+            label: const Text('Vocabulary & phrases'),
           ),
           const SizedBox(height: 14),
           const _InfoNote(
@@ -657,70 +829,6 @@ class _SectionHeading extends StatelessWidget {
           color: Color(0xFF142B45),
         ),
       );
-}
-
-class _FeatureCard extends StatelessWidget {
-  const _FeatureCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.tag,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String tag;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Color(0xFFE8EBF0)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(17),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F3F7),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, color: const Color(0xFF142B45)),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  Text(subtitle,
-                      style: const TextStyle(
-                          color: Color(0xFF667085), fontSize: 12)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(tag,
-                style: const TextStyle(
-                  color: Color(0xFF8A6A2E),
-                  fontSize: 9,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: .5,
-                )),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 void _showNotice(BuildContext context, String message) {

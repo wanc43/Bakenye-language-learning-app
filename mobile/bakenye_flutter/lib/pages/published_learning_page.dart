@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/learning_repository.dart';
 import '../services/pending_learning_attempt_store.dart';
+import '../services/sound_preferences.dart';
 import 'learning_dashboard_page.dart';
+import 'vocabulary_page.dart';
 
 class PublishedLearningPage extends StatefulWidget {
   const PublishedLearningPage({super.key});
@@ -35,7 +38,14 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
           const SizedBox(height: 6),
           const Text('Courses published by the Bakenye learning team.',
               style: TextStyle(color: Color(0xFF667085))),
-          const SizedBox(height: 16),
+          Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const VocabularyPage(supabaseConfigured: true),
+            )),
+            icon: const Icon(Icons.record_voice_over_rounded),
+            label: const Text('Vocabulary & phrases'),
+          )),
+          const SizedBox(height: 12),
           StreamBuilder<AuthState>(
             stream: Supabase.instance.client.auth.onAuthStateChange,
             builder: (context, snapshot) {
@@ -121,11 +131,22 @@ class PublishedCoursePage extends StatefulWidget {
 
 class _PublishedCoursePageState extends State<PublishedCoursePage> {
   late Future<List<MobileLearningLesson>> _lessons;
+  late Future<List<Map<String, dynamic>>> _roadmap;
+
+  Future<List<Map<String, dynamic>>> _loadRoadmap() async {
+    final rows = await Supabase.instance.client
+        .from('learning_course_roadmap_steps')
+        .select('id, step_order, title, description, target_minutes')
+        .eq('course_id', widget.course.id)
+        .order('step_order');
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
 
   @override
   void initState() {
     super.initState();
     _lessons = widget.repository.getPublishedLessons(widget.course.id);
+    _roadmap = _loadRoadmap();
   }
 
   @override
@@ -179,6 +200,30 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
                   ),
                 ),
                 const SizedBox(height: 20),
+                FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _roadmap,
+                  builder: (context, roadmapSnapshot) {
+                    final steps = roadmapSnapshot.data ?? const <Map<String, dynamic>>[];
+                    if (steps.isEmpty) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Course roadmap', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF142B45))),
+                        const SizedBox(height: 10),
+                        for (final step in steps)
+                          Card(
+                            elevation: 0,
+                            child: ListTile(
+                              leading: CircleAvatar(child: Text(step['step_order'].toString())),
+                              title: Text(step['title']?.toString() ?? ''),
+                              subtitle: Text((step['description'] ?? '').toString() + '\n' + (step['target_minutes'] ?? 0).toString() + ' min target'),
+                            ),
+                          ),
+                        const SizedBox(height: 16),
+                      ],
+                    );
+                  },
+                ),
                 for (final lesson in lessons)
                   Card(
                     elevation: 0,
@@ -226,6 +271,7 @@ class PublishedLessonPage extends StatefulWidget {
 
 class _PublishedLessonPageState extends State<PublishedLessonPage> {
   late Future<List<MobileLearningExercise>> _exercises;
+  late Future<List<Map<String, dynamic>>> _games;
   final Map<String, String> _answers = {};
   bool _submitting = false;
   String? _pendingRequestId;
@@ -237,9 +283,19 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
   void initState() {
     super.initState();
     _exercises = widget.repository.getPublishedExercises(widget.lesson.id);
+    _games = _loadGames();
     _restorePendingAttempt();
   }
 
+  Future<List<Map<String, dynamic>>> _loadGames() async {
+    final rows = await Supabase.instance.client
+        .from('learning_game_challenges')
+        .select('id, title, game_type, instructions')
+        .eq('lesson_id', widget.lesson.id)
+        .eq('is_published', true)
+        .order('sort_order');
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
   Future<void> _restorePendingAttempt() async {
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null) {
@@ -301,6 +357,11 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
       );
       if (mounted) {
         setState(() => _result = result);
+        if (result.passed) {
+          await SoundPreferences.correctAnswer();
+        } else {
+          await SoundPreferences.incorrectAnswer();
+        }
       }
       // If local cleanup fails, a later retry safely receives the cached
       // server result because the request ID and payload remain unchanged.
@@ -363,47 +424,25 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
     final text = block['text']?.toString() ?? '';
     switch (type) {
       case 'heading':
-        return Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 8),
-          child: Text(text, style: const TextStyle(
-              fontSize: 20, fontWeight: FontWeight.bold,
-              color: Color(0xFF142B45))),
-        );
+        return Padding(padding: const EdgeInsets.only(top: 18, bottom: 8), child: Text(text, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF142B45))));
       case 'paragraph':
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Text(text, style: const TextStyle(fontSize: 16, height: 1.6)),
-        );
+        return Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(text, style: const TextStyle(fontSize: 16, height: 1.6)));
       case 'example':
-        return Card(
-          elevation: 0,
-          color: const Color(0xFFF1F3F7),
-          child: ListTile(
-            title: Text(block['label']?.toString() ?? 'Example'),
-            subtitle: Text(text),
-          ),
-        );
+        return Card(elevation: 0, color: const Color(0xFFF1F3F7), child: ListTile(title: Text(block['label']?.toString() ?? 'Example'), subtitle: Text(text)));
       case 'vocabulary':
-        return Card(
-          elevation: 0,
-          child: ListTile(
-            title: Text(block['term']?.toString() ?? ''),
-            subtitle: Text(block['translation']?.toString() ?? ''),
-            trailing: const Icon(Icons.volume_off_outlined,
-                semanticLabel: 'Audio unavailable'),
-          ),
-        );
+        return _PronunciationCard(term: block['term']?.toString() ?? '[Vocabulary placeholder]', meaning: block['translation']?.toString() ?? '', pronunciation: block['pronunciation_hint']?.toString(), audioUrl: block['audio_url']?.toString(), reviewStatus: block['review_status']?.toString() ?? 'pending');
+      case 'audio':
+        return _AudioContentCard(title: block['title']?.toString() ?? 'Audio practice', description: block['description']?.toString() ?? '', audioUrl: block['audio_url']?.toString(), placeholderLabel: block['placeholder_label']?.toString() ?? 'Recording pending');
+      case 'video':
+        return _VideoPlaceholderCard(title: block['title']?.toString() ?? 'Lesson video', description: block['description']?.toString() ?? '', videoUrl: block['video_url']?.toString(), placeholderLabel: block['placeholder_label']?.toString() ?? 'Video upload pending');
+      case 'game':
+        return const SizedBox.shrink();
       case 'image':
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(block['alt']?.toString() ?? 'Image',
-              style: const TextStyle(color: Color(0xFF667085))),
-        );
+        return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(block['alt']?.toString() ?? 'Image', style: const TextStyle(color: Color(0xFF667085))));
       default:
         return const SizedBox.shrink();
     }
   }
-
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.lesson.title)),
@@ -432,6 +471,28 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                 else
                   for (final block in widget.lesson.content) _contentBlock(block),
                 if (exercises.isNotEmpty) ...[
+                  FutureBuilder<List<Map<String, dynamic>>>(
+                    future: _games,
+                    builder: (context, gameSnapshot) {
+                      final games = gameSnapshot.data ?? const <Map<String, dynamic>>[];
+                      if (games.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Game challenges', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: Color(0xFF142B45))),
+                          const SizedBox(height: 10),
+                          for (final game in games)
+                            Card(elevation: 0, color: const Color(0xFFFFF7E8), child: ListTile(
+                              leading: const Icon(Icons.sports_esports_rounded, color: Color(0xFF8A6A2E)),
+                              title: Text(game['title']?.toString() ?? 'Challenge'),
+                              subtitle: Text((game['instructions'] ?? '').toString()),
+                              trailing: const Icon(Icons.stars_rounded, color: Color(0xFF8A6A2E)),
+                            )),
+                          const SizedBox(height: 12),
+                        ],
+                      );
+                    },
+                  ),
                   const SizedBox(height: 20),
                   if (_restoringPendingAttempt)
                     const LinearProgressIndicator(),
@@ -496,6 +557,50 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
       );
 }
 
+class _PronunciationCard extends StatelessWidget {
+  const _PronunciationCard({required this.term, required this.meaning, required this.pronunciation, required this.audioUrl, required this.reviewStatus});
+  final String term; final String meaning; final String? pronunciation; final String? audioUrl; final String reviewStatus;
+  @override Widget build(BuildContext context) => Card(elevation: 0, child: ListTile(
+    leading: const Icon(Icons.record_voice_over_rounded, color: Color(0xFF142B45)),
+    title: Text(term, style: const TextStyle(fontWeight: FontWeight.bold)),
+    subtitle: Text(meaning + '\n' + (pronunciation ?? 'Speaker pronunciation pending') + '\nStatus: ' + reviewStatus),
+    isThreeLine: true,
+    trailing: audioUrl != null && audioUrl!.startsWith('https://') ? _InlineAudioButton(url: audioUrl!) : const Tooltip(message: 'Speaker recording has not been uploaded', child: Icon(Icons.mic_off_outlined)),
+  ));
+}
+
+class _AudioContentCard extends StatelessWidget {
+  const _AudioContentCard({required this.title, required this.description, required this.audioUrl, required this.placeholderLabel});
+  final String title; final String description; final String? audioUrl; final String placeholderLabel;
+  @override Widget build(BuildContext context) => Card(elevation: 0, child: ListTile(
+    leading: const Icon(Icons.headphones_rounded, color: Color(0xFF142B45)),
+    title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+    subtitle: Text(description + '\n' + (audioUrl == null || audioUrl!.isEmpty ? placeholderLabel : 'Recording ready')),
+    isThreeLine: true,
+    trailing: audioUrl != null && audioUrl!.startsWith('https://') ? _InlineAudioButton(url: audioUrl!) : const Icon(Icons.audio_file_outlined, color: Color(0xFF98A2B3)),
+  ));
+}
+
+class _InlineAudioButton extends StatefulWidget {
+  const _InlineAudioButton({required this.url}); final String url;
+  @override State<_InlineAudioButton> createState() => _InlineAudioButtonState();
+}
+class _InlineAudioButtonState extends State<_InlineAudioButton> {
+  final AudioPlayer _player = AudioPlayer(); bool _playing = false;
+  @override void initState() { super.initState(); _player.onPlayerStateChanged.listen((state) { if (mounted) setState(() => _playing = state == PlayerState.playing); }); }
+  Future<void> _toggle() async { if (_playing) { await _player.pause(); } else { await _player.play(UrlSource(widget.url)); } }
+  @override void dispose() { _player.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) => IconButton(tooltip: _playing ? 'Pause audio' : 'Play audio', onPressed: _toggle, icon: Icon(_playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded));
+}
+
+class _VideoPlaceholderCard extends StatelessWidget {
+  const _VideoPlaceholderCard({required this.title, required this.description, required this.videoUrl, required this.placeholderLabel});
+  final String title; final String description; final String? videoUrl; final String placeholderLabel;
+  @override Widget build(BuildContext context) => Card(elevation: 0, clipBehavior: Clip.antiAlias, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Container(height: 132, width: double.infinity, color: const Color(0xFF142B45), child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.play_circle_outline_rounded, size: 46, color: Colors.white), SizedBox(height: 6), Text('VIDEO LESSON', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold, letterSpacing: 1.1))])),
+    ListTile(title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text(description + '\n' + (videoUrl == null || videoUrl!.isEmpty ? placeholderLabel : 'Video URL saved; playback integration pending'))),
+  ]));
+}
 class _ExerciseCard extends StatelessWidget {
   const _ExerciseCard({
     required this.exercise,
