@@ -29,8 +29,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Our heritage, carefully preserved.'), findsOneWidget);
+    expect(find.text('Sample archive entries'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('History & origins'),
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('History & origins'), findsOneWidget);
-    expect(find.text('Traditions & practices'), findsOneWidget);
 
     await tester.tap(find.text('History & origins'));
     await tester.pumpAndSettle();
@@ -51,6 +56,30 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('Lukenye language archive'), findsOneWidget);
+  });
+
+  testWidgets('demo catalogue opens and checks a sample lesson locally',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const BakenyeApp());
+
+    await tester.tap(find.text('Explore demo lessons'));
+    await tester.pumpAndSettle();
+    expect(find.text('Demo learning catalogue'), findsOneWidget);
+    expect(find.text('Getting started with Bakenye'), findsOneWidget);
+
+    await tester.tap(find.text('Getting started with Bakenye'));
+    await tester.pumpAndSettle();
+    expect(find.text('How to use a learning path'), findsOneWidget);
+
+    await tester.tap(find.text('How to use a learning path'));
+    await tester.pumpAndSettle();
+    expect(find.text('DEMO CONTENT'), findsOneWidget);
+
+    await tester.tap(find.text('To check what you understood'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check answer'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Correct. Practice helps learners'), findsOneWidget);
   });
 
   testWidgets('guest can browse the course and open a lesson',
