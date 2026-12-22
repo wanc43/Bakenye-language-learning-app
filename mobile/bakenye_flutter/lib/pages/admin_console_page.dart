@@ -85,8 +85,9 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       if (approve) {
         final type = submission['submission_type'] == 'audio_recording'
             ? 'archive_item' : submission['submission_type'].toString();
-        await db.from('cultural_records').insert({
+        await db.from('cultural_records').upsert({
           'record_type': type,
+          'source_submission_id': id,
           'title': submission['title'],
           'summary': '',
           'body': submission['content'],
@@ -99,7 +100,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
           'created_by': submission['submitted_by'],
           'published_by': user.id,
           'published_at': DateTime.now().toUtc().toIso8601String(),
-        });
+        }, onConflict: 'source_submission_id');
       }
       await db.from('cultural_submissions').update({
         'review_status': approve ? 'approved' : 'rejected',
