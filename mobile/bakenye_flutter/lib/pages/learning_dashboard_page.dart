@@ -215,13 +215,13 @@ class _StreakCard extends StatelessWidget {
                           ? 'Submit a lesson exercise today to start a streak.'
                           : 'Longest streak: ${streak.longestStreak} days',
                       style: const TextStyle(
-                          color: Color(0xFF667085), fontSize: 12),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
                     ),
                     const SizedBox(height: 4),
                     const Text(
                       'A learning day is counted when you submit an exercise. Days follow Uganda time.',
                       style: TextStyle(
-                          color: Color(0xFF667085), fontSize: 11, height: 1.4),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11, height: 1.4),
                     ),
                   ],
                 ),
@@ -382,7 +382,7 @@ class _CourseProgress extends StatelessWidget {
                   ? 'No published lessons'
                   : '$completed of ${lessons.length} lessons completed',
               style: const TextStyle(
-                  color: Color(0xFF667085), fontSize: 12),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
             ),
           ],
         ),
@@ -402,7 +402,7 @@ class _GuestProgress extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.insights_rounded,
-                  size: 52, color: Color(0xFF142B45)),
+                  size: 52, color: Theme.of(context).colorScheme.onSurface),
               const SizedBox(height: 16),
               const Text('Save your learning progress',
                   style: TextStyle(
@@ -411,7 +411,7 @@ class _GuestProgress extends StatelessWidget {
               const Text(
                 'You can browse courses as a guest. Sign in from Profile to submit exercises and view progress synced to your account.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF667085), height: 1.5),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
               ),
               const SizedBox(height: 16),
               OutlinedButton(
