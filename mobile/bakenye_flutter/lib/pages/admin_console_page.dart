@@ -34,6 +34,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       return const _AdminData(allowed: false);
     }
 
+    final isSuperAdmin = profile['role'] == 'super_admin';
     final results = await Future.wait([
       db.from('cultural_submissions')
           .select('id,submitted_by,submission_type,title,content,contributor_display_name,contributor_role,source_attribution,permission_confirmed,access_level,media_path,created_at')
@@ -47,8 +48,10 @@ class _AdminConsolePageState extends State<AdminConsolePage>
           .select('id,post_id,reason,details,status,created_at')
           .inFilter('status', ['open', 'under_review'])
           .order('created_at').limit(50),
-      db.from('app_news').select('id,title,is_published,created_at')
-          .order('created_at', ascending: false).limit(10),
+      isSuperAdmin
+          ? db.from('app_news').select('id,title,is_published,created_at')
+              .order('created_at', ascending: false).limit(10)
+          : Future.value(<Map<String, dynamic>>[]),
       db.from('community_announcements')
           .select('id,title,is_published,created_at')
           .order('created_at', ascending: false).limit(10),
@@ -65,6 +68,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             Map<String, dynamic>.from(row as Map)).toList();
     return _AdminData(
       allowed: true,
+      isSuperAdmin: isSuperAdmin,
       culturalSubmissions: rows(0),
       posts: rows(1),
       reports: rows(2),
@@ -512,16 +516,18 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       const Text('Only publish information that has been checked and approved by the responsible Bakenye team.'),
       const SizedBox(height: 14),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        FilledButton.icon(onPressed: () => _publish('news'),
-          icon: const Icon(Icons.newspaper_outlined), label: const Text('News article')),
+        if (data.isSuperAdmin)
+          FilledButton.icon(onPressed: () => _publish('news'),
+            icon: const Icon(Icons.newspaper_outlined), label: const Text('News article')),
         FilledButton.tonalIcon(onPressed: () => _publish('announcement'),
           icon: const Icon(Icons.campaign_outlined), label: const Text('Announcement')),
         FilledButton.tonalIcon(onPressed: () => _publish('event'),
           icon: const Icon(Icons.event_outlined), label: const Text('Event')),
       ]),
       const SizedBox(height: 22),
-      _AdminListSection(title: 'Recent news', items: data.news,
-        statusKey: 'is_published'),
+      if (data.isSuperAdmin)
+        _AdminListSection(title: 'Recent news', items: data.news,
+          statusKey: 'is_published'),
       _AdminListSection(title: 'Recent announcements', items: data.announcements,
         statusKey: 'is_published'),
       _AdminListSection(title: 'Recent events', items: data.events,
@@ -533,6 +539,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
 class _AdminData {
   const _AdminData({
     required this.allowed,
+    this.isSuperAdmin = false,
     this.culturalSubmissions = const [],
     this.posts = const [],
     this.reports = const [],
@@ -542,6 +549,7 @@ class _AdminData {
     this.verificationRequests = const [],
   });
   final bool allowed;
+  final bool isSuperAdmin;
   final List<Map<String, dynamic>> culturalSubmissions;
   final List<Map<String, dynamic>> posts;
   final List<Map<String, dynamic>> reports;
