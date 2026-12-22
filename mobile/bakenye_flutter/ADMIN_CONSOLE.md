@@ -6,7 +6,7 @@ The admin console is available from Profile only when the signed-in user's
 ## Moderation
 
 - Review pending cultural submissions and approve them into the public archive or reject them.
-- Preview submitted images using short-lived signed URLs; audio and PDF attachments remain private in Storage.
+- Preview submitted images using short-lived signed URLs; audio recordings can be played in the review queue; PDF attachments remain private in Storage.
 - Review contributor verification requests and mark contributors verified or reject requests.
 - Review pending community posts and approve, reject or hide them.
 - Review open community reports and mark them under review, resolved or dismissed.
@@ -26,7 +26,9 @@ photo, audio file or PDF up to 15 MB. Files are uploaded to the private
 `cultural-media` bucket under a folder named for the authenticated user.
 The submission stores only the Storage object path. The app generates
 short-lived signed URLs for previews; it does not store expiring URLs in the
-database.
+database. Uploaded files remain private until an approved, consented archive
+record links to the object path. Public and community archive media then follow
+the record's `access_level`; pending files are not readable by other users.
 
 Contributor verification requests collect a self-described role, experience
 summary and optional community references. They do not request government
@@ -37,8 +39,9 @@ automatically approve submitted cultural material.
 
 - `cultural_media_and_contributor_verification`
 - `cultural_media_paths`
+- `cultural_media_published_access`
 
-Both migrations have been applied to the configured Bakenye Supabase project.
+All three migrations have been applied to the configured Bakenye Supabase project.
 
 ## Safety
 
