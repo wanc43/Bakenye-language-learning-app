@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pages/account_page.dart';
+import 'pages/admin_moderation_page.dart';
 import 'pages/published_learning_page.dart';
 import 'pages/explore_page.dart';
 import 'pages/community_page.dart';
@@ -166,6 +167,24 @@ class _BakenyeShellState extends State<BakenyeShell> {
             onPressed: _toggleSounds,
             icon: Icon(_soundsEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded),
           ),
+          if (widget.supabaseConfigured)
+            StreamBuilder<AuthState>(
+              stream: Supabase.instance.client.auth.onAuthStateChange,
+              builder: (context, snapshot) {
+                if (Supabase.instance.client.auth.currentUser == null) {
+                  return const SizedBox.shrink();
+                }
+                return IconButton(
+                  tooltip: 'Admin moderation',
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AdminModerationPage(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.admin_panel_settings_outlined),
+                );
+              },
+            ),
           IconButton(
             tooltip: 'Notifications',
             onPressed: () => _showNotice(context, 'No new notifications.'),
