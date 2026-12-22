@@ -127,7 +127,7 @@ Deno.serve(async (req: Request) => {
   });
   if (saveError) return response({ error: "Could not create the guardian-consent request." }, 500);
 
-  const confirmationUrl = `${SUPABASE_URL}/functions/v1/guardian-pre-signup-confirm?token=${encodeURIComponent(guardianToken)}`;
+  const confirmationUrl = `${SUPABASE_URL}/functions/v1/guardian-pre-signup-confirm#token=${encodeURIComponent(guardianToken)}`;
   const mail = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { "Authorization": `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
