@@ -130,3 +130,13 @@ grant execute on function public.bakenye_before_user_created(jsonb) to supabase_
 revoke execute on function public.bakenye_before_user_created(jsonb) from public,anon,authenticated;
 revoke all on table private.pre_signup_authorizations from public,anon,authenticated;
 comment on table private.pre_signup_authorizations is 'One-time pre-account age and guardian authorization tickets. Stores only age band and hashed one-time tokens; no child email or date of birth.';
+
+revoke all on function public._pre_signup_create(uuid,text,text,text,text,timestamptz) from public,anon,authenticated;
+revoke all on function public._pre_signup_confirm(text,text) from public,anon,authenticated;
+revoke all on function public._pre_signup_status(uuid,text) from public,anon,authenticated;
+revoke all on function public._pre_signup_cancel(uuid,text) from public,anon,authenticated;
+grant execute on function public._pre_signup_create(uuid,text,text,text,text,timestamptz) to service_role;
+grant execute on function public._pre_signup_confirm(text,text) to service_role;
+grant execute on function public._pre_signup_status(uuid,text) to service_role;
+grant execute on function public._pre_signup_cancel(uuid,text) to service_role;
+revoke all on function private.consume_pre_signup_authorization() from public,anon,authenticated;
