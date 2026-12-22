@@ -334,6 +334,7 @@ class _ContributionDialogState extends State<_ContributionDialog> {
   final _source = TextEditingController();
   String _type = 'oral_history';
   String _role = 'community_member';
+  String _accessLevel = 'community';
   bool _consent = false;
   bool _saving = false;
   PlatformFile? _attachment;
@@ -390,6 +391,7 @@ class _ContributionDialogState extends State<_ContributionDialog> {
         'contributor_display_name': _name.text.trim().isEmpty ? null : _name.text.trim(),
         'contributor_role': _role, 'source_attribution': _source.text.trim(),
         'permission_confirmed': true, 'review_status': 'pending',
+        'access_level': _accessLevel,
         'media_path': mediaPath,
       });
       if (mounted) Navigator.of(context).pop(true);
@@ -425,6 +427,18 @@ class _ContributionDialogState extends State<_ContributionDialog> {
         DropdownMenuItem(value: 'institution', child: Text('Institution')),
       ], onChanged: _saving ? null : (v) => setState(() => _role = v ?? _role)),
       TextField(controller: _source, maxLines: 2, decoration: const InputDecoration(labelText: 'Source, context or permission details')),
+      DropdownButtonFormField<String>(
+        value: _accessLevel,
+        decoration: const InputDecoration(labelText: 'Who may view this if approved?'),
+        items: const [
+          DropdownMenuItem(value: 'public', child: Text('Public · anyone')),
+          DropdownMenuItem(value: 'community', child: Text('Community · signed-in members')),
+          DropdownMenuItem(value: 'restricted', child: Text('Restricted · administrators only')),
+        ],
+        onChanged: _saving ? null : (value) =>
+          setState(() => _accessLevel = value ?? _accessLevel),
+      ),
+
       const Text('Do not include private contact details or identifying information about other people. Contributors under 18 should seek support from a trusted adult before submitting.', style: TextStyle(fontSize: 12, height: 1.4)),
       CheckboxListTile(contentPadding: EdgeInsets.zero, value: _consent, onChanged: _saving ? null : (v) => setState(() => _consent = v ?? false),
         controlAffinity: ListTileControlAffinity.leading,
