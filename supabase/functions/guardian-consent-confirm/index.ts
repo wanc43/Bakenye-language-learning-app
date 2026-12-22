@@ -6,6 +6,7 @@ const supabase = createClient(
   { auth: { autoRefreshToken: false, persistSession: false } },
 );
 const CONSENT_VERSION = "guardian-consent-v1";
+const PRIVACY_NOTICE_URL = Deno.env.get("BAKENYE_PRIVACY_NOTICE_URL") ?? "";
 
 function page(title: string, body: string, status = 200) {
   return new Response(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:Arial,sans-serif;max-width:640px;margin:48px auto;padding:20px;line-height:1.6"><h1>${title}</h1>${body}</body></html>`, {
@@ -30,8 +31,12 @@ Deno.serve(async (req: Request) => {
     return page("Bakenye guardian consent", `
       <p>You are being asked to confirm that you are the parent or legal guardian
       of a Bakenye account holder aged 13–17 and that you have authority to give
-      consent for the processing described in the Bakenye consent notice.</p>
-      <p>Only continue if you understand the request and voluntarily agree.</p>
+      consent for the processing of the young person's account email, display name,
+      age group, learning progress and information they choose to submit in community
+      features. These data support account-based learning, member discovery,
+      messaging and community groups.</p>
+      <p><a href="${PRIVACY_NOTICE_URL}">Read the Bakenye privacy notice</a></p>
+      <p>Only continue if you have read the notice, understand the request and voluntarily agree.</p>
       <form method="post">
         <input type="hidden" name="token" value="${token}">
         <label style="display:block;margin:18px 0">
