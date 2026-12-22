@@ -196,11 +196,7 @@ class _RecordPageState extends State<_RecordPage> {
   @override
   Widget build(BuildContext context) {
     final record = widget.record;
-    final mediaUrl = record['media_url']?.toString() ?? '';
     final mediaPath = record['media_path']?.toString() ?? '';
-    final mediaPath = Uri.tryParse(mediaUrl)?.path.toLowerCase() ?? '';
-    final isImage = mediaUrl.startsWith('https://') &&
-        ['.jpg', '.jpeg', '.png', '.webp'].any(mediaPath.endsWith);
     final audioUrl = record['audio_url']?.toString() ?? '';
 
     return Scaffold(
@@ -243,27 +239,23 @@ class _RecordPageState extends State<_RecordPage> {
                       child: Image.network(signed, fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => const Text('Image unavailable.'))));
                 }
+                if (ext == 'mp3' || ext == 'm4a' || ext == 'wav' || ext == 'ogg') {
+                  return Card(child: ListTile(
+                    leading: const Icon(Icons.headphones_rounded),
+                    title: const Text('Listen to contribution'),
+                    trailing: IconButton(
+                      icon: Icon(_playing ? Icons.pause_circle : Icons.play_circle),
+                      onPressed: () => _toggleAudio(signed),
+                    ),
+                  ));
+                }
                 return ListTile(
-                  leading: Icon(ext == 'pdf' ? Icons.picture_as_pdf : Icons.headphones),
-                  title: Text(ext == 'pdf' ? 'Attached document' : 'Attached recording'),
-                  subtitle: const Text('Private media · temporary access link'),
+                  leading: const Icon(Icons.picture_as_pdf),
+                  title: const Text('PDF attachment'),
+                  subtitle: const Text('Private document attached to this record.'),
                 );
               },
             ),
-          if (isImage) ...[
-            const SizedBox(height: 18),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.network(
-                mediaUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => const SizedBox(
-                  height: 120,
-                  child: Center(child: Text('Archive image unavailable.')),
-                ),
-              ),
-            ),
-          ],
           if (audioUrl.startsWith('https://')) ...[
             const SizedBox(height: 16),
             Card(
@@ -368,7 +360,8 @@ class _ContributionDialogState extends State<_ContributionDialog> {
       String? mediaPath;
       if (_attachment != null) {
         final file = _attachment!;
-        final bytes = file.bytes ?? await file.xFile.readAsBytes();
+        final bytes = file.bytes;
+        if (bytes == null) throw StateError('Could not read the selected file.');
         if (bytes.length > 15 * 1024 * 1024) {
           throw StateError('Files must be 15 MB or smaller.');
         }
