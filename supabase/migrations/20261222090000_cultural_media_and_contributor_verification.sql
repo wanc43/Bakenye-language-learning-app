@@ -1,3 +1,7 @@
+-- Remove the earlier partial unique index; the full unique index below is
+-- required for PostgREST upserts that specify source_submission_id.
+drop index if exists public.cultural_records_source_submission_uidx;
+
 -- Link approved archive records to their source submission so retries are idempotent.
 alter table public.cultural_records
   add column if not exists source_submission_id uuid
