@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show Icons, MaterialApp, Scrollable, ThemeMode;
+import 'package:flutter/material.dart' show Icons, MaterialApp, ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bakenye/main.dart';
@@ -18,7 +18,9 @@ void main() {
     expect(find.text('BAKENYE'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Learn'), findsOneWidget);
-    expect(find.text('Heritage'), findsOneWidget);
+    expect(find.text('Explore'), findsOneWidget);
+    expect(find.text('Community'), findsOneWidget);
+    expect(find.text('News'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
 
@@ -51,36 +53,39 @@ void main() {
     await ThemePreferences.setMode(ThemeMode.system);
   });
 
-  testWidgets('heritage tab opens the reviewed collections hub',
+  testWidgets('Explore, Community and News open their content hubs',
       (WidgetTester tester) async {
     await tester.pumpWidget(const BakenyeApp());
 
-    await tester.tap(find.text('Heritage'));
+    await tester.tap(find.text('Explore'));
     await tester.pumpAndSettle();
+    expect(find.text('Explore Bakenye heritage.'), findsOneWidget);
+    expect(find.text('Cultural articles & stories'), findsOneWidget);
+    expect(find.text('Oral histories'), findsOneWidget);
+    expect(find.text('Clan & historical records'), findsOneWidget);
+    expect(find.text('Digital cultural archives'), findsOneWidget);
+    expect(find.text('Submit a story or record'), findsOneWidget);
 
-    expect(find.text('Our heritage, carefully preserved.'), findsOneWidget);
-    expect(find.text('History & origins'), findsOneWidget);
-    expect(find.text('Traditions & practices'), findsOneWidget);
-
-    await tester.tap(find.text('History & origins'));
+    await tester.tap(find.text('Community'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('This collection is being prepared'),
-        findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
+    expect(find.text('Community safety'), findsOneWidget);
+    expect(find.text('Cultural events'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Community stories'),
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('Community stories'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Lukenye language archive'),
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('Lukenye language archive'), findsOneWidget);
+    await tester.tap(find.text('News'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bakenye News'), findsOneWidget);
+    expect(find.textContaining('No news has been published yet'), findsOneWidget);
+  });
+
+  testWidgets('Vocabulary explains native-speaker content standards',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const BakenyeApp());
+    await tester.tap(find.text('Learn'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vocabulary & phrases'));
+    await tester.pumpAndSettle();
+    expect(find.text('Native-speaker recordings are being prepared.'), findsOneWidget);
+    expect(find.textContaining('No generated voice or invented translation'), findsOneWidget);
   });
 
   testWidgets('guest can browse the course and open a lesson',
