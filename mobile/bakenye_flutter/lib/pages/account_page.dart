@@ -162,10 +162,10 @@ class _AccountPageState extends State<AccountPage> {
           'account and learning experience. Your account uses your email and '
           'an optional display name. You do not need an account to browse '
           'lessons. An account is required to sync learning progress and, '
-          'when released, participate in community features.\n\n'
+          'participate in moderated community features.\n\n'
           'Do not share passwords or sensitive personal information in '
-          'community spaces. Community features will include reporting, '
-          'blocking and moderation before they are opened to users.',
+          'community spaces. Community discussions are moderated before publication. You can report '
+          'harmful posts; private messaging is not available.',
           style: TextStyle(height: 1.5),
         ),
         actions: [
