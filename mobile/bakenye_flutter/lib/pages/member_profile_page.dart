@@ -124,12 +124,7 @@ class _MemberProfilePageState extends State<MemberProfilePage> {
         'show_online_status': _showOnlineStatus,
       };
 
-      if (_profileExists) {
-        await _client
-            .from('member_profiles')
-            .update(profileData)
-            .eq('user_id', widget.user.id);
-      } else {
+      if (!_profileExists) {
         await _client.from('member_profiles').insert({
           ...profileData,
           'user_id': widget.user.id,
@@ -140,9 +135,15 @@ class _MemberProfilePageState extends State<MemberProfilePage> {
       }
 
       if (ageBandRequired && _selectedAgeBand != null) {
+        await _client.from('member_profiles').update({
+          'age_band': _selectedAgeBand,
+          'is_discoverable': _discoverable,
+          'show_online_status': _showOnlineStatus,
+        }).eq('user_id', widget.user.id);
+      } else {
         await _client
             .from('member_profiles')
-            .update({'age_band': _selectedAgeBand})
+            .update(profileData)
             .eq('user_id', widget.user.id);
       }
 
