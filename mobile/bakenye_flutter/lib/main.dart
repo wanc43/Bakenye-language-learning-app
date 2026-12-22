@@ -223,7 +223,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
         return Row(children: [
           NavigationRail(selectedIndex: _selectedIndex,
             onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-            labelType: NavigationRailLabelType.all,
+            labelType: constraints.maxWidth >= 1200 ? NavigationRailLabelType.none : NavigationRailLabelType.all,
             extended: constraints.maxWidth >= 1200,
             destinations: _destinations.map((d) => NavigationRailDestination(
               icon: d.icon, selectedIcon: d.selectedIcon, label: Text(d.label))).toList()),
