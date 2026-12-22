@@ -136,11 +136,11 @@ class _LearningDashboardPageState extends State<LearningDashboardPage> {
                     const SizedBox(height: 14),
                     _AchievementPanel(xp: xp, completedLessons: completed, streak: data.streak.currentStreak),
                     const SizedBox(height: 24),
-                    const Text('Course progress',
+                    Text('Course progress',
                         style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF142B45))),
+                            color: Theme.of(context).colorScheme.onSurface)),
                     const SizedBox(height: 10),
                     if (data.courses.isEmpty)
                       const Text('Published courses will appear here.')
@@ -152,10 +152,10 @@ class _LearningDashboardPageState extends State<LearningDashboardPage> {
                           progressByLesson: data.progressByLesson,
                         ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Progress is calculated from server-saved lesson records. XP and completion are not calculated or awarded by this device.',
                       style: TextStyle(
-                          color: Color(0xFF667085), height: 1.45, fontSize: 12),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.45, fontSize: 12),
                     ),
                   ],
                 );
@@ -214,14 +214,14 @@ class _StreakCard extends StatelessWidget {
                       streak.currentStreak == 0
                           ? 'Submit a lesson exercise today to start a streak.'
                           : 'Longest streak: ${streak.longestStreak} days',
-                      style: const TextStyle(
-                          color: Color(0xFF667085), fontSize: 12),
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'A learning day is counted when you submit an exercise. Days follow Uganda time.',
                       style: TextStyle(
-                          color: Color(0xFF667085), fontSize: 11, height: 1.4),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11, height: 1.4),
                     ),
                   ],
                 ),
@@ -278,14 +278,14 @@ class _AchievementPanel extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: value,
                   minHeight: 8,
-                  backgroundColor: const Color(0xFFE8EBF0),
+                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                   valueColor: const AlwaysStoppedAnimation(Color(0xFFD6A84F)),
                 ),
               ),
             ),
             const SizedBox(height: 6),
             Text((100 - (xp % 100)).toString() + ' XP to the next level',
-                style: const TextStyle(color: Color(0xFF667085), fontSize: 11)),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
             const SizedBox(height: 14),
             const Text('Achievements', style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 9),
@@ -297,12 +297,12 @@ class _AchievementPanel extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                     decoration: BoxDecoration(
-                      color: badge.$3 ? const Color(0xFFFFF4D9) : const Color(0xFFF1F3F7),
+                      color: badge.$3 ? Theme.of(context).colorScheme.secondaryContainer : Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(30),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(badge.$2, size: 15,
-                          color: badge.$3 ? const Color(0xFF8A6A2E) : const Color(0xFF98A2B3)),
+                          color: badge.$3 ? Theme.of(context).colorScheme.onSecondaryContainer : Theme.of(context).colorScheme.onSurfaceVariant),
                       const SizedBox(width: 5),
                       Text(badge.$1, style: const TextStyle(fontSize: 11)),
                     ]),
@@ -381,8 +381,8 @@ class _CourseProgress extends StatelessWidget {
               lessons.isEmpty
                   ? 'No published lessons'
                   : '$completed of ${lessons.length} lessons completed',
-              style: const TextStyle(
-                  color: Color(0xFF667085), fontSize: 12),
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
             ),
           ],
         ),
@@ -401,17 +401,17 @@ class _GuestProgress extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.insights_rounded,
-                  size: 52, color: Color(0xFF142B45)),
+              Icon(Icons.insights_rounded,
+                  size: 52, color: Theme.of(context).colorScheme.onSurface),
               const SizedBox(height: 16),
               const Text('Save your learning progress',
                   style: TextStyle(
                       fontSize: 21, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'You can browse courses as a guest. Sign in from Profile to submit exercises and view progress synced to your account.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF667085), height: 1.5),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
               ),
               const SizedBox(height: 16),
               OutlinedButton(
