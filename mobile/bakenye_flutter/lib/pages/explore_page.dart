@@ -341,18 +341,24 @@ class _ContributionDialogState extends State<_ContributionDialog> {
   bool _uploading = false;
 
   Future<void> _chooseAttachment() async {
-    final file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: ['jpg','jpeg','png','webp','mp3','m4a','wav','ogg','pdf'],
-    );
-    if (file == null || !mounted) return;
-    final size = file.lengthSync() ?? await file.length();
-    if (size > 15 * 1024 * 1024) {
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['jpg','jpeg','png','webp','mp3','m4a','wav','ogg','pdf'],
+      );
+      if (file == null || !mounted) return;
+      final size = file.lengthSync() ?? await file.length();
+      if (size > 15 * 1024 * 1024) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Files must be 15 MB or smaller.')));
+        return;
+      }
+      setState(() => _attachment = file);
+    } catch (_) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Files must be 15 MB or smaller.')));
-      return;
+        content: Text('Could not open the file picker. Try another file source.')));
     }
-    setState(() => _attachment = file);
   }
 
   @override
