@@ -116,3 +116,8 @@ Both functions are active in the Bakenye Supabase project. They use the existing
 - The current age declaration is self-reported. Email control plus a guardian attestation is not independent proof of legal guardianship or identity. Decide whether additional verification is proportionate after a DPIA and Ugandan legal review.
 - Complete Flutter Android/Windows CI and real-device tests for adult, under-13, minor pending, guardian approved, expired token, reused token, and signup bypass attempts.
 - Existing accounts created before this gate need a separate migration/re-consent plan. They are not retroactively made pre-consented by this workflow.
+
+
+### Abuse prevention
+
+The public pre-signup endpoint uses short-lived keyed HMAC fingerprints for rate limiting. It does not store raw IP addresses or guardian email addresses. The database enforces up to five requests per IP fingerprint per hour and up to three requests per guardian-email fingerprint per hour. Fingerprint rows expire after one hour and are cleaned on subsequent requests.
