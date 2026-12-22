@@ -5,6 +5,7 @@ import '../services/learning_progress.dart';
 import '../services/learning_repository.dart';
 import 'admin_console_page.dart';
 import 'member_profile_page.dart';
+import 'age_assurance_page.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key, required this.supabaseConfigured});
@@ -159,14 +160,17 @@ class _AccountPageState extends State<AccountPage> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Privacy at Bakenye'),
         content: const Text(
-          'Bakenye aims to collect only the information needed to provide your '
-          'account and learning experience. Your account uses your email and '
-          'an optional display name. You do not need an account to browse '
-          'lessons. An account is required to sync learning progress and, '
-          'participate in moderated community features.\n\n'
-          'Do not share passwords or sensitive personal information in '
-          'community spaces. Community discussions are moderated before publication. You can report '
-          'harmful posts; private messaging is not available.',
+          'Bakenye uses account details and learning activity to provide its '
+          'services. Community features include member discovery, message '
+          'requests, direct messages and moderated groups. Do not share '
+          'passwords or sensitive personal information in community spaces.\n\n'
+          'For accounts used by people aged 13–17, a parent or legal guardian '
+          'must give consent before community features are enabled. The exact '
+          'date of birth is checked by the server and is not retained. The '
+          'guardian email and one-time consent token are erased after consent.\n\n'
+          'IMPORTANT: This in-app summary is not a complete privacy notice. '
+          'A full privacy notice, contact details and retention schedule must '
+          'be published before production launch.',
           style: TextStyle(height: 1.5),
         ),
         actions: [
@@ -359,6 +363,20 @@ class _AccountPageState extends State<AccountPage> {
                 icon: const Icon(Icons.edit_outlined),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.verified_user_outlined),
+            title: const Text('Age assurance & guardian consent'),
+            subtitle: const Text('Complete your age check and, if aged 13–17, request parent or guardian consent.'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const AgeAssurancePage(),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 14),
