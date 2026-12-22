@@ -22,6 +22,15 @@ void main() {
     expect(find.text('Profile'), findsOneWidget);
   });
 
+  testWidgets('home dashboard opens the learning area', (WidgetTester tester) async {
+    await tester.pumpWidget(const BakenyeApp());
+
+    await tester.tap(find.text('Start learning'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lukenye foundations'), findsOneWidget);
+  });
+
   testWidgets('theme toggle switches to dark mode and persists preference',
       (WidgetTester tester) async {
     await tester.pumpWidget(const BakenyeApp());

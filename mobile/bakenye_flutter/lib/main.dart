@@ -186,7 +186,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
         child: KeyedSubtree(
           key: ValueKey<int>(_selectedIndex),
           child: [
-            const HomePage(),
+            HomePage(onNavigate: (index) => setState(() => _selectedIndex = index)),
             LearningPage(supabaseConfigured: widget.supabaseConfigured),
             const HeritagePage(),
             const LukenyeMusicPage(),
@@ -231,10 +231,13 @@ class _BakenyeShellState extends State<BakenyeShell> {
 }
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.onNavigate});
+
+  final ValueChanged<int> onNavigate;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
@@ -272,33 +275,96 @@ class HomePage extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 26),
-        const _SectionHeading(title: 'Your learning journey'),
-        const SizedBox(height: 12),
-        const _FeatureCard(
-          icon: Icons.menu_book_rounded,
-          title: 'Lukenye learning',
-          subtitle: 'Lessons and practice will appear here.',
-          tag: 'COMING SOON',
-        ),
-        const SizedBox(height: 12),
-        const _FeatureCard(
-          icon: Icons.auto_stories_rounded,
-          title: 'Bakenye heritage',
-          subtitle: 'Explore history, traditions and community stories.',
-          tag: 'EXPLORE',
-        ),
         const SizedBox(height: 24),
-        const _SectionHeading(title: 'A living archive'),
-        const SizedBox(height: 8),
-        const Text(
-          'Official learning materials and cultural records will be '
-          'published by approved Bakenye administrators.',
-          style: TextStyle(color: Color(0xFF667085), height: 1.5),
+        const _SectionHeading(title: 'Continue your journey'),
+        const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.school_rounded, color: colors.primary, size: 26),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text('Learn Lukenye',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  'Browse published courses, complete short lessons and build your learning progress.',
+                  style: TextStyle(color: colors.onSurfaceVariant, height: 1.45),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => onNavigate(1),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Start learning'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        const _SectionHeading(title: 'Explore Bakenye'),
+        const SizedBox(height: 10),
+        _HomeDestinationCard(
+          icon: Icons.account_balance_rounded,
+          title: 'Heritage & culture',
+          subtitle: 'Explore reviewed collections, traditions and community stories.',
+          onTap: () => onNavigate(2),
+        ),
+        const SizedBox(height: 10),
+        _HomeDestinationCard(
+          icon: Icons.library_music_rounded,
+          title: 'Lukenye music',
+          subtitle: 'Listen to music and audio shared in the app.',
+          onTap: () => onNavigate(3),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          'Learning progress and achievements are based on published lessons and server-saved activity. Sign in from Profile to sync your progress.',
+          style: TextStyle(color: colors.onSurfaceVariant, height: 1.45, fontSize: 12),
         ),
       ],
     );
   }
+}
+
+class _HomeDestinationCard extends StatelessWidget {
+  const _HomeDestinationCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          leading: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 26),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(subtitle),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: onTap,
+        ),
+      );
 }
 
 class LearningPage extends StatelessWidget {
