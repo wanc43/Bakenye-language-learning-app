@@ -33,7 +33,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
 
     final results = await Future.wait([
       db.from('cultural_submissions')
-          .select('id,submitted_by,submission_type,title,content,contributor_display_name,contributor_role,source_attribution,permission_confirmed,created_at')
+          .select('id,submitted_by,submission_type,title,content,contributor_display_name,contributor_role,source_attribution,permission_confirmed,media_path,created_at')
           .eq('review_status', 'pending')
           .order('created_at').limit(50),
       db.from('community_posts')
@@ -52,6 +52,10 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       db.from('community_events')
           .select('id,title,status,starts_at')
           .order('starts_at', ascending: false).limit(10),
+      db.from('contributor_verification_requests')
+          .select('id,user_id,display_name,contributor_role,experience_summary,community_references,status,created_at')
+          .inFilter('status', ['pending', 'in_review'])
+          .order('created_at').limit(50),
     ]);
     List<Map<String, dynamic>> rows(int index) =>
         (results[index] as List).map((row) =>
@@ -64,6 +68,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       news: rows(3),
       announcements: rows(4),
       events: rows(5),
+      verificationRequests: rows(6),
     );
   }
 
@@ -88,6 +93,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
         await db.from('cultural_records').upsert({
           'record_type': type,
           'source_submission_id': id,
+          'media_path': submission['media_path'],
           'title': submission['title'],
           'summary': '',
           'body': submission['content'],
@@ -111,6 +117,25 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       _refresh();
     } catch (_) {
       _message('Could not review this contribution. Check permissions and archive constraints.');
+    }
+  }
+
+  Future<void> _reviewVerification(String id, String status) async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      await Supabase.instance.client
+          .from('contributor_verification_requests').update({
+        'status': status,
+        'reviewed_by': user.id,
+        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', id);
+      _message(status == 'verified'
+          ? 'Contributor marked as verified.'
+          : 'Verification request rejected.');
+      _refresh();
+    } catch (_) {
+      _message('Could not update the verification request.');
     }
   }
 
@@ -351,6 +376,27 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             Text((submission['submission_type'] ?? 'contribution').toString().replaceAll('_', ' ')),
             const SizedBox(height: 8),
             Text(submission['content']?.toString() ?? ''),
+            final mediaPath = submission['media_path']?.toString() ?? '';
+            if (mediaPath.isNotEmpty)
+              FutureBuilder<String>(
+                future: Supabase.instance.client.storage.from('cultural-media')
+                  .createSignedUrl(mediaPath, 900),
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData) return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: LinearProgressIndicator());
+                  final extension = mediaPath.split('.').last.toLowerCase();
+                  if (['jpg','jpeg','png','webp'].contains(extension)) {
+                    return Padding(padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: ClipRRect(borderRadius: BorderRadius.circular(12),
+                        child: Image.network(snapshot.data!, height: 180,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Text('Attached image unavailable.'))));
+                  }
+                  return Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text('Private attachment: ${extension.toUpperCase()}'));
+                },
+              ),
             if ((submission['source_attribution'] ?? '').toString().isNotEmpty)
               Padding(padding: const EdgeInsets.only(top: 6),
                 child: Text('Source: ${submission['source_attribution']}')),
@@ -360,6 +406,34 @@ class _AdminConsolePageState extends State<AdminConsolePage>
                 child: const Text('Approve & publish')),
               OutlinedButton(onPressed: () => _reviewCulturalSubmission(submission, false),
                 child: const Text('Reject')),
+            ]),
+          ],
+        ))),
+      const SizedBox(height: 22),
+      Text('Contributor verification requests · ${data.verificationRequests.length}',
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      if (data.verificationRequests.isEmpty)
+        const _AdminEmpty('No contributor verification requests are waiting.'),
+      for (final request in data.verificationRequests)
+        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(request['display_name']?.toString() ?? 'Contributor',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text((request['contributor_role'] ?? '').toString().replaceAll('_', ' ')),
+            const SizedBox(height: 8),
+            Text(request['experience_summary']?.toString() ?? ''),
+            if ((request['community_references'] ?? '').toString().isNotEmpty)
+              Padding(padding: const EdgeInsets.only(top: 6),
+                child: Text('References: ${request['community_references']}')),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, children: [
+              FilledButton(onPressed: () => _reviewVerification(
+                request['id'].toString(), 'verified'),
+                child: const Text('Verify contributor')),
+              OutlinedButton(onPressed: () => _reviewVerification(
+                request['id'].toString(), 'rejected'),
+                child: const Text('Reject request')),
             ]),
           ],
         ))),
@@ -457,6 +531,7 @@ class _AdminData {
     this.news = const [],
     this.announcements = const [],
     this.events = const [],
+    this.verificationRequests = const [],
   });
   final bool allowed;
   final List<Map<String, dynamic>> culturalSubmissions;
@@ -465,6 +540,7 @@ class _AdminData {
   final List<Map<String, dynamic>> news;
   final List<Map<String, dynamic>> announcements;
   final List<Map<String, dynamic>> events;
+  final List<Map<String, dynamic>> verificationRequests;
 }
 
 class _AdminEmpty extends StatelessWidget {
