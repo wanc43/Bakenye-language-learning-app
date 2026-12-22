@@ -157,8 +157,12 @@ Deno.serve(async (req: Request) => {
     body: JSON.stringify(emailPayload),
   });
   if (!mail.ok) {
+    await supabase.rpc("_age_assurance_clear_pending", { p_user_id: user.id });
     return response({ error: "The consent email could not be sent. Please retry later." }, 502);
   }
+  // The email address is needed only to deliver the message; do not retain it
+  // while the request is pending.
+  await supabase.rpc("_age_assurance_clear_guardian_email", { p_user_id: user.id });
 
   try { await ensureMemberProfile(user, ageBand); } catch {
     return response({ error: "Consent email sent, but the community profile could not be initialized." }, 500);
