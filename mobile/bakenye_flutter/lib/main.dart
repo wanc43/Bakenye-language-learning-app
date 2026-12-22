@@ -6,6 +6,7 @@ import 'pages/published_learning_page.dart';
 import 'pages/explore_page.dart';
 import 'pages/community_page.dart';
 import 'pages/news_page.dart';
+import 'pages/videos_page.dart';
 import 'pages/lukenye_music_page.dart';
 import 'pages/vocabulary_page.dart';
 import 'services/sound_preferences.dart';
@@ -22,15 +23,11 @@ const _supabasePublishableKey = String.fromEnvironment(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SoundPreferences.load();
-  await ThemePreferences.load();
-
-  if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
-    await Supabase.initialize(
-      url: _supabaseUrl,
-      publishableKey: _supabasePublishableKey,
-    );
-  }
+  await Future.wait([
+    SoundPreferences.load(), ThemePreferences.load(),
+    if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty)
+      Supabase.initialize(url: _supabaseUrl, publishableKey: _supabasePublishableKey),
+  ]);
 
   runApp(BakenyeApp(
     supabaseConfigured: _supabaseUrl.isNotEmpty &&
@@ -63,14 +60,14 @@ class _BakenyeAppState extends State<BakenyeApp> {
       seedColor: navy,
       primary: navy,
       secondary: gold,
-      surface: const Color(0xFFF7F8FA),
+      surface: const Color(0xFFF7F5EF),
       brightness: Brightness.light,
     );
     final darkScheme = ColorScheme.fromSeed(
       seedColor: const Color(0xFF9CB9D8),
       primary: const Color(0xFFB7CDE5),
       secondary: gold,
-      surface: const Color(0xFF1C2733),
+      surface: const Color(0xFF1B2A3A),
       brightness: Brightness.dark,
     );
 
@@ -98,7 +95,7 @@ class _BakenyeAppState extends State<BakenyeApp> {
         useMaterial3: true,
         brightness: Brightness.dark,
         colorScheme: darkScheme,
-        scaffoldBackgroundColor: const Color(0xFF111A24),
+        scaffoldBackgroundColor: const Color(0xFF0D1B2A),
         appBarTheme: const AppBarTheme(
           backgroundColor: Color(0xFF111A24),
           foregroundColor: Color(0xFFF3F6FA),
@@ -147,71 +144,60 @@ class _BakenyeShellState extends State<BakenyeShell> {
     if (mounted) _showNotice(context, next ? 'Sound effects enabled.' : 'Sound effects muted.');
   }
 
+  static const _destinations = <NavigationDestination>[
+    NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+    NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
+    NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
+    NavigationDestination(icon: Icon(Icons.play_circle_outline_rounded), selectedIcon: Icon(Icons.play_circle_fill_rounded), label: 'Videos'),
+    NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
+    NavigationDestination(icon: Icon(Icons.newspaper_outlined), selectedIcon: Icon(Icons.newspaper_rounded), label: 'News'),
+    NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final pages = <Widget>[
+      HomePage(onNavigate: (index) => setState(() => _selectedIndex = index)),
+      LearningPage(supabaseConfigured: widget.supabaseConfigured),
+      ExplorePage(supabaseConfigured: widget.supabaseConfigured),
+      VideosPage(supabaseConfigured: widget.supabaseConfigured),
+      CommunityPage(supabaseConfigured: widget.supabaseConfigured),
+      NewsPage(supabaseConfigured: widget.supabaseConfigured),
+      ProfilePage(supabaseConfigured: widget.supabaseConfigured),
+    ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'BAKENYE',
-          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2),
-        ),
+        title: const Text('BAKENYE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
         actions: [
-          IconButton(
-            tooltip: widget.themeMode == ThemeMode.dark ? 'Switch to light theme' : 'Switch to dark theme',
+          IconButton(tooltip: widget.themeMode == ThemeMode.dark ? 'Switch to light theme' : 'Switch to dark theme',
             onPressed: () => widget.onThemeChanged(widget.themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark),
-            icon: Icon(widget.themeMode == ThemeMode.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
-          ),
-          IconButton(
-            tooltip: _soundsEnabled ? 'Mute sound effects' : 'Enable sound effects',
-            onPressed: _toggleSounds,
-            icon: Icon(_soundsEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded),
-          ),
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () => _showNotice(context, 'No new notifications.'),
-            icon: const Icon(Icons.notifications_none_rounded),
-          ),
+            icon: Icon(widget.themeMode == ThemeMode.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded)),
+          IconButton(tooltip: _soundsEnabled ? 'Mute sound effects' : 'Enable sound effects',
+            onPressed: _toggleSounds, icon: Icon(_soundsEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded)),
+          IconButton(tooltip: 'Notifications', onPressed: () => _showNotice(context, 'No new notifications.'),
+            icon: const Icon(Icons.notifications_none_rounded)),
         ],
       ),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 280),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0.025, 0),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          ),
-        ),
-        child: KeyedSubtree(
-          key: ValueKey<int>(_selectedIndex),
-          child: [
-            HomePage(onNavigate: (index) => setState(() => _selectedIndex = index)),
-            LearningPage(supabaseConfigured: widget.supabaseConfigured),
-            ExplorePage(supabaseConfigured: widget.supabaseConfigured),
-            CommunityPage(supabaseConfigured: widget.supabaseConfigured),
-            NewsPage(supabaseConfigured: widget.supabaseConfigured),
-            ProfilePage(supabaseConfigured: widget.supabaseConfigured),
-          ][_selectedIndex],
-        ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) =>
-            setState(() => _selectedIndex = index),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
-          NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
-          NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
-          NavigationDestination(icon: Icon(Icons.newspaper_outlined), selectedIcon: Icon(Icons.newspaper_rounded), label: 'News'),
-          NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
-        ],
-      ),
+      body: LayoutBuilder(builder: (context, constraints) {
+        final desktop = constraints.maxWidth >= 900;
+        final content = IndexedStack(index: _selectedIndex, children: pages);
+        if (!desktop) return content;
+        return Row(children: [
+          NavigationRail(selectedIndex: _selectedIndex,
+            onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+            labelType: NavigationRailLabelType.all,
+            extended: constraints.maxWidth >= 1200,
+            destinations: _destinations.map((d) => NavigationRailDestination(
+              icon: d.icon, selectedIcon: d.selectedIcon, label: Text(d.label))).toList()),
+          const VerticalDivider(width: 1, thickness: 1),
+          Expanded(child: content),
+        ]);
+      }),
+      bottomNavigationBar: MediaQuery.sizeOf(context).width >= 900
+          ? null
+          : NavigationBar(selectedIndex: _selectedIndex,
+              onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+              destinations: _destinations),
     );
   }
 }
@@ -318,7 +304,7 @@ class HomePage extends StatelessWidget {
           icon: Icons.groups_rounded,
           title: 'Community hub',
           subtitle: 'Join moderated discussions and find cultural events.',
-          onTap: () => onNavigate(3),
+          onTap: () => onNavigate(5),
         ),
         const SizedBox(height: 10),
         _HomeDestinationCard(
