@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../services/adult_presence_service.dart';
+
 class GroupsPage extends StatefulWidget {
   const GroupsPage({super.key});
   @override State<GroupsPage> createState()=>_GroupsPageState();
@@ -105,10 +107,11 @@ class GroupChatPage extends StatefulWidget{
 class _GroupChatPageState extends State<GroupChatPage>{
  final _input=TextEditingController();
  List<Map<String,dynamic>> _messages=[];
+ List<Map<String,dynamic>> _members=[];
  bool _loading=true,_sending=false;
  RealtimeChannel? _channel;
  SupabaseClient get _db=>Supabase.instance.client;
- @override void initState(){super.initState();_load();_channel=_db.channel('group:${widget.groupId}')
+ @override void initState(){super.initState();_load();_loadMembers();_channel=_db.channel('group:${widget.groupId}')
   ..onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'community_group_messages',
     filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'group_id',value:widget.groupId),callback:(_)=>_load())
   ..subscribe();}
@@ -119,6 +122,57 @@ class _GroupChatPageState extends State<GroupChatPage>{
   }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not load group messages.')));}
   finally{if(mounted)setState(()=>_loading=false);}
  }
+ Future<void> _loadMembers() async {
+  try {
+    final rows = await _db.from('community_group_members')
+      .select('user_id').eq('group_id', widget.groupId);
+    final ids = rows.map((r) => r['user_id'].toString()).toList();
+    if (ids.isEmpty) return;
+    final profiles = await _db.from('member_profiles')
+      .select('user_id,username,display_name,show_online_status')
+      .inFilter('user_id', ids);
+    if (mounted) setState(() => _members = profiles.map((r) => Map<String,dynamic>.from(r)).toList());
+  } catch (_) {}
+ }
+ void _showMembers() {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheetContext) => SafeArea(
+      child: SizedBox(
+        height: 420,
+        child: Column(children: [
+          const Padding(padding: EdgeInsets.all(16), child: Text('Group members', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+          Expanded(child: ListView.builder(
+            itemCount: _members.length,
+            itemBuilder: (context, index) {
+              final member = _members[index];
+              final id = member['user_id'].toString();
+              final name = member['display_name']?.toString() ?? member['username']?.toString() ?? 'Bakenye member';
+              return ValueListenableBuilder<Set<String>>(
+                valueListenable: AdultPresenceService.instance.onlineUserIds,
+                builder: (context, onlineIds, _) => ListTile(
+                  leading: Stack(clipBehavior: Clip.none, children: [
+                    CircleAvatar(child: Text(name.substring(0,1).toUpperCase())),
+                    if (member['show_online_status'] == true && onlineIds.contains(id))
+                      Positioned(right: -1, bottom: -1, child: Container(
+                        width: 12, height: 12,
+                        decoration: BoxDecoration(color: Colors.green, shape: BoxShape.circle,
+                          border: Border.all(color: Theme.of(context).colorScheme.surface, width: 2)),
+                      )),
+                  ]),
+                  title: Text(name),
+                  subtitle: Text('@${member['username'] ?? 'member'}'),
+                ),
+              );
+            },
+          )),
+        ]),
+      ),
+    ),
+  );
+ }
+
  Future<void> _send()async{
   final text=_input.text.trim();if(text.isEmpty||_sending)return;setState(()=>_sending=true);
   try{await _db.from('community_group_messages').insert({'group_id':widget.groupId,'sender_id':_db.auth.currentUser!.id,'body':text});_input.clear();await _load();}
@@ -126,7 +180,7 @@ class _GroupChatPageState extends State<GroupChatPage>{
   finally{if(mounted)setState(()=>_sending=false);}
  }
  @override Widget build(BuildContext context)=>Scaffold(
-  appBar:AppBar(title:Text(widget.groupName)),
+  appBar:AppBar(title:Text(widget.groupName),actions:[IconButton(onPressed:_showMembers,tooltip:'Group members',icon:const Icon(Icons.people_outline_rounded))]),
   body:Column(children:[
    Expanded(child:_loading?const Center(child:CircularProgressIndicator()):ListView.builder(padding:const EdgeInsets.all(14),itemCount:_messages.length,itemBuilder:(context,i){
     final m=_messages[i];final mine=m['sender_id']==_db.auth.currentUser!.id;
