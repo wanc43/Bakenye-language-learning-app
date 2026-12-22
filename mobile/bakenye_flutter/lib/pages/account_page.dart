@@ -303,7 +303,7 @@ class _AccountPageState extends State<AccountPage> {
         : 'Bakenye learner';
     final initials = displayName == 'Bakenye learner'
         ? 'B'
-        : displayName.trim().split(RegExp(r'\\s+')).take(2).map((part) =>
+        : displayName.trim().split(RegExp(r'\s+')).take(2).map((part) =>
             part.isNotEmpty ? part[0].toUpperCase() : '').join();
 
     return Column(
