@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show Scrollable;
+import 'package:flutter/material.dart' show Icons, MaterialApp, Scrollable, ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bakenye/main.dart';
@@ -39,6 +39,7 @@ void main() {
     );
     expect(ThemePreferences.mode, ThemeMode.dark);
     expect(find.byIcon(Icons.light_mode_rounded), findsOneWidget);
+    await ThemePreferences.setMode(ThemeMode.system);
   });
 
   testWidgets('heritage tab opens the reviewed collections hub',
