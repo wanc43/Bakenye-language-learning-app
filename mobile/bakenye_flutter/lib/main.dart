@@ -315,7 +315,7 @@ class HomePage extends StatelessWidget {
         ),
         _HomeDestinationCard(
           icon: Icons.groups_rounded,
-          title: 'Community',
+          title: 'Community hub',
           subtitle: 'Join moderated discussions and find cultural events.',
           onTap: () => onNavigate(3),
         ),

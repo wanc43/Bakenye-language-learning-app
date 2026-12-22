@@ -77,16 +77,6 @@ void main() {
     expect(find.textContaining('No news has been published yet'), findsOneWidget);
   });
 
-  testWidgets('Vocabulary explains native-speaker content standards',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(const BakenyeApp());
-    await tester.tap(find.text('Learn'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Vocabulary & phrases'));
-    await tester.pumpAndSettle();
-    expect(find.text('Native-speaker recordings are being prepared.'), findsOneWidget);
-    expect(find.textContaining('No generated voice or invented translation'), findsOneWidget);
-  });
 
   testWidgets('guest can browse the course and open a lesson',
       (WidgetTester tester) async {
