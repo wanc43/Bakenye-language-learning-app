@@ -1,4 +1,4 @@
-# Bakenye Android MVP
+# Bakenye Flutter app
 
 This is a native Flutter Android application, kept separate from the existing React web app.
 
@@ -20,7 +20,7 @@ The Flutter client is configured for the Bakenye Supabase project (`mmkucjtoulve
 
 The client reads from `learning_courses`, `learning_lessons`, `learning_exercises` and the signed-in learner's `learning_progress`. Attempts are scored by the server; answer keys are stored separately and are not selected by the mobile client. The existing `submit_learning_attempt` RPC remains available for the web client.
 
-**Important:** The learning tables currently contain no published course, lesson or exercise rows. The database schema and RPCs exist, but learners will see an empty catalogue until administrators add and publish verified learning content. Authentication and real-device end-to-end flows still need to be exercised with a test account before calling the integration production-verified.
+**Content status (22 December 2026):** The live database currently has 3 published demo courses, 9 published demo lessons and 18 exercises. All published course and lesson rows are marked as demo content; there are no non-demo published courses or lessons yet. These records prove the learning flow but are not approved Lukenye curriculum. Replace them with material reviewed by knowledgeable Bakenye speakers before public launch. The live project currently has no published news items or public community groups, and has one published cultural record. Authentication and real-device end-to-end flows still need production verification.
 
 ## Offline behaviour
 
