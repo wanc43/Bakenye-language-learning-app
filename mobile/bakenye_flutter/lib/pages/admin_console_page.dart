@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:video_player/video_player.dart';
 
 class AdminConsolePage extends StatefulWidget {
   const AdminConsolePage({super.key});
@@ -399,6 +400,16 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             if ((clip['caption'] ?? '').toString().isNotEmpty)
               Text(clip['caption'].toString()),
             const SizedBox(height: 10),
+            FutureBuilder<String>(
+              future: Supabase.instance.client.storage.from('community-videos')
+                .createSignedUrl(clip['storage_path'].toString(), 900),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) return const Text('Preview unavailable.');
+                if (!snapshot.hasData) return const LinearProgressIndicator();
+                return _AdminClipPreview(url: snapshot.data!);
+              },
+            ),
+            const SizedBox(height: 10),
             Row(children: [
               Expanded(child: OutlinedButton.icon(
                 onPressed: () => _reviewVideo(clip['id'].toString(), false),
@@ -696,5 +707,49 @@ class _AdminAudioPreviewState extends State<_AdminAudioPreview> {
         icon: Icon(_playing ? Icons.pause_circle : Icons.play_circle, size: 30),
       ),
     ),
+  );
+}
+
+class _AdminClipPreview extends StatefulWidget {
+  const _AdminClipPreview({required this.url});
+  final String url;
+  @override
+  State<_AdminClipPreview> createState() => _AdminClipPreviewState();
+}
+
+class _AdminClipPreviewState extends State<_AdminClipPreview> {
+  late final VideoPlayerController _controller;
+  late final Future<void> _ready;
+  @override
+  void initState() {
+    super.initState();
+    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    _ready = _controller.initialize();
+  }
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+  @override
+  Widget build(BuildContext context) => FutureBuilder<void>(
+    future: _ready,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return const Text('Video preview failed to load.');
+      if (!_controller.value.isInitialized) return const LinearProgressIndicator();
+      return Column(children: [
+        AspectRatio(aspectRatio: _controller.value.aspectRatio,
+          child: VideoPlayer(_controller)),
+        Align(alignment: Alignment.centerRight, child: IconButton(
+          tooltip: _controller.value.isPlaying ? 'Pause preview' : 'Play preview',
+          onPressed: () {
+            if (_controller.value.isPlaying) _controller.pause();
+            else _controller.play();
+            setState(() {});
+          },
+          icon: Icon(_controller.value.isPlaying ? Icons.pause_circle : Icons.play_circle),
+        )),
+      ]);
+    },
   );
 }
