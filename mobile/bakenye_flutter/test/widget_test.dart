@@ -60,13 +60,28 @@ void main() {
     await tester.tap(find.text('Explore'));
     await tester.pumpAndSettle();
     expect(find.text('Explore Bakenye heritage.'), findsOneWidget);
-    expect(find.text('Cultural articles & stories'), findsOneWidget);
-    expect(find.text('Oral histories'), findsOneWidget);
-    expect(find.text('Clan & historical records'), findsOneWidget);
-    expect(find.text('Digital cultural archives'), findsOneWidget);
-    expect(find.text('Submit a story or record'), findsOneWidget);
+    final exploreScroll = find.byType(Scrollable).last;
+    for (final label in [
+      'Cultural articles & stories',
+      'Oral histories',
+      'Clan & historical records',
+      'Digital cultural archives',
+      'Language & pronunciation',
+      'Submit a story or record',
+    ]) {
+      await tester.scrollUntilVisible(
+        find.text(label),
+        220,
+        scrollable: exploreScroll,
+      );
+      expect(find.text(label), findsOneWidget);
+    }
 
-    await tester.ensureVisible(find.text('Language & pronunciation'));
+    await tester.scrollUntilVisible(
+      find.text('Language & pronunciation'),
+      220,
+      scrollable: exploreScroll,
+    );
     await tester.tap(find.text('Language & pronunciation'));
     await tester.pumpAndSettle();
     expect(find.text('Vocabulary & phrases'), findsOneWidget);
@@ -77,6 +92,11 @@ void main() {
     await tester.tap(find.text('Community'));
     await tester.pumpAndSettle();
     expect(find.text('Community safety'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Cultural events'),
+      220,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Cultural events'), findsOneWidget);
 
     await tester.tap(find.text('News'));
