@@ -5,7 +5,7 @@ The admin console is available from Profile only when the signed-in user's
 
 ## Moderation
 
-- Review pending cultural submissions and approve them into the public archive or reject them.
+- Review pending cultural submissions and approve them into the archive using the contributor-selected visibility or reject them.
 - Preview submitted images using short-lived signed URLs; audio recordings can be played in the review queue; PDF attachments remain private in Storage.
 - Review contributor verification requests and mark contributors verified or reject requests.
 - Review pending community posts and approve, reject or hide them.
@@ -24,7 +24,7 @@ The admin console is available from Profile only when the signed-in user's
 The Explore screen allows signed-in users to submit stories and attach one
 photo, audio file or PDF up to 15 MB. Files are uploaded to the private
 `cultural-media` bucket under a folder named for the authenticated user.
-The submission stores only the Storage object path. The app generates
+Contributors choose public, signed-in community or administrator-only visibility. The submission stores only the Storage object path. The app generates
 short-lived signed URLs for previews; it does not store expiring URLs in the
 database. Uploaded files remain private until an approved, consented archive
 record links to the object path. Public and community archive media then follow
