@@ -55,7 +55,7 @@ create policy "Admins moderate clips"
   with check (private.is_admin());
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('community-videos', 'community-videos', false, 52428800,
+values ('community-videos', 'community-videos', false, 6291456,
   array['video/mp4','video/webm','video/quicktime'])
 on conflict (id) do update set
   public = false,
