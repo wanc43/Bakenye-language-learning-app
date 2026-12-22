@@ -143,6 +143,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     TextField(controller: title, maxLength: 180,
+                      onChanged: (_) => setDialogState(() {}),
                       decoration: const InputDecoration(labelText: 'Title')),
                     if (kind == 'news')
                       TextField(controller: summary, maxLength: 300,
@@ -161,6 +162,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
                             setDialogState(() => category = v ?? category),
                       ),
                     TextField(controller: body, minLines: 4, maxLines: 8,
+                      onChanged: (_) => setDialogState(() {}),
                       maxLength: kind == 'news' ? 12000 : 10000,
                       decoration: InputDecoration(labelText:
                         kind == 'news' ? 'Article body' :
