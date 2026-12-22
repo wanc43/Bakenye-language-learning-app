@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'discover_page.dart';
+
 class CommunityPage extends StatefulWidget {
   const CommunityPage({super.key, required this.supabaseConfigured});
   final bool supabaseConfigured;
@@ -137,6 +139,24 @@ class _CommunityPageState extends State<CommunityPage> {
         SizedBox(height: 5),
         Text('No private messaging. Posts are reviewed before publication. Report harmful content, protect personal information and treat people respectfully. Members under 18 should not share school details, phone numbers, addresses, private images or other identifying information.', style: TextStyle(height: 1.45)),
       ]))),
+      const SizedBox(height: 12),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.person_search_rounded),
+          title: const Text('Discover Bakenye members'),
+          subtitle: const Text('Find members who have chosen to make their profiles discoverable.'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () {
+            if (!signedIn) {
+              _message('Sign in from Profile to discover community members.');
+              return;
+            }
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const DiscoverPage(),
+            ));
+          },
+        ),
+      ),
       const SizedBox(height: 18),
       Row(children: [
         const Expanded(child: Text('Community announcements', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold))),
