@@ -155,10 +155,16 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   Future<void> setLessonStatus(Map<String, dynamic> lesson, String status) async {
     if (status == 'published') {
-      final rows = await db.from('learning_exercises')
-        .select('id,learning_answer_keys(exercise_id)').eq('lesson_id', lesson['id']);
-      if (rows.isEmpty || rows.any((r) => (r['learning_answer_keys'] as List).isEmpty)) {
+      final exercises = await db.from('learning_exercises')
+        .select('id').eq('lesson_id', lesson['id']);
+      final exerciseIds = exercises.map((row) => row['id'] as String).toList();
+      if (exerciseIds.isEmpty) {
         notice('Add an exercise and answer key before publishing this lesson.'); return;
+      }
+      final keys = await db.from('learning_answer_keys')
+        .select('exercise_id').inFilter('exercise_id', exerciseIds);
+      if (keys.length != exerciseIds.length) {
+        notice('Every exercise needs an answer key before publishing.'); return;
       }
     }
     try {
