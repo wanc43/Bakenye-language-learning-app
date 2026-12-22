@@ -152,7 +152,7 @@ class _LearningDashboardPageState extends State<LearningDashboardPage> {
                           progressByLesson: data.progressByLesson,
                         ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Progress is calculated from server-saved lesson records. XP and completion are not calculated or awarded by this device.',
                       style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.45, fontSize: 12),
@@ -214,11 +214,11 @@ class _StreakCard extends StatelessWidget {
                       streak.currentStreak == 0
                           ? 'Submit a lesson exercise today to start a streak.'
                           : 'Longest streak: ${streak.longestStreak} days',
-                      style: const TextStyle(
+                      style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'A learning day is counted when you submit an exercise. Days follow Uganda time.',
                       style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11, height: 1.4),
@@ -381,7 +381,7 @@ class _CourseProgress extends StatelessWidget {
               lessons.isEmpty
                   ? 'No published lessons'
                   : '$completed of ${lessons.length} lessons completed',
-              style: const TextStyle(
+              style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
             ),
           ],
@@ -401,14 +401,14 @@ class _GuestProgress extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.insights_rounded,
+              Icon(Icons.insights_rounded,
                   size: 52, color: Theme.of(context).colorScheme.onSurface),
               const SizedBox(height: 16),
               const Text('Save your learning progress',
                   style: TextStyle(
                       fontSize: 21, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'You can browse courses as a guest. Sign in from Profile to submit exercises and view progress synced to your account.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5),
