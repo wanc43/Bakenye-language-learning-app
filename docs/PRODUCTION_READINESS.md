@@ -102,6 +102,14 @@ If the guardian-consent and age-assurance system is not ready, do not open accou
 3. Supply a production Android keystore and credentials through protected GitHub Actions secrets before a signed release workflow can be enabled.
 4. Provide the final privacy policy/support URLs and confirm the intended first-release platforms.
 
+
+### Additional release blockers confirmed from Flutter source inspection
+
+- The signed-in Account page has no in-app account deletion request path. Google Play requires an in-app path to request deletion when an app allows account creation, plus a web resource for deletion requests. Implement this through a secure server-side deletion workflow (including Auth identity, profiles, learning records, messages/reports according to the retention/legal policy, and Storage objects) before Play submission.
+- The current Account page's privacy dialog is only a short informational message, not a complete privacy notice. It must be replaced by an approved, publicly accessible privacy policy and the app must link to it.
+- The current Help & Support UI says users should contact project maintainers and that an official support channel is not yet established. A real monitored support contact must be supplied before release.
+- The privacy dialog currently contains legacy wording that says community discussions are moderated before publication and private messaging is unavailable. That wording must be reconciled with the currently implemented messaging/community features before any public build. Do not publish the current dialog as the app's privacy notice.
+
 ## Release rule
 
 Do not label a build production-ready or publish it publicly until every mandatory gate applicable to the first release is checked, evidence is recorded, and a release candidate passes the signed-build and real-device test plan. A passing CI build alone is insufficient.
