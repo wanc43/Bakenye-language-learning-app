@@ -40,6 +40,32 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+async function ensureMemberProfile(user: { id: string; email?: string; user_metadata?: Record<string, unknown> }, ageBand: string) {
+  const { data: existing, error: readError } = await supabase
+    .from("member_profiles").select("user_id").eq("user_id", user.id).maybeSingle();
+  if (readError) throw readError;
+  const ageFields = {
+    age_band: ageBand,
+    age_band_set_at: new Date().toISOString(),
+    is_discoverable: false,
+    show_online_status: false,
+  };
+  if (existing) {
+    const { error } = await supabase.from("member_profiles").update(ageFields).eq("user_id", user.id);
+    if (error) throw error;
+    return;
+  }
+  const metadata = user.user_metadata ?? {};
+  const base = (user.email?.split("@")[0] ?? "member").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 18) || "member";
+  const { error } = await supabase.from("member_profiles").insert({
+    user_id: user.id,
+    username: `${base}_${user.id.slice(0, 6)}`,
+    display_name: typeof metadata.display_name === "string" ? metadata.display_name : "Bakenye learner",
+    bio: "", location_label: "", interests: [], ...ageFields,
+  });
+  if (error) throw error;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "GET" && req.method !== "POST") return response({ error: "Method not allowed" }, 405);
 
@@ -79,19 +105,7 @@ Deno.serve(async (req: Request) => {
       p_status: "verified",
     });
     if (error) return response({ error: "Could not save age assurance." }, 500);
-    const { error: profileError } = await supabase.from("member_profiles").upsert({
-      user_id: user.id,
-      username: (user.userMetadata?.username as string | undefined) ?? (user.email?.split("@")[0] ?? "member"),
-      display_name: (user.userMetadata?.display_name as string | undefined) ?? "Bakenye learner",
-      bio: "",
-      location_label: "",
-      interests: [],
-      age_band: ageBand,
-      age_band_set_at: new Date().toISOString(),
-      is_discoverable: false,
-      show_online_status: false,
-    }, { onConflict: "user_id", ignoreDuplicates: false });
-    if (profileError) return response({ error: "Age was verified, but the community profile could not be updated." }, 500);
+    try { await ensureMemberProfile(user, ageBand); } catch { return response({ error: "Age was verified, but the community profile could not be updated." }, 500); }
     return response({ status: "verified", age_band: ageBand });
   }
 
