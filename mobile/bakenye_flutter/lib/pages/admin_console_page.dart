@@ -32,6 +32,10 @@ class _AdminConsolePageState extends State<AdminConsolePage>
     }
 
     final results = await Future.wait([
+      db.from('cultural_submissions')
+          .select('id,submission_type,title,content,contributor_display_name,contributor_role,source_attribution,permission_confirmed,created_at')
+          .eq('review_status', 'pending')
+          .order('created_at').limit(50),
       db.from('community_posts')
           .select('id,title,body,category,created_at')
           .eq('moderation_status', 'pending')
@@ -54,11 +58,12 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             Map<String, dynamic>.from(row as Map)).toList();
     return _AdminData(
       allowed: true,
-      posts: rows(0),
-      reports: rows(1),
-      news: rows(2),
-      announcements: rows(3),
-      events: rows(4),
+      culturalSubmissions: rows(0),
+      posts: rows(1),
+      reports: rows(2),
+      news: rows(3),
+      announcements: rows(4),
+      events: rows(5),
     );
   }
 
@@ -69,6 +74,43 @@ class _AdminConsolePageState extends State<AdminConsolePage>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  Future<void> _reviewCulturalSubmission(Map<String, dynamic> submission, bool approve) async {
+    final db = Supabase.instance.client;
+    final user = db.auth.currentUser;
+    if (user == null) return;
+    final id = submission['id'].toString();
+    try {
+      if (approve) {
+        final type = submission['submission_type'] == 'audio_recording'
+            ? 'archive_item' : submission['submission_type'].toString();
+        await db.from('cultural_records').insert({
+          'record_type': type,
+          'title': submission['title'],
+          'summary': '',
+          'body': submission['content'],
+          'contributor_display_name': submission['contributor_display_name'],
+          'contributor_role': submission['contributor_role'],
+          'source_attribution': submission['source_attribution'] ?? '',
+          'permission_confirmed': submission['permission_confirmed'] == true,
+          'review_status': 'approved',
+          'is_published': true,
+          'created_by': submission['submitted_by'],
+          'published_by': user.id,
+          'published_at': DateTime.now().toUtc().toIso8601String(),
+        });
+      }
+      await db.from('cultural_submissions').update({
+        'review_status': approve ? 'approved' : 'rejected',
+        'reviewed_by': user.id,
+        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', id);
+      _message(approve ? 'Contribution approved and added to the archive.' : 'Contribution rejected.');
+      _refresh();
+    } catch (_) {
+      _message('Could not review this contribution. Check permissions and archive constraints.');
+    }
   }
 
   Future<void> _moderatePost(String id, String status) async {
@@ -294,6 +336,33 @@ class _AdminConsolePageState extends State<AdminConsolePage>
   Widget _moderationTab(_AdminData data) => ListView(
     padding: const EdgeInsets.all(16),
     children: [
+      Text('Cultural contributions · ${data.culturalSubmissions.length}',
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      if (data.culturalSubmissions.isEmpty)
+        const _AdminEmpty('No cultural contributions are waiting for review.'),
+      for (final submission in data.culturalSubmissions)
+        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(submission['title']?.toString() ?? 'Untitled contribution',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text((submission['submission_type'] ?? 'contribution').toString().replaceAll('_', ' ')),
+            const SizedBox(height: 8),
+            Text(submission['content']?.toString() ?? ''),
+            if ((submission['source_attribution'] ?? '').toString().isNotEmpty)
+              Padding(padding: const EdgeInsets.only(top: 6),
+                child: Text('Source: ${submission['source_attribution']}')),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, children: [
+              FilledButton(onPressed: () => _reviewCulturalSubmission(submission, true),
+                child: const Text('Approve & publish')),
+              OutlinedButton(onPressed: () => _reviewCulturalSubmission(submission, false),
+                child: const Text('Reject')),
+            ]),
+          ],
+        ))),
+      const SizedBox(height: 22),
       Text('Pending posts · ${data.posts.length}',
         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
@@ -381,6 +450,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
 class _AdminData {
   const _AdminData({
     required this.allowed,
+    this.culturalSubmissions = const [],
     this.posts = const [],
     this.reports = const [],
     this.news = const [],
@@ -388,6 +458,7 @@ class _AdminData {
     this.events = const [],
   });
   final bool allowed;
+  final List<Map<String, dynamic>> culturalSubmissions;
   final List<Map<String, dynamic>> posts;
   final List<Map<String, dynamic>> reports;
   final List<Map<String, dynamic>> news;
