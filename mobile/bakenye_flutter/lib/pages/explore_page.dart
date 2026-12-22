@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'lukenye_music_page.dart';
 import 'vocabulary_page.dart';
+import 'contributor_verification_page.dart';
 
 class ExplorePage extends StatefulWidget {
   const ExplorePage({super.key, required this.supabaseConfigured});
@@ -22,7 +24,7 @@ class _ExplorePageState extends State<ExplorePage> {
   Future<List<Map<String, dynamic>>> _load() async {
     if (!widget.supabaseConfigured) return [];
     final rows = await Supabase.instance.client.from('cultural_records')
-      .select('id, record_type, title, summary, body, contributor_display_name, contributor_role, source_attribution, audio_url, media_url, language_code, source_reference')
+      .select('id, record_type, title, summary, body, contributor_display_name, contributor_role, source_attribution, audio_url, media_url, media_path, language_code, source_reference')
       .eq('is_published', true).eq('review_status', 'approved')
       .eq('permission_confirmed', true).order('published_at', ascending: false).limit(50);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
@@ -104,6 +106,15 @@ class _ExplorePageState extends State<ExplorePage> {
         const SizedBox(height: 12),
         SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: _contribute, icon: const Icon(Icons.volunteer_activism_rounded), label: const Text('Submit a story or record'))),
       ]))),
+      const SizedBox(height: 10),
+      Card(child: ListTile(
+        leading: const Icon(Icons.verified_user_outlined),
+        title: const Text('Contributor verification'),
+        subtitle: const Text('Request recognition as a knowledgeable contributor or partner.'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => const ContributorVerificationPage())),
+      )),
       const SizedBox(height: 8),
       Text('Partnerships and archive access will be listed with permission from the relevant people and institutions.', style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12, height: 1.5)),
     ]);
@@ -186,6 +197,7 @@ class _RecordPageState extends State<_RecordPage> {
   Widget build(BuildContext context) {
     final record = widget.record;
     final mediaUrl = record['media_url']?.toString() ?? '';
+    final mediaPath = record['media_path']?.toString() ?? '';
     final mediaPath = Uri.tryParse(mediaUrl)?.path.toLowerCase() ?? '';
     final isImage = mediaUrl.startsWith('https://') &&
         ['.jpg', '.jpeg', '.png', '.webp'].any(mediaPath.endsWith);
@@ -216,6 +228,28 @@ class _RecordPageState extends State<_RecordPage> {
             record['summary']?.toString() ?? '',
             style: const TextStyle(fontSize: 16, height: 1.5),
           ),
+          if (record['media_path'] != null && mediaPath.isNotEmpty)
+            FutureBuilder<String>(
+              future: Supabase.instance.client.storage.from('cultural-media')
+                .createSignedUrl(mediaPath, 3600),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) return const Padding(
+                  padding: EdgeInsets.all(16), child: LinearProgressIndicator());
+                final signed = snapshot.data!;
+                final ext = mediaPath.split('.').last.toLowerCase();
+                if (['jpg','jpeg','png','webp'].contains(ext)) {
+                  return Padding(padding: const EdgeInsets.only(top: 18),
+                    child: ClipRRect(borderRadius: BorderRadius.circular(16),
+                      child: Image.network(signed, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Text('Image unavailable.'))));
+                }
+                return ListTile(
+                  leading: Icon(ext == 'pdf' ? Icons.picture_as_pdf : Icons.headphones),
+                  title: Text(ext == 'pdf' ? 'Attached document' : 'Attached recording'),
+                  subtitle: const Text('Private media · temporary access link'),
+                );
+              },
+            ),
           if (isImage) ...[
             const SizedBox(height: 18),
             ClipRRect(
@@ -280,6 +314,18 @@ class _ContributionDialog extends StatefulWidget {
   State<_ContributionDialog> createState() => _ContributionDialogState();
 }
 
+String _mimeType(String extension) => switch (extension) {
+  'jpg' || 'jpeg' => 'image/jpeg',
+  'png' => 'image/png',
+  'webp' => 'image/webp',
+  'mp3' => 'audio/mpeg',
+  'm4a' => 'audio/mp4',
+  'wav' => 'audio/wav',
+  'ogg' => 'audio/ogg',
+  'pdf' => 'application/pdf',
+  _ => 'application/octet-stream',
+};
+
 class _ContributionDialogState extends State<_ContributionDialog> {
   final _title = TextEditingController();
   final _content = TextEditingController();
@@ -289,25 +335,62 @@ class _ContributionDialogState extends State<_ContributionDialog> {
   String _role = 'community_member';
   bool _consent = false;
   bool _saving = false;
+  PlatformFile? _attachment;
+  bool _uploading = false;
+
+  Future<void> _chooseAttachment() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['jpg','jpeg','png','webp','mp3','m4a','wav','ogg','pdf'],
+      allowMultiple: false,
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty || !mounted) return;
+    final file = result.files.single;
+    final size = file.size;
+    if (size > 15 * 1024 * 1024) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Files must be 15 MB or smaller.')));
+      return;
+    }
+    setState(() => _attachment = file);
+  }
 
   @override
   void dispose() { _title.dispose(); _content.dispose(); _name.dispose(); _source.dispose(); super.dispose(); }
 
   Future<void> _submit() async {
     if (!_consent || _title.text.trim().length < 3 || _content.text.trim().length < 20) return;
-    setState(() => _saving = true);
+    setState(() { _saving = true; _uploading = _attachment != null; });
     try {
-      final user = Supabase.instance.client.auth.currentUser!;
-      await Supabase.instance.client.from('cultural_submissions').insert({
+      final db = Supabase.instance.client;
+      final user = db.auth.currentUser!;
+      String? mediaPath;
+      if (_attachment != null) {
+        final file = _attachment!;
+        final bytes = file.bytes ?? await file.xFile.readAsBytes();
+        if (bytes.length > 15 * 1024 * 1024) {
+          throw StateError('Files must be 15 MB or smaller.');
+        }
+        final extension = (file.extension ?? 'bin').toLowerCase();
+        final path = '${user.id}/${DateTime.now().microsecondsSinceEpoch}.$extension';
+        await db.storage.from('cultural-media').uploadBinary(
+          path, bytes,
+          fileOptions: FileOptions(contentType: _mimeType(extension), upsert: false),
+        );
+        mediaPath = path;
+      }
+      await db.from('cultural_submissions').insert({
         'submitted_by': user.id, 'submission_type': _type,
         'title': _title.text.trim(), 'content': _content.text.trim(),
         'contributor_display_name': _name.text.trim().isEmpty ? null : _name.text.trim(),
         'contributor_role': _role, 'source_attribution': _source.text.trim(),
         'permission_confirmed': true, 'review_status': 'pending',
+        'media_path': mediaPath,
       });
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
-      if (mounted) { setState(() => _saving = false); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Submission failed. Check your connection and try again.'))); }
+      if (mounted) { setState(() { _saving = false; _uploading = false; }); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Submission failed. Check your connection and try again.'))); }
     }
   }
 
@@ -339,6 +422,12 @@ class _ContributionDialogState extends State<_ContributionDialog> {
       CheckboxListTile(contentPadding: EdgeInsets.zero, value: _consent, onChanged: _saving ? null : (v) => setState(() => _consent = v ?? false),
         controlAffinity: ListTileControlAffinity.leading,
         title: const Text('I have permission to share this material and understand it will be reviewed before publication.')),
+      OutlinedButton.icon(
+        onPressed: _saving ? null : _chooseAttachment,
+        icon: const Icon(Icons.attach_file_rounded),
+        label: Text(_attachment == null ? 'Attach photo, audio or PDF (15 MB max)' : _attachment!.name),
+      ),
+      if (_uploading) const LinearProgressIndicator(),
     ]))),
     actions: [
       TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(false), child: const Text('Cancel')),
