@@ -24,8 +24,8 @@ class AdultPresenceService {
       channel.onPresenceSync((_) {
         final next = <String>{};
         final state = channel.presenceState();
-        for (final entry in state.values) {
-          for (final presence in entry) {
+        for (final client in state) {
+          for (final presence in client.presences) {
             final id = presence.payload['user_id']?.toString();
             if (id != null && id.isNotEmpty) next.add(id);
           }
