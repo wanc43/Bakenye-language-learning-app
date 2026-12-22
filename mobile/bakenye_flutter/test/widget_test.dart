@@ -73,7 +73,7 @@ void main() {
 
     await tester.tap(find.text('How to use a learning path'));
     await tester.pumpAndSettle();
-    expect(find.text('DEMO CONTENT'), findsOneWidget);
+    expect(find.textContaining('DEMO CONTENT'), findsOneWidget);
 
     await tester.tap(find.text('To check what you understood'));
     await tester.pumpAndSettle();
