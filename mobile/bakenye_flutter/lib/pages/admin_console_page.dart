@@ -36,7 +36,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
 
     final results = await Future.wait([
       db.from('cultural_submissions')
-          .select('id,submitted_by,submission_type,title,content,contributor_display_name,contributor_role,source_attribution,permission_confirmed,media_path,created_at')
+          .select('id,submitted_by,submission_type,title,content,contributor_display_name,contributor_role,source_attribution,permission_confirmed,access_level,media_path,created_at')
           .eq('review_status', 'pending')
           .order('created_at').limit(50),
       db.from('community_posts')
@@ -97,6 +97,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
           'record_type': type,
           'source_submission_id': id,
           'media_path': submission['media_path'],
+          'access_level': submission['access_level'] ?? 'community',
           'title': submission['title'],
           'summary': '',
           'body': submission['content'],
@@ -377,6 +378,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
               style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             Text((submission['submission_type'] ?? 'contribution').toString().replaceAll('_', ' ')),
+            Text('Visibility: ${(submission['access_level'] ?? 'community').toString()}'),
             const SizedBox(height: 8),
             Text(submission['content']?.toString() ?? ''),
             if ((submission['media_path']?.toString() ?? '').isNotEmpty)
