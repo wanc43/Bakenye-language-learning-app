@@ -99,8 +99,8 @@ using (exists (select 1 from public.learning_courses c where c.id = course_id an
 drop policy if exists "Learning editors manage course roadmaps" on public.learning_course_roadmap_steps;
 create policy "Learning editors manage course roadmaps"
 on public.learning_course_roadmap_steps for all to authenticated
-using ((select private.is_learning_editor()))
-with check ((select private.is_learning_editor()));
+using ((select public.is_learning_editor()))
+with check ((select public.is_learning_editor()));
 
 drop policy if exists "Published lesson media is readable" on public.learning_media_assets;
 create policy "Published lesson media is readable"
@@ -119,8 +119,8 @@ using (
 drop policy if exists "Learning editors manage lesson media" on public.learning_media_assets;
 create policy "Learning editors manage lesson media"
 on public.learning_media_assets for all to authenticated
-using ((select private.is_learning_editor()))
-with check ((select private.is_learning_editor()));
+using ((select public.is_learning_editor()))
+with check ((select public.is_learning_editor()));
 
 drop policy if exists "Published pronunciation entries are readable" on public.learning_pronunciation_entries;
 create policy "Published pronunciation entries are readable"
@@ -137,8 +137,8 @@ using (
 drop policy if exists "Learning editors manage pronunciation entries" on public.learning_pronunciation_entries;
 create policy "Learning editors manage pronunciation entries"
 on public.learning_pronunciation_entries for all to authenticated
-using ((select private.is_learning_editor()))
-with check ((select private.is_learning_editor()));
+using ((select public.is_learning_editor()))
+with check ((select public.is_learning_editor()));
 
 drop policy if exists "Published lesson games are readable" on public.learning_game_challenges;
 create policy "Published lesson games are readable"
@@ -154,8 +154,8 @@ using (
 drop policy if exists "Learning editors manage lesson games" on public.learning_game_challenges;
 create policy "Learning editors manage lesson games"
 on public.learning_game_challenges for all to authenticated
-using ((select private.is_learning_editor()))
-with check ((select private.is_learning_editor()));
+using ((select public.is_learning_editor()))
+with check ((select public.is_learning_editor()));
 
 grant select on public.learning_course_roadmap_steps, public.learning_media_assets,
   public.learning_pronunciation_entries, public.learning_game_challenges to anon, authenticated;
