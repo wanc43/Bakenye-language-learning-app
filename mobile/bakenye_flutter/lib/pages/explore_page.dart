@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'lukenye_music_page.dart';
@@ -19,7 +22,7 @@ class _ExplorePageState extends State<ExplorePage> {
   Future<List<Map<String, dynamic>>> _load() async {
     if (!widget.supabaseConfigured) return [];
     final rows = await Supabase.instance.client.from('cultural_records')
-      .select('id, record_type, title, summary, body, contributor_display_name, contributor_role, source_attribution, audio_url')
+      .select('id, record_type, title, summary, body, contributor_display_name, contributor_role, source_attribution, audio_url, media_url, language_code, source_reference')
       .eq('is_published', true).eq('review_status', 'approved')
       .eq('permission_confirmed', true).order('published_at', ascending: false).limit(50);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
@@ -133,27 +136,142 @@ class _ArchiveNotice extends StatelessWidget {
   ])));
 }
 
-class _RecordPage extends StatelessWidget {
+class _RecordPage extends StatefulWidget {
   const _RecordPage({required this.record});
   final Map<String, dynamic> record;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(record['title']?.toString() ?? 'Cultural record')),
-    body: ListView(padding: const EdgeInsets.all(20), children: [
-      Text((record['record_type'] ?? 'Cultural record').toString().replaceAll('_', ' ').toUpperCase(),
-        style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 12),
-      Text(record['title']?.toString() ?? '', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 12),
-      Text(record['summary']?.toString() ?? '', style: const TextStyle(fontSize: 16, height: 1.5)),
-      const Divider(height: 30),
-      Text(record['body']?.toString() ?? '', style: const TextStyle(fontSize: 16, height: 1.7)),
-      const SizedBox(height: 24),
-      if ((record['contributor_display_name'] ?? '').toString().isNotEmpty) Text('Contributor: ' + record['contributor_display_name'].toString()),
-      if ((record['contributor_role'] ?? '').toString().isNotEmpty) Text('Contributor role: ' + record['contributor_role'].toString().replaceAll('_', ' ')),
-      if ((record['source_attribution'] ?? '').toString().isNotEmpty) Text('Source: ' + record['source_attribution'].toString()),
-    ]),
-  );
+  State<_RecordPage> createState() => _RecordPageState();
+}
+
+class _RecordPageState extends State<_RecordPage> {
+  final AudioPlayer _player = AudioPlayer();
+  StreamSubscription<void>? _completionSubscription;
+  bool _playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _completionSubscription = _player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = false);
+    });
+  }
+
+  Future<void> _toggleAudio(String url) async {
+    try {
+      if (_playing) {
+        await _player.pause();
+        if (mounted) setState(() => _playing = false);
+      } else {
+        await _player.play(UrlSource(url));
+        if (mounted) setState(() => _playing = true);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('This recording could not be played.')),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _completionSubscription?.cancel();
+    _player.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final record = widget.record;
+    final mediaUrl = record['media_url']?.toString() ?? '';
+    final mediaPath = Uri.tryParse(mediaUrl)?.path.toLowerCase() ?? '';
+    final isImage = mediaUrl.startsWith('https://') &&
+        ['.jpg', '.jpeg', '.png', '.webp'].any(mediaPath.endsWith);
+    final audioUrl = record['audio_url']?.toString() ?? '';
+
+    return Scaffold(
+      appBar: AppBar(title: Text(record['title']?.toString() ?? 'Cultural record')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text(
+            (record['record_type'] ?? 'Cultural record')
+                .toString()
+                .replaceAll('_', ' ')
+                .toUpperCase(),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            record['title']?.toString() ?? '',
+            style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            record['summary']?.toString() ?? '',
+            style: const TextStyle(fontSize: 16, height: 1.5),
+          ),
+          if (isImage) ...[
+            const SizedBox(height: 18),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.network(
+                mediaUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => const SizedBox(
+                  height: 120,
+                  child: Center(child: Text('Archive image unavailable.')),
+                ),
+              ),
+            ),
+          ],
+          if (audioUrl.startsWith('https://')) ...[
+            const SizedBox(height: 16),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.headphones_rounded),
+                title: const Text('Listen to this recording'),
+                subtitle: const Text('Audio shared with permission.'),
+                trailing: IconButton(
+                  tooltip: _playing ? 'Pause recording' : 'Play recording',
+                  onPressed: () => _toggleAudio(audioUrl),
+                  icon: Icon(
+                    _playing
+                        ? Icons.pause_circle_filled_rounded
+                        : Icons.play_circle_fill_rounded,
+                    size: 32,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const Divider(height: 30),
+          Text(
+            record['body']?.toString() ?? '',
+            style: const TextStyle(fontSize: 16, height: 1.7),
+          ),
+          const SizedBox(height: 24),
+          if ((record['contributor_display_name'] ?? '').toString().isNotEmpty)
+            Text('Contributor: ${record['contributor_display_name']}'),
+          if ((record['contributor_role'] ?? '').toString().isNotEmpty)
+            Text(
+              'Contributor role: ${record['contributor_role'].toString().replaceAll('_', ' ')}',
+            ),
+          if ((record['source_attribution'] ?? '').toString().isNotEmpty)
+            Text('Source: ${record['source_attribution']}'),
+          if ((record['source_reference'] ?? '').toString().isNotEmpty)
+            Text('Reference: ${record['source_reference']}'),
+          if ((record['language_code'] ?? '').toString().isNotEmpty)
+            Text('Language: ${record['language_code']}'),
+        ],
+      ),
+    );
+  }
 }
 
 class _ContributionDialog extends StatefulWidget {
