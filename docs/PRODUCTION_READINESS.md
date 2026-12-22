@@ -167,3 +167,35 @@ Additional hardening:
 - Added short-lived HMAC rate-limit fingerprints for pre-signup requests: five requests per IP fingerprint/hour and three per guardian-email fingerprint/hour. Raw IP and guardian email are not stored in the rate-limit table.
 - Added a GitHub Actions Deno type-check workflow for the four age-assurance Edge Functions. Its latest run is pending.
 - The registration authorization trigger rejects an Auth user insert without a valid one-time ticket; a direct SQL bypass attempt was rejected and no user row was created.
+
+## Release verification milestone — 23 Dec 2026
+
+### Automated CI — verified on commit `1df6354a585f6cbd2bf85dbc6327f7b0bbcb8053`
+
+- [x] Android Flutter verification/build workflow passed.
+- [x] Windows Flutter verification/build workflow passed.
+- [x] Deno type-check passed for all four age-assurance Edge Functions.
+- [x] Deno CI now uses `--node-modules-dir=auto` so npm dependencies such as the pinned Supabase JS client are installed during checks.
+
+### Registration security — partial verification
+
+- [x] Confirmed the `auth.users` pre-signup authorization trigger is installed.
+- [x] Confirmed the Before User Created hook function exists and rejects missing, malformed, expired or invalid authorization tickets.
+- [x] Repeated an unauthorized direct Auth-user insert probe; the insert was rejected and the Auth-user count remained unchanged.
+- [x] Confirmed the private pre-signup authorization and rate-limit tables exist.
+- [ ] Complete a real adult signup through the Supabase Auth API, including email confirmation and subsequent sign-in.
+- [ ] Complete a guardian email delivery, explicit consent, app status refresh and minor signup using separate test accounts.
+- [ ] Verify the Auth Before User Created hook is enabled in the Supabase Dashboard. Its database function exists, but dashboard activation is not observable through the database checks.
+- [ ] Verify Resend sender/API key and the published HTTPS privacy-notice URL are configured. Secret values cannot be read back for verification.
+
+### Account deletion and privacy — not yet release-ready
+
+- [ ] No in-app account-deletion request flow, deletion endpoint or deletion-request table currently exists.
+- [ ] Define and document retention/deletion treatment for direct messages, group messages, safety reports, user-created groups, moderation records, learning progress and stored media before implementing destructive deletion.
+- [ ] Implement authenticated, server-side account deletion with session revocation, ownership handling, Storage cleanup and auditable completion.
+- [ ] Test deletion with disposable accounts and verify both deletion and any explicitly approved retained/de-identified records.
+- [ ] Publish the complete privacy notice and a web-based account-deletion request resource; the current in-app privacy summary is not a substitute.
+- [ ] Enable leaked-password protection in Supabase Auth.
+- [ ] Complete the privacy/DPIA, safeguarding and Ugandan legal review before public release.
+
+Do not treat the successful CI checks or the unauthorized-insert probe as evidence that the full registration or account-deletion journeys have passed. Those end-to-end tests remain outstanding.
