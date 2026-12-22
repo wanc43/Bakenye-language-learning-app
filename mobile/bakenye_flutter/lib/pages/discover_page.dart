@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../services/adult_presence_service.dart';
+
 class DiscoverPage extends StatefulWidget {
   const DiscoverPage({super.key});
 
@@ -79,7 +81,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
       final base = _client
           .from('discoverable_profiles')
           .select(
-            'user_id,username,display_name,bio,location_label,interests,created_at',
+            'user_id,username,display_name,bio,location_label,interests,show_online_status,created_at',
           )
           .neq('user_id', user.id);
 
@@ -404,8 +406,28 @@ class _DiscoverPageState extends State<DiscoverPage> {
                                       return Card(
                                         child: ListTile(
                                           onTap: () => _showMember(member),
-                                          leading: CircleAvatar(
-                                            child: Text(_initials(name)),
+                                          leading: ValueListenableBuilder<Set<String>>(
+                                            valueListenable: AdultPresenceService.instance.onlineUserIds,
+                                            builder: (context, onlineIds, _) => Stack(
+                                              clipBehavior: Clip.none,
+                                              children: [
+                                                CircleAvatar(child: Text(_initials(name))),
+                                                if (member['show_online_status'] == true &&
+                                                    onlineIds.contains(member['user_id'].toString()))
+                                                  Positioned(right: -1, bottom: -1,
+                                                    child: Container(width: 12, height: 12,
+                                                      decoration: BoxDecoration(
+                                                        color: Colors.green,
+                                                        shape: BoxShape.circle,
+                                                        border: Border.all(
+                                                          color: Theme.of(context).colorScheme.surface,
+                                                          width: 2,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
                                           ),
                                           title: Text(name,
                                               style: const TextStyle(
