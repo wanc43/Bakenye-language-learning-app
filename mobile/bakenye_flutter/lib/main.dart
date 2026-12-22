@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -7,6 +9,8 @@ import 'pages/explore_page.dart';
 import 'pages/community_page.dart';
 import 'pages/news_page.dart';
 import 'pages/lukenye_music_page.dart';
+import 'pages/notifications_page.dart';
+import 'services/adult_presence_service.dart';
 import 'pages/vocabulary_page.dart';
 import 'services/sound_preferences.dart';
 import 'services/theme_preferences.dart';
@@ -139,6 +143,31 @@ class BakenyeShell extends StatefulWidget {
 class _BakenyeShellState extends State<BakenyeShell> {
   int _selectedIndex = 0;
   bool _soundsEnabled = SoundPreferences.enabled;
+  StreamSubscription<AuthState>? _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.supabaseConfigured) {
+      _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((event) {
+        if (event.session == null) {
+          unawaited(AdultPresenceService.instance.stop());
+        } else {
+          unawaited(AdultPresenceService.instance.refresh());
+        }
+      });
+      if (Supabase.instance.client.auth.currentUser != null) {
+        unawaited(AdultPresenceService.instance.refresh());
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    unawaited(AdultPresenceService.instance.stop());
+    super.dispose();
+  }
 
   Future<void> _toggleSounds() async {
     final next = !_soundsEnabled;
@@ -168,7 +197,15 @@ class _BakenyeShellState extends State<BakenyeShell> {
           ),
           IconButton(
             tooltip: 'Notifications',
-            onPressed: () => _showNotice(context, 'No new notifications.'),
+            onPressed: () {
+              if (!widget.supabaseConfigured || Supabase.instance.client.auth.currentUser == null) {
+                _showNotice(context, 'Sign in to view notifications.');
+                return;
+              }
+              Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const NotificationsPage(),
+              ));
+            },
             icon: const Icon(Icons.notifications_none_rounded),
           ),
         ],
