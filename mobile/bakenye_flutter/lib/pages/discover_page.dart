@@ -117,6 +117,106 @@ class _DiscoverPageState extends State<DiscoverPage> {
     }
   }
 
+
+  Future<void> _sendMessageRequest(String recipientId) async {
+    final intro = TextEditingController();
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Request a conversation'),
+        content: TextField(controller: intro, minLines: 3, maxLines: 5, maxLength: 500,
+          decoration: const InputDecoration(labelText: 'Introduce yourself', border: OutlineInputBorder())),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: intro.text.trim().isEmpty ? null : () => Navigator.pop(dialogContext, true), child: const Text('Send request')),
+        ],
+      ),
+    );
+    if (accepted == true) {
+      try {
+        await _client.from('direct_message_requests').insert({
+          'sender_id': _client.auth.currentUser!.id,
+          'recipient_id': recipientId,
+          'intro_message': intro.text.trim(),
+        });
+        if (mounted) {
+          Navigator.pop(context);
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Request sent. They must accept before you can chat.')));
+        }
+      } on PostgrestException catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      } catch (_) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not send request.')));
+      }
+    }
+    intro.dispose();
+  }
+
+  Future<void> _blockMember(String targetId) async {
+    final yes = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Block member?'),
+      content: const Text('Blocking prevents future requests and messages between you.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Block')),
+      ],
+    ));
+    if (yes != true) return;
+    try {
+      await _client.from('user_blocks').insert({'blocker_id': _client.auth.currentUser!.id, 'blocked_id': targetId});
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Member blocked.')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not block member.')));
+    }
+  }
+
+  Future<void> _reportMember(String targetId) async {
+    String reason = 'other';
+    final details = TextEditingController();
+    final submit = await showDialog<bool>(context: context, builder: (ctx) =>
+      StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
+        title: const Text('Report member'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<String>(
+            value: reason,
+            items: const [
+              DropdownMenuItem(value: 'harassment', child: Text('Harassment')),
+              DropdownMenuItem(value: 'bullying', child: Text('Bullying')),
+              DropdownMenuItem(value: 'hate', child: Text('Hateful content')),
+              DropdownMenuItem(value: 'sexual_content', child: Text('Sexual content')),
+              DropdownMenuItem(value: 'spam', child: Text('Spam or scam')),
+              DropdownMenuItem(value: 'privacy', child: Text('Privacy concern')),
+              DropdownMenuItem(value: 'underage_safety', child: Text('Youth safety')),
+              DropdownMenuItem(value: 'other', child: Text('Other')),
+            ],
+            onChanged: (value) => setDialog(() => reason = value ?? reason),
+          ),
+          TextField(controller: details, maxLines: 3, maxLength: 2000,
+            decoration: const InputDecoration(labelText: 'Details (optional)')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Submit')),
+        ],
+      )),
+    );
+    if (submit == true) {
+      try {
+        await _client.from('user_safety_reports').insert({
+          'reporter_id': _client.auth.currentUser!.id,
+          'reported_user_id': targetId,
+          'reason': reason,
+          'details': details.text.trim(),
+        });
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Report sent to the safety team.')));
+      } catch (_) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not submit report.')));
+      }
+    }
+    details.dispose();
+  }
+
   void _showMember(Map<String, dynamic> member) {
     final name = member['display_name']?.toString() ?? 'Bakenye member';
     final username = member['username']?.toString() ?? '';
@@ -189,10 +289,19 @@ class _DiscoverPageState extends State<DiscoverPage> {
                 ),
               ],
               const SizedBox(height: 18),
-              const Text(
-                'Direct messages and message requests are not available yet.',
-                style: TextStyle(fontSize: 12, height: 1.4),
+              FilledButton.icon(
+                onPressed: () => _sendMessageRequest(member['user_id'].toString()),
+                icon: const Icon(Icons.mark_chat_unread_outlined),
+                label: const Text('Request to message'),
               ),
+              Row(children: [
+                TextButton.icon(onPressed: () => _blockMember(member['user_id'].toString()),
+                  icon: const Icon(Icons.block_outlined), label: const Text('Block')),
+                TextButton.icon(onPressed: () => _reportMember(member['user_id'].toString()),
+                  icon: const Icon(Icons.flag_outlined), label: const Text('Report')),
+              ]),
+              const Text('Messages are private and only available after the recipient accepts your request.',
+                style: TextStyle(fontSize: 12, height: 1.4)),
             ],
           ),
         ),
