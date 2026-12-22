@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,13 +13,13 @@ class VocabularyPage extends StatefulWidget {
 
 class _VocabularyPageState extends State<VocabularyPage> {
   late Future<List<Map<String,dynamic>>> _entries;
-  final AudioPlayer _player = AudioPlayer();
+  AudioPlayer? _player;
+  StreamSubscription<void>? _completionSubscription;
   String? _playingId;
   @override
   void initState() {
     super.initState();
     _entries = _load();
-    _player.onPlayerComplete.listen((_) { if (mounted) setState(() => _playingId = null); });
   }
   Future<List<Map<String,dynamic>>> _load() async {
     if (!widget.supabaseConfigured) return [];
@@ -31,14 +33,23 @@ class _VocabularyPageState extends State<VocabularyPage> {
     final url = entry['audio_url']?.toString() ?? '';
     if (!url.startsWith('https://')) return;
     try {
-      await _player.stop(); await _player.play(UrlSource(url));
+      final player = _player ??= AudioPlayer();
+      _completionSubscription ??= player.onPlayerComplete.listen((_) {
+        if (mounted) setState(() => _playingId = null);
+      });
+      await player.stop();
+      await player.play(UrlSource(url));
       if (mounted) setState(() => _playingId = entry['id'].toString());
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Audio could not be played. Try again later.')));
     }
   }
   @override
-  void dispose() { _player.dispose(); super.dispose(); }
+  void dispose() {
+    _completionSubscription?.cancel();
+    _player?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Vocabulary & phrases')),
