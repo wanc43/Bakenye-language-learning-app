@@ -14,7 +14,13 @@ const PRIVACY_NOTICE_URL = Deno.env.get("BAKENYE_PRIVACY_NOTICE_URL") ?? "";
 
 function page(title: string, body: string, status = 200) {
   return new Response(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:Arial,sans-serif;max-width:640px;margin:48px auto;padding:20px;line-height:1.6"><h1>${title}</h1>${body}</body></html>`, {
-    status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+    status, headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    },
   });
 }
 async function sha256(value: string): Promise<string> {
@@ -23,19 +29,28 @@ async function sha256(value: string): Promise<string> {
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "GET") {
-    const token = new URL(req.url).searchParams.get("token") ?? "";
-    if (!/^[A-Za-z0-9_-]{40,50}$/.test(token)) return page("Invalid link", "<p>This consent link is invalid or incomplete.</p>", 400);
+    // The one-time token is delivered in the URL fragment, which browsers do
+    // not send in HTTP requests or access logs. JavaScript moves it into the
+    // POST body and removes it from the address bar.
     return page("Bakenye guardian consent", `
       <p>No account has yet been created for the young person. You are being asked to confirm that you are their parent or legal guardian and have authority to give consent.</p>
       <p>Bakenye requests consent to process the young person's account details, age group, learning progress and information they choose to submit in community features, for the purposes and retention practices described in the privacy notice.</p>
       <p><a href="${PRIVACY_NOTICE_URL}">Read the Bakenye privacy notice</a></p>
       <p>Only continue if you have read the notice and voluntarily agree.</p>
       <form method="post">
-        <input type="hidden" name="token" value="${token}">
+        <input id="consent-token" type="hidden" name="token" value="">
         <label style="display:block;margin:18px 0"><input type="checkbox" name="guardian_attestation" value="yes" required> I confirm that I am the parent or legal guardian and I give this consent.</label>
-        <button type="submit" style="padding:12px 18px">Confirm guardian consent</button>
+        <button id="confirm-button" type="submit" style="padding:12px 18px" disabled>Confirm guardian consent</button>
       </form>
-      <p>Opening this page does not record consent. If you did not expect this request, close the page.</p>`);
+      <p id="link-status">Preparing the one-time confirmation link…</p>
+      <p>Opening this page does not record consent. If you did not expect this request, close the page.</p>
+      <script>
+        const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+        document.getElementById("consent-token").value = token;
+        document.getElementById("confirm-button").disabled = !/^[A-Za-z0-9_-]{40,50}$/.test(token);
+        document.getElementById("link-status").textContent = token ? "Review the notice and confirm below." : "This link is invalid or incomplete.";
+        history.replaceState(null, "", location.pathname);
+      </script>`);
   }
   if (req.method !== "POST") return page("Invalid request", "<p>Open the consent link from the email.</p>", 405);
   let form: FormData;
