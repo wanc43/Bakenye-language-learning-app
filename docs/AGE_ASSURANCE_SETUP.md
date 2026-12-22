@@ -121,3 +121,6 @@ Both functions are active in the Bakenye Supabase project. They use the existing
 ### Abuse prevention
 
 The public pre-signup endpoint uses short-lived keyed HMAC fingerprints for rate limiting. It does not store raw IP addresses or guardian email addresses. The database enforces up to five requests per IP fingerprint per hour and up to three requests per guardian-email fingerprint per hour. Fingerprint rows expire after one hour and are cleaned on subsequent requests.
+
+
+Guardian confirmation links carry the random token in the URL fragment rather than the query string. Browsers do not send URL fragments in the HTTP request, so the token is not exposed in the Edge Function request URL or ordinary access logs. The consent page moves the token into the POST body, removes it from the address bar, and sets no-referrer, no-store and restrictive content-security headers.
