@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -392,6 +395,9 @@ class _AdminConsolePageState extends State<AdminConsolePage>
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => const Text('Attached image unavailable.'))));
                   }
+                  if (['mp3','m4a','wav','ogg'].contains(extension)) {
+                    return _AdminAudioPreview(url: snapshot.data!);
+                  }
                   return Padding(padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text('Private attachment: ${extension.toUpperCase()}'));
                 },
@@ -574,5 +580,66 @@ class _AdminListSection extends StatelessWidget {
         )),
       const SizedBox(height: 18),
     ],
+  );
+}
+
+class _AdminAudioPreview extends StatefulWidget {
+  const _AdminAudioPreview({required this.url});
+  final String url;
+
+  @override
+  State<_AdminAudioPreview> createState() => _AdminAudioPreviewState();
+}
+
+class _AdminAudioPreviewState extends State<_AdminAudioPreview> {
+  final AudioPlayer _player = AudioPlayer();
+  late final StreamSubscription<void> _completion;
+
+  bool _playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _completion = _player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = false);
+    });
+  }
+
+  Future<void> _toggle() async {
+    try {
+      if (_playing) {
+        await _player.pause();
+        if (mounted) setState(() => _playing = false);
+      } else {
+        await _player.play(UrlSource(widget.url));
+        if (mounted) setState(() => _playing = true);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('The attached recording could not be played.')));
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _completion.cancel();
+    unawaited(_player.dispose());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      leading: const Icon(Icons.headphones_rounded),
+      title: const Text('Listen to submitted recording'),
+      subtitle: const Text('Private audio · temporary review access'),
+      trailing: IconButton(
+        tooltip: _playing ? 'Pause recording' : 'Play recording',
+        onPressed: _toggle,
+        icon: Icon(_playing ? Icons.pause_circle : Icons.play_circle, size: 30),
+      ),
+    ),
   );
 }
