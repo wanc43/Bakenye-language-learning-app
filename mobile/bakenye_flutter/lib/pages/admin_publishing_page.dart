@@ -140,7 +140,7 @@ class _AdminPublishingPageState extends State<AdminPublishingPage>
             'body': body.text.trim(),
             'category': category,
             'is_published': publish,
-            'published_at': publish ? DateTime.now().toUtc().toIso8601String() : null,
+            'published_at': publish ? (item?['published_at'] ?? DateTime.now().toUtc().toIso8601String()) : null,
           });
         } else if (announcement) {
           data.addAll({
