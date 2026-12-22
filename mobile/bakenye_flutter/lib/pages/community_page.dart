@@ -16,21 +16,26 @@ class _CommunityPageState extends State<CommunityPage> {
   Future<_Feed> _load() async {
     if (!widget.supabaseConfigured) return const _Feed();
     final db = Supabase.instance.client;
-    final announcements = await db.from('community_announcements')
-      .select('id,title,body,category,starts_at').eq('is_published', true)
-      .order('starts_at', ascending: false).limit(10);
-    final events = await db.from('community_events')
-      .select('id,title,description,venue,location,starts_at,organizer')
-      .eq('status', 'published').order('starts_at').limit(20);
     final user = db.auth.currentUser;
-    final posts = user == null ? <Map<String,dynamic>>[] :
-      (await db.from('community_posts').select('id,title,body,category,created_at,moderation_status,author_id')
-        .inFilter('moderation_status', ['approved', 'pending'])
-        .order('created_at', ascending: false).limit(30))
-        .map((r) => Map<String,dynamic>.from(r)).toList();
+    final results = await Future.wait<dynamic>([
+      db.from('community_announcements').select('id,title,body,category,starts_at')
+        .eq('is_published', true).order('starts_at', ascending: false).limit(10),
+      db.from('community_events').select('id,title,description,venue,location,starts_at,organizer')
+        .eq('status', 'published').order('starts_at').limit(20),
+      if (user != null)
+        db.from('community_posts').select('id,title,body,category,created_at,moderation_status,author_id')
+          .inFilter('moderation_status', ['approved', 'pending'])
+          .order('created_at', ascending: false).limit(30)
+      else
+        Future.value(<Map<String, dynamic>>[]),
+    ]);
+    List<Map<String, dynamic>> rows(int index) => (results[index] as List)
+        .map((row) => Map<String, dynamic>.from(row as Map)).toList();
     return _Feed(
-      announcements: announcements.map((r) => Map<String,dynamic>.from(r)).toList(),
-      events: events.map((r) => Map<String,dynamic>.from(r)).toList(), posts: posts);
+      announcements: rows(0),
+      events: rows(1),
+      posts: rows(2),
+    );
   }
 
   void _refresh() => setState(() => _feed = _load());
