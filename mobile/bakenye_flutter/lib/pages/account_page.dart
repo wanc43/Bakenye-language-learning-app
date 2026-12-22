@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/learning_progress.dart';
 import '../services/learning_repository.dart';
+import 'admin_console_page.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key, required this.supabaseConfigured});
@@ -395,6 +396,34 @@ class _AccountPageState extends State<AccountPage> {
                     color: Color(0xFF142B45)),
                 title: const Text('Synced learning progress'),
                 subtitle: Text('$completed lessons completed · $xp XP earned'),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 16),
+        FutureBuilder<Map<String, dynamic>?>(
+          future: Supabase.instance.client
+              .from('profiles')
+              .select('role,status')
+              .eq('id', user.id)
+              .maybeSingle(),
+          builder: (context, snapshot) {
+            final profile = snapshot.data;
+            final isAdmin = profile != null &&
+                ['admin', 'super_admin'].contains(profile['role']) &&
+                profile['status'] == 'active';
+            if (!isAdmin) return const SizedBox.shrink();
+            return Card(
+              child: ListTile(
+                leading: const Icon(Icons.admin_panel_settings_rounded),
+                title: const Text('Admin console'),
+                subtitle: const Text('Publish updates and moderate community content.'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AdminConsolePage(),
+                  ),
+                ),
               ),
             );
           },
