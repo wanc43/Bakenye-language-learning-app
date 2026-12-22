@@ -303,7 +303,7 @@ class _MemberProfilePageState extends State<MemberProfilePage> {
                       : (value) => setState(() => _discoverable = value),
                   title: const Text('Show my profile in Discover'),
                   subtitle: const Text(
-                    'Youth profiles are visible only to other youth. Adult profiles are visible only to adults. Under-13 profiles are not discoverable.',
+                    'Profiles are visible only to members in the same age group. Under-13 profiles are not discoverable.',
                   ),
                 ),
                 SwitchListTile(
