@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/learning_repository.dart';
 import '../services/pending_learning_attempt_store.dart';
 import 'learning_dashboard_page.dart';
+import 'demo_learning_page.dart';
 
 class PublishedLearningPage extends StatefulWidget {
   const PublishedLearningPage({super.key});
@@ -100,6 +101,16 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
           const SizedBox(height: 14),
           const _InfoMessage(
             text: 'Browse published lessons without an account. Sign in is required only to submit exercises and save synced progress.',
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const DemoLearningPage(),
+              ),
+            ),
+            icon: const Icon(Icons.science_outlined),
+            label: const Text('Explore demo courses'),
           ),
         ],
       );
