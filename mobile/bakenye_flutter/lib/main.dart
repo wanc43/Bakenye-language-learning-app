@@ -36,13 +36,17 @@ class _StartupAppState extends State<_StartupApp> {
   late final Future<bool> _startup = _initialize();
 
   Future<bool> _initialize() async {
-    await Future.wait([SoundPreferences.load(), ThemePreferences.load()]);
-    try {
-      await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabasePublishableKey);
-      return true;
-    } catch (_) {
-      return false;
-    }
+    final preferences = Future.wait([SoundPreferences.load(), ThemePreferences.load()]);
+    final backend = () async {
+      try {
+        await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabasePublishableKey);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }();
+    await preferences;
+    return backend;
   }
 
   @override
