@@ -40,8 +40,9 @@ automatically approve submitted cultural material.
 - `cultural_media_and_contributor_verification`
 - `cultural_media_paths`
 - `cultural_media_published_access`
+- `cultural_submission_access_level`
 
-All three migrations have been applied to the configured Bakenye Supabase project.
+All four migrations have been applied to the configured Bakenye Supabase project.
 
 ## Safety
 
