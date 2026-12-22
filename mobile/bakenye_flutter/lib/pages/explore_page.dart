@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'lukenye_music_page.dart';
+import 'vocabulary_page.dart';
 
 class ExplorePage extends StatefulWidget {
   const ExplorePage({super.key, required this.supabaseConfigured});
@@ -11,13 +13,14 @@ class ExplorePage extends StatefulWidget {
 
 class _ExplorePageState extends State<ExplorePage> {
   late Future<List<Map<String, dynamic>>> _records;
+  String? _selectedRecordType;
   @override
   void initState() { super.initState(); _records = _load(); }
 
   Future<List<Map<String, dynamic>>> _load() async {
     if (!widget.supabaseConfigured) return [];
     final rows = await Supabase.instance.client.from('cultural_records')
-      .select('id, record_type, title, summary, body, contributor_display_name, contributor_role, source_attribution')
+      .select('id, record_type, title, summary, body, contributor_display_name, contributor_role, source_attribution, audio_url')
       .eq('is_published', true).eq('review_status', 'approved')
       .eq('permission_confirmed', true).order('published_at', ascending: false).limit(50);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
@@ -56,11 +59,11 @@ class _ExplorePageState extends State<ExplorePage> {
       const SizedBox(height: 20),
       const Text('Explore collections', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
-      const _CollectionTile(icon: Icons.menu_book_rounded, title: 'Cultural articles & stories', detail: 'Documented traditions, personal accounts and community stories.'),
-      const _CollectionTile(icon: Icons.mic_none_rounded, title: 'Oral histories', detail: 'First-hand memories contributed by elders and knowledgeable speakers.'),
-      const _CollectionTile(icon: Icons.account_tree_outlined, title: 'Clan & historical records', detail: 'Carefully attributed records reviewed by cultural authorities.'),
-      const _CollectionTile(icon: Icons.archive_outlined, title: 'Digital cultural archives', detail: 'Approved photographs, documents, audio and historical materials.'),
-      const _CollectionTile(icon: Icons.translate_rounded, title: 'Language & pronunciation', detail: 'Verified Lukenye vocabulary and native-speaker recordings.'),
+      _CollectionTile(icon: Icons.menu_book_rounded, title: 'Cultural articles & stories', detail: 'Documented traditions, personal accounts and community stories.', selected: _selectedRecordType == 'article', onTap: () => setState(() => _selectedRecordType = 'article')),
+      _CollectionTile(icon: Icons.mic_none_rounded, title: 'Oral histories', detail: 'First-hand memories contributed by elders and knowledgeable speakers.', selected: _selectedRecordType == 'oral_history', onTap: () => setState(() => _selectedRecordType = 'oral_history')),
+      _CollectionTile(icon: Icons.account_tree_outlined, title: 'Clan & historical records', detail: 'Carefully attributed records reviewed by cultural authorities.', selected: _selectedRecordType == 'clan_history', onTap: () => setState(() => _selectedRecordType = 'clan_history')),
+      _CollectionTile(icon: Icons.archive_outlined, title: 'Digital cultural archives', detail: 'Approved photographs, documents, audio and historical materials.', selected: _selectedRecordType == 'archive_item', onTap: () => setState(() => _selectedRecordType = 'archive_item')),
+      _CollectionTile(icon: Icons.translate_rounded, title: 'Language & pronunciation', detail: 'Verified Lukenye vocabulary and native-speaker recordings.', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VocabularyPage(supabaseConfigured: widget.supabaseConfigured)))),
       Card(child: ListTile(
         leading: const Icon(Icons.library_music_rounded),
         title: const Text('Lukenye music archive'),
@@ -70,7 +73,8 @@ class _ExplorePageState extends State<ExplorePage> {
       )),
       const SizedBox(height: 18),
       Row(children: [
-        const Expanded(child: Text('Published cultural records', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold))),
+        Expanded(child: Text(_selectedRecordType == null ? 'Published cultural records' : 'Published ${_selectedRecordType!.replaceAll('_', ' ')} records', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold))),
+        if (_selectedRecordType != null) TextButton(onPressed: () => setState(() => _selectedRecordType = null), child: const Text('All')),
         IconButton(onPressed: () => setState(() => _records = _load()), icon: const Icon(Icons.refresh_rounded)),
       ]),
       FutureBuilder<List<Map<String, dynamic>>>(
@@ -78,8 +82,9 @@ class _ExplorePageState extends State<ExplorePage> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()));
           if (snapshot.hasError) return _ArchiveNotice(text: 'The cultural archive is unavailable. Check your connection and retry.', action: TextButton(onPressed: () => setState(() => _records = _load()), child: const Text('Retry')));
-          final items = snapshot.data ?? [];
-          if (items.isEmpty) return const _ArchiveNotice(text: 'The archive is being prepared. No cultural records have been approved for publication yet. Submissions will be checked for source, consent and cultural accuracy before appearing here.');
+          final allItems = snapshot.data ?? [];
+          final items = _selectedRecordType == null ? allItems : allItems.where((item) => item['record_type'] == _selectedRecordType).toList();
+          if (items.isEmpty) return _ArchiveNotice(text: _selectedRecordType == null ? 'The archive is being prepared. No cultural records have been approved for publication yet. Submissions will be checked for source, consent and cultural accuracy before appearing here.' : 'There are no approved records in this collection yet. Reviewed contributions will appear here when they are ready.');
           return Column(children: items.map((item) => Card(child: ListTile(
             leading: const Icon(Icons.auto_stories_rounded),
             title: Text(item['title']?.toString() ?? ''),
@@ -104,14 +109,19 @@ class _ExplorePageState extends State<ExplorePage> {
 }
 
 class _CollectionTile extends StatelessWidget {
-  const _CollectionTile({required this.icon, required this.title, required this.detail});
+  const _CollectionTile({required this.icon, required this.title, required this.detail, this.onTap, this.selected = false});
   final IconData icon; final String title; final String detail;
+  final VoidCallback? onTap; final bool selected;
   @override
-  Widget build(BuildContext context) => Card(child: ListTile(
-    leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-    subtitle: Text(detail),
-  ));
+  Widget build(BuildContext context) => Card(
+    color: selected ? Theme.of(context).colorScheme.secondaryContainer : null,
+    child: ListTile(
+      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(detail),
+      trailing: onTap == null ? null : const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+    ));
 }
 
 class _ArchiveNotice extends StatelessWidget {
@@ -208,6 +218,7 @@ class _ContributionDialogState extends State<_ContributionDialog> {
         DropdownMenuItem(value: 'institution', child: Text('Institution')),
       ], onChanged: _saving ? null : (v) => setState(() => _role = v ?? _role)),
       TextField(controller: _source, maxLines: 2, decoration: const InputDecoration(labelText: 'Source, context or permission details')),
+      const Text('Do not include private contact details or identifying information about other people. Contributors under 18 should seek support from a trusted adult before submitting.', style: TextStyle(fontSize: 12, height: 1.4)),
       CheckboxListTile(contentPadding: EdgeInsets.zero, value: _consent, onChanged: _saving ? null : (v) => setState(() => _consent = v ?? false),
         controlAffinity: ListTileControlAffinity.leading,
         title: const Text('I have permission to share this material and understand it will be reviewed before publication.')),
