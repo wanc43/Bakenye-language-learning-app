@@ -34,10 +34,13 @@ class AdultPresenceService {
       }).subscribe((status, error) async {
         if (status == RealtimeSubscribeStatus.subscribed &&
             _db.auth.currentUser?.id == user.id) {
-          await channel.track({
-            'user_id': user.id,
-            'online_at': DateTime.now().toUtc().toIso8601String(),
-          });
+          final canTrack = await _db.rpc('can_track_adult_presence') as bool? ?? false;
+          if (canTrack && _db.auth.currentUser?.id == user.id) {
+            await channel.track({
+              'user_id': user.id,
+              'online_at': DateTime.now().toUtc().toIso8601String(),
+            });
+          }
         }
       });
     } catch (_) {
