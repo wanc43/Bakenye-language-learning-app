@@ -354,7 +354,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'Discovery is opt-in. Youth profiles are shown only to other youth; adult profiles are shown only to adults.',
+                        'Discovery is opt-in. Profiles are shown only to members in the same age group.',
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
