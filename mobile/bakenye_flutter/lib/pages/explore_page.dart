@@ -42,6 +42,15 @@ class _ExplorePageState extends State<ExplorePage> {
     }
   }
 
+  void _openVerification() {
+    if (!widget.supabaseConfigured || Supabase.instance.client.auth.currentUser == null) {
+      _message('Sign in from Profile to request contributor verification.');
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => const ContributorVerificationPage()));
+  }
+
   void _message(String value) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
 
@@ -112,8 +121,7 @@ class _ExplorePageState extends State<ExplorePage> {
         title: const Text('Contributor verification'),
         subtitle: const Text('Request recognition as a knowledgeable contributor or partner.'),
         trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => const ContributorVerificationPage())),
+        onTap: _openVerification,
       )),
       const SizedBox(height: 8),
       Text('Partnerships and archive access will be listed with permission from the relevant people and institutions.', style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12, height: 1.5)),
@@ -229,6 +237,7 @@ class _RecordPageState extends State<_RecordPage> {
               future: Supabase.instance.client.storage.from('cultural-media')
                 .createSignedUrl(mediaPath, 3600),
               builder: (context, snapshot) {
+                if (snapshot.hasError) return const Text('Private media is unavailable.');
                 if (!snapshot.hasData) return const Padding(
                   padding: EdgeInsets.all(16), child: LinearProgressIndicator());
                 final signed = snapshot.data!;
