@@ -4,7 +4,10 @@ This is a native Flutter Android application, kept separate from the existing Re
 
 ## Current mobile scope
 
-- Home, Learn, Heritage and Profile sections.
+- Home, Learn, Explore, Videos, Community, News and Profile sections.
+- Responsive navigation: bottom destinations on mobile and a persistent navigation rail on Windows/desktop.
+- Navy, ivory and gold visual theme with light/dark modes.
+- A moderated vertical video feed with private clip uploads, admin preview/review and approved playback.
 - Guest browsing of published courses and lessons.
 - Email/password sign-up, sign-in and sign-out using the Bakenye Supabase Auth project.
 - Published learning catalogue, lesson content and supported multiple-choice / true-false exercises.
@@ -21,6 +24,12 @@ The Flutter client is configured for the Bakenye Supabase project (`mmkucjtoulve
 The client reads from `learning_courses`, `learning_lessons`, `learning_exercises` and the signed-in learner's `learning_progress`. Attempts are scored by the server; answer keys are stored separately and are not selected by the mobile client. The existing `submit_learning_attempt` RPC remains available for the web client.
 
 **Important:** The learning tables currently contain no published course, lesson or exercise rows. The database schema and RPCs exist, but learners will see an empty catalogue until administrators add and publish verified learning content. Authentication and real-device end-to-end flows still need to be exercised with a test account before calling the integration production-verified.
+
+## Bakenye Clips
+
+The video feed reads only approved, published rows from `video_clips`. Signed-in members can submit MP4, WebM or MOV clips (up to 100 MB) to the private `community-videos` bucket. Submissions remain private until an administrator previews and approves them in the Admin Console. Approved clips play in a vertical swipe feed; signed URLs are short-lived and are not stored in the database. Apply `20261222170000_moderated_video_clips.sql` before enabling this feature in a Supabase environment.
+
+The shell keeps visited tabs mounted so switching destinations does not repeatedly recreate pages and re-run their initial data loads. Preferences initialize in parallel, and the app shows its startup screen immediately while local preferences and Supabase initialize.
 
 ## Offline behaviour
 
