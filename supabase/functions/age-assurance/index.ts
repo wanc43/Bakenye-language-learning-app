@@ -4,6 +4,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const FROM_EMAIL = Deno.env.get("GUARDIAN_CONSENT_FROM_EMAIL");
+const PRIVACY_NOTICE_URL = Deno.env.get("BAKENYE_PRIVACY_NOTICE_URL");
 const CONSENT_VERSION = "guardian-consent-v1";
 const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
@@ -116,9 +117,9 @@ Deno.serve(async (req: Request) => {
   if (user.email && guardianEmail === user.email.toLowerCase()) {
     return response({ error: "Use a parent or legal guardian email address, not your own." }, 400);
   }
-  if (!RESEND_API_KEY || !FROM_EMAIL) {
+  if (!RESEND_API_KEY || !FROM_EMAIL || !PRIVACY_NOTICE_URL || !PRIVACY_NOTICE_URL.startsWith("https://")) {
     return response({
-      error: "Guardian email delivery is not configured yet. Ask the app administrator to configure the consent email service.",
+      error: "Guardian consent is unavailable until the verified email sender and published HTTPS privacy notice are configured.",
       code: "EMAIL_NOT_CONFIGURED",
     }, 503);
   }
@@ -145,7 +146,8 @@ Deno.serve(async (req: Request) => {
       <h2>Bakenye parent or guardian consent</h2>
       <p>A Bakenye account holder has indicated that they are aged ${ageBand === "13_15" ? "13–15" : "16–17"} and has provided this email as their parent or legal guardian's address.</p>
       <p><strong>Please proceed only if you are the child's parent or legal guardian and have authority to give this consent.</strong></p>
-      <p>Bakenye requests your permission to process the young person's account information and provide the account-based learning and community services described in its privacy notice. Community discovery, messaging, groups and presence remain disabled until you confirm.</p>
+      <p>Bakenye requests your permission to process the young person's account email, display name, age group, learning progress and information they choose to submit in community features, for the purposes and retention practices described in the privacy notice. Community discovery, messaging, groups and presence remain disabled until you confirm.</p>
+      <p><a href="${PRIVACY_NOTICE_URL}">Read the Bakenye privacy notice</a></p>
       <p><a href="${confirmationUrl}">Review and give consent</a></p>
       <p>This one-time link expires in 72 hours. If you did not expect this request, ignore this email. No consent will be recorded.</p>
       <p>Consent record version: ${CONSENT_VERSION}</p>
