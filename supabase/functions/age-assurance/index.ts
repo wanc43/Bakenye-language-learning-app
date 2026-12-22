@@ -1,12 +1,17 @@
 import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+let serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+if (secretKeysRaw) {
+  try { serviceRoleKey = JSON.parse(secretKeysRaw).default || serviceRoleKey; } catch { /* use legacy key if present */ }
+}
+if (!serviceRoleKey) throw new Error("Missing Supabase server secret key.");
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const FROM_EMAIL = Deno.env.get("GUARDIAN_CONSENT_FROM_EMAIL");
 const PRIVACY_NOTICE_URL = Deno.env.get("BAKENYE_PRIVACY_NOTICE_URL");
 const CONSENT_VERSION = "guardian-consent-v1";
-const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+const supabase = createClient(SUPABASE_URL, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
