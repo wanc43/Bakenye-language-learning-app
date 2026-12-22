@@ -32,14 +32,32 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
   }
 
   Future<List<Map<String, dynamic>>> _loadTracks() async {
-    final rows = await Supabase.instance.client
+    final client = Supabase.instance.client;
+    final rows = await client
         .from('lukenye_music_tracks')
         .select('id, title, artist, cultural_context, audio_url, duration_seconds')
         .eq('is_published', true)
         .order('created_at', ascending: false);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final tracks = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final placeholders = await client
+        .from('learning_media_assets')
+        .select('id, title, description, media_url, duration_seconds')
+        .eq('collection_key', 'music')
+        .eq('is_published', true)
+        .eq('is_demo', true);
+    for (final row in placeholders) {
+      tracks.add({
+        'id': row['id'],
+        'title': row['title'],
+        'artist': 'Demo placeholder',
+        'cultural_context': row['description'],
+        'audio_url': row['media_url'],
+        'duration_seconds': row['duration_seconds'],
+        'is_placeholder': true,
+      });
+    }
+    return tracks;
   }
-
   Future<void> _toggleTrack(Map<String, dynamic> track) async {
     final id = track['id'] as String;
     if (_playingId == id && _playerState == PlayerState.playing) {
@@ -50,9 +68,9 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
       await _player.resume();
       return;
     }
-    final url = track['audio_url'] as String;
-    if (!url.startsWith('https://')) {
-      setState(() => _error = 'This recording has an invalid audio address.');
+    final url = track['audio_url'] as String?;
+    if (url == null || !url.startsWith('https://')) {
+      setState(() => _error = 'This is a catalogue placeholder. Add a permission-cleared recording before playback.');
       return;
     }
     try {
@@ -165,21 +183,26 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
                       ].join('\n')),
                       isThreeLine:
                           (track['cultural_context'] as String?)?.isNotEmpty ?? false,
-                      trailing: IconButton(
-                        tooltip: _playingId == track['id'] &&
-                                _playerState == PlayerState.playing
-                            ? 'Pause'
-                            : 'Play',
-                        icon: Icon(
-                          _playingId == track['id'] &&
-                                  _playerState == PlayerState.playing
-                              ? Icons.pause_circle_filled_rounded
-                              : Icons.play_circle_fill_rounded,
-                          size: 34,
-                          color: const Color(0xFF142B45),
-                        ),
-                        onPressed: () => _toggleTrack(track),
-                      ),
+                      trailing: (track['audio_url'] as String?)?.startsWith('https://') == true
+                          ? IconButton(
+                              tooltip: _playingId == track['id'] &&
+                                      _playerState == PlayerState.playing
+                                  ? 'Pause'
+                                  : 'Play',
+                              icon: Icon(
+                                _playingId == track['id'] &&
+                                        _playerState == PlayerState.playing
+                                    ? Icons.pause_circle_filled_rounded
+                                    : Icons.play_circle_fill_rounded,
+                                size: 34,
+                                color: const Color(0xFF142B45),
+                              ),
+                              onPressed: () => _toggleTrack(track),
+                            )
+                          : const Tooltip(
+                              message: 'Recording pending approval and upload',
+                              child: Icon(Icons.music_off_rounded, color: Color(0xFF98A2B3)),
+                            ),
                     ),
                   ),
               if (_error != null)
