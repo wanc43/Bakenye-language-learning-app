@@ -5,6 +5,9 @@ The admin console is available from Profile only when the signed-in user's
 
 ## Moderation
 
+- Review pending cultural submissions and approve them into the public archive or reject them.
+- Preview submitted images using short-lived signed URLs; audio and PDF attachments remain private in Storage.
+- Review contributor verification requests and mark contributors verified or reject requests.
 - Review pending community posts and approve, reject or hide them.
 - Review open community reports and mark them under review, resolved or dismissed.
 - All writes are protected by Supabase row-level security and the
@@ -15,6 +18,27 @@ The admin console is available from Profile only when the signed-in user's
 - Publish official news articles.
 - Publish time-bounded community announcements.
 - Publish community events with a scheduled date, time, venue and location.
+
+## Contributor submissions
+
+The Explore screen allows signed-in users to submit stories and attach one
+photo, audio file or PDF up to 15 MB. Files are uploaded to the private
+`cultural-media` bucket under a folder named for the authenticated user.
+The submission stores only the Storage object path. The app generates
+short-lived signed URLs for previews; it does not store expiring URLs in the
+database.
+
+Contributor verification requests collect a self-described role, experience
+summary and optional community references. They do not request government
+identity documents. Verification is an editorial status and does not
+automatically approve submitted cultural material.
+
+## Supabase migrations
+
+- `cultural_media_and_contributor_verification`
+- `cultural_media_paths`
+
+Both migrations have been applied to the configured Bakenye Supabase project.
 
 ## Safety
 
