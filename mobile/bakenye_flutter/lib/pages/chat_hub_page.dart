@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../services/adult_presence_service.dart';
+
 class ChatHubPage extends StatefulWidget {
   const ChatHubPage({super.key});
 
@@ -58,7 +60,7 @@ class _ChatHubPageState extends State<ChatHubPage> with SingleTickerProviderStat
     final Map<String,Map<String,dynamic>> people = {};
     if (ids.isNotEmpty) {
       final profiles = await _db.from('member_profiles')
-        .select('user_id,username,display_name')
+        .select('user_id,username,display_name,show_online_status')
         .inFilter('user_id', ids.toList());
       for (final row in profiles) {
         final p = Map<String,dynamic>.from(row);
@@ -164,7 +166,16 @@ class _ChatHubPageState extends State<ChatHubPage> with SingleTickerProviderStat
         final other=c['user_one']==user.id?c['user_two'].toString():c['user_one'].toString();
         final name=_personName(data,other);
         return Card(child:ListTile(
-          leading:CircleAvatar(child:Text(name.isEmpty?'B':name[0].toUpperCase())),
+          leading:ValueListenableBuilder<Set<String>>(
+            valueListenable:AdultPresenceService.instance.onlineUserIds,
+            builder:(context,onlineIds,_)=>Stack(clipBehavior:Clip.none,children:[
+              CircleAvatar(child:Text(name.isEmpty?'B':name[0].toUpperCase())),
+              if(data.people[other]?['show_online_status']==true && onlineIds.contains(other))
+                Positioned(right:-1,bottom:-1,child:Container(width:12,height:12,
+                  decoration:BoxDecoration(color:Colors.green,shape:BoxShape.circle,
+                    border:Border.all(color:Theme.of(context).colorScheme.surface,width:2)))),
+            ]),
+          ),
           title:Text(name),subtitle:Text('@${data.people[other]?['username']??'member'}'),
           trailing:PopupMenuButton<String>(onSelected:(v)=>v=='block'?_block(other):_report(other),itemBuilder:(_)=>const[
             PopupMenuItem(value:'block',child:Text('Block member')),
@@ -212,13 +223,23 @@ class _DirectChatPageState extends State<DirectChatPage>{
   final _scroll=ScrollController();
   List<Map<String,dynamic>> _messages=[];
   bool _loading=true,_sending=false;
+  bool _otherAllowsPresence=false;
   RealtimeChannel? _channel;
   SupabaseClient get _db=>Supabase.instance.client;
-  @override void initState(){super.initState();_load();_channel=_db.channel('dm:${widget.conversationId}')
+  @override void initState(){super.initState();_load();_loadOtherProfile();_channel=_db.channel('dm:${widget.conversationId}')
     ..onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'direct_messages',
       filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'conversation_id',value:widget.conversationId),callback:(_)=>_load())
     ..subscribe();}
   @override void dispose(){_input.dispose();_scroll.dispose();if(_channel!=null)_db.removeChannel(_channel!);super.dispose();}
+  Future<void> _loadOtherProfile() async {
+    try {
+      final profile = await _db.from('member_profiles')
+        .select('show_online_status')
+        .eq('user_id', widget.otherUserId)
+        .maybeSingle();
+      if (mounted) setState(() => _otherAllowsPresence = profile?['show_online_status'] == true);
+    } catch (_) {}
+  }
   Future<void> _load()async{
     try{
       final rows=await _db.from('direct_messages').select('id,sender_id,body,created_at,read_at')
@@ -268,7 +289,16 @@ class _DirectChatPageState extends State<DirectChatPage>{
     }details.dispose();
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(widget.otherName),actions:[
+    appBar:AppBar(title:ValueListenableBuilder<Set<String>>(
+      valueListenable:AdultPresenceService.instance.onlineUserIds,
+      builder:(context,onlineIds,_)=>Row(mainAxisSize:MainAxisSize.min,children:[
+        Flexible(child:Text(widget.otherName,overflow:TextOverflow.ellipsis)),
+        if(_otherAllowsPresence && onlineIds.contains(widget.otherUserId)) ...[
+          const SizedBox(width:8),
+          Container(width:9,height:9,decoration:const BoxDecoration(color:Colors.green,shape:BoxShape.circle)),
+        ],
+      ]),
+    ),actions:[
       PopupMenuButton<String>(onSelected:(v)async{
         if(v=='block'){
           try{await _db.from('user_blocks').insert({'blocker_id':_db.auth.currentUser!.id,'blocked_id':widget.otherUserId});if(mounted)Navigator.pop(context);}
