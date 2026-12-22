@@ -4,6 +4,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'groups_page.dart';
+
 class AdminConsolePage extends StatefulWidget {
   const AdminConsolePage({super.key});
 
@@ -62,6 +64,10 @@ class _AdminConsolePageState extends State<AdminConsolePage>
           .select('id,user_id,display_name,contributor_role,experience_summary,community_references,status,created_at')
           .inFilter('status', ['pending', 'in_review'])
           .order('created_at').limit(50),
+      db.from('user_safety_reports')
+          .select('id,reporter_id,reported_user_id,message_id,reason,details,status,created_at')
+          .inFilter('status', ['open', 'under_review'])
+          .order('created_at').limit(100),
     ]);
     List<Map<String, dynamic>> rows(int index) =>
         (results[index] as List).map((row) =>
@@ -76,6 +82,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       announcements: rows(4),
       events: rows(5),
       verificationRequests: rows(6),
+      safetyReports: rows(7),
     );
   }
 
@@ -174,6 +181,22 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       _refresh();
     } catch (_) {
       _message('Could not update this report.');
+    }
+  }
+
+  Future<void> _resolveSafetyReport(String id, String status) async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      await Supabase.instance.client.from('user_safety_reports').update({
+        'status': status,
+        'reviewed_by': user.id,
+        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', id);
+      _message('Safety report marked as $status.');
+      _refresh();
+    } catch (_) {
+      _message('Could not update the safety report.');
     }
   }
 
@@ -502,6 +525,31 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             ]),
           ],
         ))),
+      const SizedBox(height: 22),
+      Text('Private messaging safety reports · ${data.safetyReports.length}',
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      if (data.safetyReports.isEmpty)
+        const _AdminEmpty('There are no unresolved private messaging safety reports.'),
+      for (final report in data.safetyReports)
+        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text((report['reason'] ?? 'other').toString().replaceAll('_', ' ').toUpperCase(),
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text('Reported member: ${report['reported_user_id'] ?? 'Unavailable'}'),
+            Text(report['details']?.toString().isNotEmpty == true
+              ? report['details'].toString() : 'No additional details supplied.'),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, children: [
+              OutlinedButton(onPressed: () => _resolveSafetyReport(report['id'].toString(), 'under_review'),
+                child: const Text('Review')),
+              FilledButton.tonal(onPressed: () => _resolveSafetyReport(report['id'].toString(), 'resolved'),
+                child: const Text('Resolve')),
+              TextButton(onPressed: () => _resolveSafetyReport(report['id'].toString(), 'dismissed'),
+                child: const Text('Dismiss')),
+            ]),
+          ],
+        ))),
       const SizedBox(height: 16),
       const _AdminEmpty('Moderation actions are enforced by Supabase row-level security. Only active admin and super-admin accounts can approve or reject posts and resolve reports.'),
     ],
@@ -510,6 +558,12 @@ class _AdminConsolePageState extends State<AdminConsolePage>
   Widget _publishingTab(_AdminData data) => ListView(
     padding: const EdgeInsets.all(16),
     children: [
+      FilledButton.icon(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GroupsPage())),
+        icon: const Icon(Icons.groups_outlined),
+        label: const Text('Manage community groups'),
+      ),
+      const SizedBox(height: 12),
       const Text('Publish to Bakenye',
         style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
       const SizedBox(height: 6),
@@ -547,6 +601,7 @@ class _AdminData {
     this.announcements = const [],
     this.events = const [],
     this.verificationRequests = const [],
+    this.safetyReports = const [],
   });
   final bool allowed;
   final bool isSuperAdmin;
@@ -557,6 +612,7 @@ class _AdminData {
   final List<Map<String, dynamic>> announcements;
   final List<Map<String, dynamic>> events;
   final List<Map<String, dynamic>> verificationRequests;
+  final List<Map<String, dynamic>> safetyReports;
 }
 
 class _AdminEmpty extends StatelessWidget {
