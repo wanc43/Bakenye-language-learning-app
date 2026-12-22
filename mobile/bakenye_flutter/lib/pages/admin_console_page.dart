@@ -13,7 +13,7 @@ class AdminConsolePage extends StatefulWidget {
 
 class _AdminConsolePageState extends State<AdminConsolePage>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 2, vsync: this);
+  late final TabController _tabs = TabController(length: 3, vsync: this);
   late Future<_AdminData> _data = _load();
 
   @override
@@ -59,6 +59,8 @@ class _AdminConsolePageState extends State<AdminConsolePage>
           .select('id,user_id,display_name,contributor_role,experience_summary,community_references,status,created_at')
           .inFilter('status', ['pending', 'in_review'])
           .order('created_at').limit(50),
+      db.from('video_clips').select('id,title,caption,storage_path,created_at')
+          .eq('review_status', 'pending').order('created_at').limit(50),
     ]);
     List<Map<String, dynamic>> rows(int index) =>
         (results[index] as List).map((row) =>
@@ -72,10 +74,26 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       announcements: rows(4),
       events: rows(5),
       verificationRequests: rows(6),
+      videos: rows(7),
     );
   }
 
   void _refresh() => setState(() => _data = _load());
+
+  Future<void> _reviewVideo(String id, bool approve) async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      await Supabase.instance.client.from('video_clips').update({
+        'review_status': approve ? 'approved' : 'rejected',
+        'is_published': approve,
+        'reviewed_by': user.id,
+        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', id);
+      _message(approve ? 'Video approved and published.' : 'Video rejected.');
+      _refresh();
+    } catch (_) { _message('Could not update this video.'); }
+  }
 
   void _message(String value) {
     if (!mounted) return;
@@ -353,14 +371,46 @@ class _AdminConsolePageState extends State<AdminConsolePage>
           bottom: TabBar(controller: _tabs, tabs: const [
             Tab(text: 'Moderation', icon: Icon(Icons.shield_outlined)),
             Tab(text: 'Publishing', icon: Icon(Icons.publish_rounded)),
+            Tab(text: 'Videos', icon: Icon(Icons.video_library_outlined)),
           ]),
         ),
         body: TabBarView(controller: _tabs, children: [
           _moderationTab(data),
           _publishingTab(data),
+          _videoModerationTab(data),
         ]),
       );
     },
+  );
+
+  Widget _videoModerationTab(_AdminData data) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      Text('Video clips awaiting review · ${data.videos.length}',
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      if (data.videos.isEmpty)
+        const _AdminEmpty('No video clips are waiting for review.'),
+      for (final clip in data.videos)
+        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(clip['title']?.toString() ?? 'Untitled clip',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+            if ((clip['caption'] ?? '').toString().isNotEmpty)
+              Text(clip['caption'].toString()),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: OutlinedButton.icon(
+                onPressed: () => _reviewVideo(clip['id'].toString(), false),
+                icon: const Icon(Icons.close_rounded), label: const Text('Reject'))),
+              const SizedBox(width: 8),
+              Expanded(child: FilledButton.icon(
+                onPressed: () => _reviewVideo(clip['id'].toString(), true),
+                icon: const Icon(Icons.check_rounded), label: const Text('Approve & publish'))),
+            ]),
+          ],
+        ))),
+    ],
   );
 
   Widget _moderationTab(_AdminData data) => ListView(
@@ -540,6 +590,7 @@ class _AdminData {
     this.announcements = const [],
     this.events = const [],
     this.verificationRequests = const [],
+    this.videos = const [],
   });
   final bool allowed;
   final List<Map<String, dynamic>> culturalSubmissions;
@@ -549,6 +600,7 @@ class _AdminData {
   final List<Map<String, dynamic>> announcements;
   final List<Map<String, dynamic>> events;
   final List<Map<String, dynamic>> verificationRequests;
+  final List<Map<String, dynamic>> videos;
 }
 
 class _AdminEmpty extends StatelessWidget {
