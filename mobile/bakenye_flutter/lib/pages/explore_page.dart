@@ -331,7 +331,7 @@ class _ContributionDialogState extends State<_ContributionDialog> {
   bool _uploading = false;
 
   Future<void> _chooseAttachment() async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['jpg','jpeg','png','webp','mp3','m4a','wav','ogg','pdf'],
       allowMultiple: false,
@@ -396,7 +396,7 @@ class _ContributionDialogState extends State<_ContributionDialog> {
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Contribute to the archive'),
     content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      TextField(controller: _title, maxLength: 180, decoration: const InputDecoration(labelText: 'Title')),
+      TextField(controller: _title, maxLength: 180, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Title')),
       DropdownButtonFormField<String>(value: _type, decoration: const InputDecoration(labelText: 'Contribution type'), items: const [
         DropdownMenuItem(value: 'article', child: Text('Cultural article')),
         DropdownMenuItem(value: 'oral_history', child: Text('Oral history')),
@@ -405,7 +405,7 @@ class _ContributionDialogState extends State<_ContributionDialog> {
         DropdownMenuItem(value: 'language_resource', child: Text('Language resource')),
         DropdownMenuItem(value: 'audio_recording', child: Text('Audio recording description')),
       ], onChanged: _saving ? null : (v) => setState(() => _type = v ?? _type)),
-      TextField(controller: _content, minLines: 4, maxLines: 8, maxLength: 30000, decoration: const InputDecoration(labelText: 'Story or contribution')),
+      TextField(controller: _content, minLines: 4, maxLines: 8, maxLength: 30000, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Story or contribution')),
       TextField(controller: _name, decoration: const InputDecoration(labelText: 'Contributor name (optional)')),
       DropdownButtonFormField<String>(value: _role, decoration: const InputDecoration(labelText: 'Contributor role (self-described)'), items: const [
         DropdownMenuItem(value: 'elder', child: Text('Elder')),
@@ -429,7 +429,7 @@ class _ContributionDialogState extends State<_ContributionDialog> {
     ]))),
     actions: [
       TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-      FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'Submitting…' : 'Submit for review')),
+      FilledButton(onPressed: _saving || !_consent || _title.text.trim().length < 3 || _content.text.trim().length < 20 ? null : _submit, child: Text(_saving ? 'Submitting…' : 'Submit for review')),
     ],
   );
 }
