@@ -5,6 +5,7 @@ import 'pages/account_page.dart';
 import 'pages/published_learning_page.dart';
 import 'pages/lukenye_music_page.dart';
 import 'services/sound_preferences.dart';
+import 'services/theme_preferences.dart';
 
 const _supabaseUrl = String.fromEnvironment(
   'SUPABASE_URL',
@@ -18,6 +19,7 @@ const _supabasePublishableKey = String.fromEnvironment(
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SoundPreferences.load();
+  await ThemePreferences.load();
 
   if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
     await Supabase.initialize(
@@ -32,27 +34,49 @@ Future<void> main() async {
   ));
 }
 
-class BakenyeApp extends StatelessWidget {
+class BakenyeApp extends StatefulWidget {
   const BakenyeApp({super.key, this.supabaseConfigured = false});
 
   final bool supabaseConfigured;
 
   @override
+  State<BakenyeApp> createState() => _BakenyeAppState();
+}
+
+class _BakenyeAppState extends State<BakenyeApp> {
+  ThemeMode _themeMode = ThemePreferences.mode;
+
+  Future<void> _setThemeMode(ThemeMode mode) async {
+    await ThemePreferences.setMode(mode);
+    if (mounted) setState(() => _themeMode = mode);
+  }
+
+  @override
   Widget build(BuildContext context) {
     const navy = Color(0xFF142B45);
     const gold = Color(0xFFD6A84F);
+    final lightScheme = ColorScheme.fromSeed(
+      seedColor: navy,
+      primary: navy,
+      secondary: gold,
+      surface: const Color(0xFFF7F8FA),
+      brightness: Brightness.light,
+    );
+    final darkScheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF9CB9D8),
+      primary: const Color(0xFFB7CDE5),
+      secondary: gold,
+      surface: const Color(0xFF1C2733),
+      brightness: Brightness.dark,
+    );
 
     return MaterialApp(
       title: 'Bakenye',
       debugShowCheckedModeBanner: false,
+      themeMode: _themeMode,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: navy,
-          primary: navy,
-          secondary: gold,
-          surface: const Color(0xFFF7F8FA),
-        ),
+        colorScheme: lightScheme,
         scaffoldBackgroundColor: const Color(0xFFF7F8FA),
         appBarTheme: const AppBarTheme(
           backgroundColor: Color(0xFFF7F8FA),
@@ -60,16 +84,49 @@ class BakenyeApp extends StatelessWidget {
           elevation: 0,
           centerTitle: false,
         ),
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        ),
       ),
-      home: BakenyeShell(supabaseConfigured: supabaseConfigured),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        colorScheme: darkScheme,
+        scaffoldBackgroundColor: const Color(0xFF111A24),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF111A24),
+          foregroundColor: Color(0xFFF3F6FA),
+          elevation: 0,
+          centerTitle: false,
+        ),
+        cardTheme: CardThemeData(
+          color: const Color(0xFF1C2733),
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        ),
+        navigationBarTheme: const NavigationBarThemeData(
+          backgroundColor: Color(0xFF1C2733),
+          indicatorColor: Color(0xFF34485D),
+        ),
+        dividerColor: const Color(0xFF344252),
+      ),
+      home: BakenyeShell(
+        supabaseConfigured: widget.supabaseConfigured,
+        onThemeChanged: _setThemeMode,
+        themeMode: _themeMode,
+      ),
     );
   }
 }
 
 class BakenyeShell extends StatefulWidget {
-  const BakenyeShell({super.key, this.supabaseConfigured = false});
+  const BakenyeShell({super.key, this.supabaseConfigured = false, required this.onThemeChanged, required this.themeMode});
 
   final bool supabaseConfigured;
+  final ValueChanged<ThemeMode> onThemeChanged;
+  final ThemeMode themeMode;
 
   @override
   State<BakenyeShell> createState() => _BakenyeShellState();
@@ -95,6 +152,11 @@ class _BakenyeShellState extends State<BakenyeShell> {
           style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2),
         ),
         actions: [
+          IconButton(
+            tooltip: themeMode == ThemeMode.dark ? 'Switch to light theme' : 'Switch to dark theme',
+            onPressed: () => onThemeChanged(themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark),
+            icon: Icon(themeMode == ThemeMode.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+          ),
           IconButton(
             tooltip: _soundsEnabled ? 'Mute sound effects' : 'Enable sound effects',
             onPressed: _toggleSounds,
