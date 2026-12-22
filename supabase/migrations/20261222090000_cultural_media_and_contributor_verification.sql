@@ -54,7 +54,7 @@ create table if not exists public.contributor_verification_requests (
   contributor_role text not null check (contributor_role in
     ('elder','native_speaker','cultural_leader','historian','educator','institution')),
   experience_summary text not null check (length(btrim(experience_summary)) between 30 and 3000),
-  community_references text not null default '' check (length(references) <= 2000),
+  community_references text not null default '' check (length(community_references) <= 2000),
   status text not null default 'pending' check (status in ('pending','in_review','verified','rejected')),
   reviewer_note text,
   reviewed_by uuid references public.profiles(id) on delete set null,
