@@ -103,7 +103,7 @@ void main() {
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('You are browsing as a guest'), findsOneWidget);
+    expect(find.textContaining('Guest browsing is available'), findsOneWidget);
     expect(find.textContaining('Account sign-in is disabled'), findsOneWidget);
   });
 
