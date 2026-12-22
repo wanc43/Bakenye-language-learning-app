@@ -25,8 +25,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('News'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
   });
 
   testWidgets('home dashboard opens the learning area', (WidgetTester tester) async {
