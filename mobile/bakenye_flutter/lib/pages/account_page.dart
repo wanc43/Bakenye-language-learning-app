@@ -130,6 +130,7 @@ class _AccountPageState extends State<AccountPage> {
           'guardian_email': _guardianEmail.text.trim(),
         },
       );
+      if (!mounted) return;
       final data = result.data;
       if (data is! Map || data['status'] is! String || data['signup_authorization'] is! String) {
         throw const FormatException('Invalid age assurance response');
@@ -175,6 +176,7 @@ class _AccountPageState extends State<AccountPage> {
           'signup_authorization': authorization,
         },
       );
+      if (!mounted) return;
       final data = result.data;
       final status = data is Map ? data['status'] as String? : null;
       if (status == 'authorized') {
@@ -661,7 +663,7 @@ class _AccountPageState extends State<AccountPage> {
         ),
         if (_creatingAccount) ...[
           const Text(
-            'Age assurance comes before registration. We do not save your exact date of birth.',
+            'Age assurance comes before registration. Your date of birth is self-declared, checked by the server and not saved. Bakenye does not independently verify identity.',
             style: TextStyle(height: 1.45),
           ),
           const SizedBox(height: 12),
