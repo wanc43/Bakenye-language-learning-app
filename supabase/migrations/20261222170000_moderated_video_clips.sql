@@ -40,6 +40,11 @@ create policy "Contributors submit clips"
     and is_published = false
   );
 
+drop policy if exists "Admins read all clips" on public.video_clips;
+create policy "Admins read all clips"
+  on public.video_clips for select to authenticated
+  using (private.is_admin());
+
 drop policy if exists "Admins moderate clips" on public.video_clips;
 create policy "Admins moderate clips"
   on public.video_clips for update to authenticated
