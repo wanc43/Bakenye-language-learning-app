@@ -153,9 +153,9 @@ class _BakenyeShellState extends State<BakenyeShell> {
         ),
         actions: [
           IconButton(
-            tooltip: themeMode == ThemeMode.dark ? 'Switch to light theme' : 'Switch to dark theme',
-            onPressed: () => onThemeChanged(themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark),
-            icon: Icon(themeMode == ThemeMode.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+            tooltip: widget.themeMode == ThemeMode.dark ? 'Switch to light theme' : 'Switch to dark theme',
+            onPressed: () => widget.onThemeChanged(widget.themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark),
+            icon: Icon(widget.themeMode == ThemeMode.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
           ),
           IconButton(
             tooltip: _soundsEnabled ? 'Mute sound effects' : 'Enable sound effects',
