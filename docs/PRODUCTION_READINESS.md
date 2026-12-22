@@ -24,6 +24,39 @@
 - Age bands are self-declared. They are not verified age assurance.
 - In-app notifications exist; external push notifications (FCM/APNs) are not implemented.
 
+
+## Uganda-specific privacy and child-safety requirements (legal review required)
+
+The app is intended for ages 13–25. Under Uganda's Children Act, a child is a person below 18. The Data Protection and Privacy Act, Cap. 97, section 8 says personal data relating to a child may not be collected or processed unless prior consent is obtained from a parent/guardian (or another statutory exception applies). Do not assume that a self-selected age band or an ordinary checkbox is sufficient parental consent.
+
+The Data Protection and Privacy Regulations, 2021, regulation 11 requires a system to ascertain the age of people whose personal data is collected, processed or stored and, where it relates to a child, a way of obtaining parent/legal guardian consent where necessary. Regulation 12 requires a data-protection impact assessment before high-risk processing. A youth social/community product with profiles, direct messages, groups, reports and presence should receive a formal DPIA and Ugandan legal review before enabling these features for minors.
+
+Other relevant obligations to resolve with Ugandan counsel and the PDPO:
+- Register the data controller/processor/collector with the Personal Data Protection Office as required by section 29 and regulation 15, unless a valid exemption applies.
+- Appoint/identify the responsible data protection officer where required; prepare privacy notices describing data categories, purposes, recipients, retention, rights and contact details.
+- Establish a documented retention schedule and securely delete or de-identify data when retention expires.
+- Review cross-border storage/processing. Section 19 requires adequate protection in the destination country or the data subject's consent.
+- Maintain technical and organisational safeguards and a breach-response process, including the statutory notification requirements.
+- Determine whether the app's Google Play target-audience declaration and Families Policy obligations apply to the final design and marketing. Do not select age bands simply to avoid the Families Policy.
+
+Primary sources:
+- Uganda Children Act, section 2 (child = below 18): https://ulii.org/sw/akn/ug/act/statute/1996/6/eng%402024-08-16
+- Uganda Data Protection and Privacy Act, Cap. 97, especially sections 8, 13, 18–23 and 29: https://ulii.org/en/akn/ug/act/2019/9/eng%402023-12-31
+- Uganda Data Protection and Privacy Regulations, 2021, regulations 11, 12 and 15: https://pdpo.go.ug/media/2022/03/Data_Protection_and_Privacy_Regulations-2021.pdf
+- PDPO registration guidance: https://pdpo.go.ug/media//2022/01/20102021105143-Registration_Classification_and_Guidance_Notes.pdf
+- Google Play Families Policy and target-audience guidance: https://support.google.com/googleplay/android-developer/answer/9893335 and https://support.google.com/googleplay/android-developer/answer/9867159
+- Google Play account deletion requirement: https://support.google.com/googleplay/android-developer/answer/13327111
+
+### Age and guardian-consent product decision
+
+Current age groups are self-declared, and under-18 accounts can exist. This is not sufficient evidence of compliance with Uganda's age-ascertainment and prior guardian-consent requirements. Before release, implement and test:
+1. A neutral, age-appropriate age-assurance flow that does not encourage users to misstate their age and collects only what is necessary.
+2. A guardian-consent workflow for under-18 users, including verifiable guardian authorization, recorded consent scope/time/version, withdrawal and re-consent handling. The exact verification method must be approved by Ugandan counsel and designed to minimize sensitive data.
+3. Server-side enforcement that prevents collection/processing and access to the relevant account features until required consent is recorded; a client-only age gate is insufficient.
+4. A DPIA and safeguarding review covering minors' discoverability, direct messages, group chat, adult presence, reports, moderator access and retention.
+
+If the guardian-consent and age-assurance system is not ready, do not open account-based features to under-18 users. This is a launch restriction, not a substitute for legal review of the remaining processing.
+
 ## Mandatory launch gates
 
 ### 1. Backend security and account protection
