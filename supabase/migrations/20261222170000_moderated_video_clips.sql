@@ -21,6 +21,9 @@ create index if not exists video_clips_published_created_idx
 
 alter table public.video_clips enable row level security;
 
+grant select on public.video_clips to anon, authenticated;
+grant insert, update, select on public.video_clips to authenticated;
+
 drop policy if exists "Published clips are readable" on public.video_clips;
 create policy "Published clips are readable"
   on public.video_clips for select to anon, authenticated
