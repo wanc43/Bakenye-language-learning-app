@@ -25,6 +25,7 @@ class _CommunityPageState extends State<CommunityPage> {
     final user = db.auth.currentUser;
     final posts = user == null ? <Map<String,dynamic>>[] :
       (await db.from('community_posts').select('id,title,body,category,created_at,moderation_status,author_id')
+        .inFilter('moderation_status', ['approved', 'pending'])
         .order('created_at', ascending: false).limit(30))
         .map((r) => Map<String,dynamic>.from(r)).toList();
     return _Feed(
