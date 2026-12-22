@@ -150,9 +150,10 @@ class _BakenyeShellState extends State<BakenyeShell> {
     super.initState();
     if (widget.supabaseConfigured) {
       _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((event) {
-        if (event.session == null) {
+        if (event.event == AuthChangeEvent.signedOut || event.session == null) {
           unawaited(AdultPresenceService.instance.stop());
-        } else {
+        } else if (event.event == AuthChangeEvent.signedIn ||
+            event.event == AuthChangeEvent.initialSession) {
           unawaited(AdultPresenceService.instance.refresh());
         }
       });
