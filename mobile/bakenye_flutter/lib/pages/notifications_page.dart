@@ -33,7 +33,7 @@ class _NotificationsPageState extends State<NotificationsPage>{
   if (!mounted) return;
   final type = n['notification_type']?.toString();
   if (type == 'message_request' || type == 'direct_message') {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ChatHubPage()));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ChatHubPage(initialTab: type == 'message_request' ? 1 : 0)));
   } else if (type == 'group_message' || type == 'group_join_request') {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GroupsPage()));
   }
