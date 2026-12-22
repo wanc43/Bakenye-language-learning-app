@@ -36,30 +36,37 @@ class _AdminPublishingPageState extends State<AdminPublishingPage>
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _create(String table) async {
+  String _dateInput(dynamic value) {
+    if (value == null) return '';
+    final parsed = DateTime.tryParse(value.toString());
+    if (parsed == null) return value.toString();
+    return parsed.toUtc().toIso8601String();
+  }
+
+  Future<void> _edit(String table, [Map<String, dynamic>? item]) async {
     final news = table == 'app_news';
     final announcement = table == 'community_announcements';
-    final title = TextEditingController();
-    final body = TextEditingController();
-    final summary = TextEditingController();
-    final start = TextEditingController();
-    final end = TextEditingController();
-    final venue = TextEditingController();
-    final location = TextEditingController();
-    final organizer = TextEditingController();
-    final registration = TextEditingController();
+    final title = TextEditingController(text: item?['title']?.toString() ?? '');
+    final body = TextEditingController(text: (item?[news || announcement ? 'body' : 'description'])?.toString() ?? '');
+    final summary = TextEditingController(text: item?['summary']?.toString() ?? '');
+    final start = TextEditingController(text: _dateInput(item?['starts_at']));
+    final end = TextEditingController(text: _dateInput(item?['ends_at']));
+    final venue = TextEditingController(text: item?['venue']?.toString() ?? '');
+    final location = TextEditingController(text: item?['location']?.toString() ?? '');
+    final organizer = TextEditingController(text: item?['organizer']?.toString() ?? '');
+    final registration = TextEditingController(text: item?['registration_url']?.toString() ?? '');
     final categories = news
         ? ['update', 'learning', 'heritage', 'community', 'partnership']
         : announcement ? ['community', 'learning', 'heritage', 'safety'] : <String>[];
-    var category = categories.isEmpty ? '' : categories.first;
-    var publish = false;
+    var category = categories.isEmpty ? '' : (categories.contains(item?['category']) ? item!['category'].toString() : categories.first);
+    var publish = table == 'community_events' ? item?['status'] == 'published' : item?['is_published'] == true;
     final key = GlobalKey<FormState>();
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(news ? 'Create news' : announcement ? 'Create announcement' : 'Create event'),
+          title: Text(item == null ? (news ? 'Create news' : announcement ? 'Create announcement' : 'Create event') : (news ? 'Edit news' : announcement ? 'Edit announcement' : 'Edit event')),
           content: SizedBox(
             width: 460,
             child: SingleChildScrollView(
@@ -125,10 +132,8 @@ class _AdminPublishingPageState extends State<AdminPublishingPage>
     if (confirmed == true) {
       setState(() => _busy = true);
       try {
-        final data = <String, dynamic>{
-          'title': title.text.trim(),
-          'created_by': _db.auth.currentUser?.id,
-        };
+        final data = <String, dynamic>{'title': title.text.trim()};
+        if (item == null) data['created_by'] = _db.auth.currentUser?.id;
         if (news) {
           data.addAll({
             'summary': summary.text.trim(),
@@ -157,7 +162,11 @@ class _AdminPublishingPageState extends State<AdminPublishingPage>
             'status': publish ? 'published' : 'draft',
           });
         }
-        await _db.from(table).insert(data);
+        if (item == null) {
+          await _db.from(table).insert(data);
+        } else {
+          await _db.from(table).update(data).eq('id', item['id']);
+        }
         _notice('Content saved.');
         setState(() {});
       } catch (_) {
@@ -209,8 +218,12 @@ class _AdminPublishingPageState extends State<AdminPublishingPage>
             title: Text(item['title']?.toString() ?? ''),
             subtitle: Text(kind + ' · ' + state.toString()),
             trailing: PopupMenuButton<String>(
-              onSelected: (action) => _changeStatus(table, item, action),
+              onSelected: (action) {
+                if (action == 'edit') _edit(table, item);
+                else _changeStatus(table, item, action);
+              },
               itemBuilder: (_) => [
+                const PopupMenuItem(value: 'edit', child: Text('Edit')),
                 if (state != 'published') const PopupMenuItem(value: 'publish', child: Text('Publish')),
                 if (state == 'published') const PopupMenuItem(value: 'draft', child: Text('Unpublish / draft')),
                 if (table == 'community_events' && state != 'cancelled') const PopupMenuItem(value: 'cancel', child: Text('Cancel event')),
@@ -240,7 +253,7 @@ class _AdminPublishingPageState extends State<AdminPublishingPage>
       future: _access,
       builder: (context, snapshot) => snapshot.data == true
           ? FloatingActionButton.extended(
-              onPressed: _busy ? null : () => _create(['app_news', 'community_announcements', 'community_events'][_tabs.index]),
+              onPressed: _busy ? null : () => _edit(['app_news', 'community_announcements', 'community_events'][_tabs.index]),
               icon: const Icon(Icons.add), label: const Text('Create'))
           : const SizedBox.shrink(),
     ),
