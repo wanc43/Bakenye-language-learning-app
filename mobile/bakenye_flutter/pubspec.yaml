@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 0.1.0+1
 
 environment:
-  sdk: '>=3.4.0 <4.0.0'
+  sdk: '>=3.10.0 <4.0.0'
 
 dependencies:
   flutter:
@@ -13,7 +13,7 @@ dependencies:
   supabase_flutter: ^2.9.1
   shared_preferences: ^2.5.3
   audioplayers: ^6.5.1
-  file_picker: ^11.0.3
+  file_picker: ^12.3.0
 
 dev_dependencies:
   flutter_test:
