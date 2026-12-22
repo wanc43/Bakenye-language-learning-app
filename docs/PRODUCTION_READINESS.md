@@ -19,6 +19,7 @@
 - Supabase Performance Advisor reports 25 RLS initialization-plan findings and 36 multiple-permissive-policy findings. These are performance/maintainability warnings; each policy set needs review before optimization to avoid changing access semantics.
 - Live content counts: 3 published demo courses, 9 published demo lessons, 18 exercises; all published courses and lessons are demo records, with zero non-demo published courses/lessons. There are 0 published news items, 1 published cultural record and 0 public groups.
 - Storage buckets `community-videos` and `cultural-media` are private.
+- Follow-up backend hardening fixed a group join-request RLS predicate that incorrectly compared a group's ID to itself instead of the requested group ID. The corrected policy was applied to Supabase and committed as migration `20261222200258_fix_group_join_request_membership_scope.sql`; a catalog check confirmed the corrected group-scoped predicate and removal of the tautology.
 - Age bands are self-declared. They are not verified age assurance.
 - In-app notifications exist; external push notifications (FCM/APNs) are not implemented.
 
