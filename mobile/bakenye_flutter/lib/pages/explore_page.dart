@@ -295,7 +295,7 @@ class _RecordPageState extends State<_RecordPage> {
             Text('Contributor: ${record['contributor_display_name']}'),
           if ((record['contributor_role'] ?? '').toString().isNotEmpty)
             Text(
-              'Contributor role: ${record['contributor_role'].toString().replaceAll('_', ' ')}',
+              'Contributor role (self-described): ${record['contributor_role'].toString().replaceAll('_', ' ')}',
             ),
           if ((record['source_attribution'] ?? '').toString().isNotEmpty)
             Text('Source: ${record['source_attribution']}'),
