@@ -83,7 +83,7 @@ class _LearningDashboardPageState extends State<LearningDashboardPage> {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.onSurface,
+                        color: const Color(0xFF142B45),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Column(
