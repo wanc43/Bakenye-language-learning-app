@@ -52,7 +52,7 @@ class _VideosPageState extends State<VideosPage> {
       StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         title: const Text('Submit a community clip'),
         content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, maxLength: 120, decoration: const InputDecoration(labelText: 'Clip title')),
+          TextField(controller: title, maxLength: 120, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Clip title')),
           TextField(controller: caption, maxLength: 1200, maxLines: 3, decoration: const InputDecoration(labelText: 'Caption (optional)')),
           const SizedBox(height: 8),
           OutlinedButton.icon(
