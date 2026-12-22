@@ -15,7 +15,7 @@ begin
   case when auth_row.age_band='18_plus' then null else auth_row.consented_at end,
   auth_row.consented_at,auth_row.consent_version,now());
  username_base:=lower(regexp_replace(split_part(coalesce(new.email,'member'),'@',1),'[^a-z0-9_]','','g'));
- username_base:=left(coalesce(nullif(username_base,''),'member'),18);
+ username_base:=left(coalesce(nullif(username_base,''),'member'),17);
  insert into public.member_profiles(user_id,username,display_name,bio,location_label,interests,is_discoverable,show_online_status)
  values(new.id,username_base||'_'||left(replace(new.id::text,'-',''),6),
   coalesce(nullif(new.raw_user_meta_data->>'display_name',''),'Bakenye learner'),
