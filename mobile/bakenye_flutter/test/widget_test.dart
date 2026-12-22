@@ -60,7 +60,7 @@ void main() {
     await tester.tap(find.text('Explore'));
     await tester.pumpAndSettle();
     expect(find.text('Explore Bakenye heritage.'), findsOneWidget);
-    final exploreScroll = find.byType(Scrollable).last;
+    final exploreScroll = find.byType(Scrollable).first;
     for (final label in [
       'Cultural articles & stories',
       'Oral histories',
@@ -90,7 +90,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Submit a story or record'),
       220,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Submit a story or record'), findsOneWidget);
 
@@ -100,7 +100,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Cultural events'),
       220,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Cultural events'), findsOneWidget);
 
@@ -144,7 +144,7 @@ void main() {
     await tester.scrollUntilVisible(
       correctOption,
       250,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(correctOption);
     await tester.pumpAndSettle();
