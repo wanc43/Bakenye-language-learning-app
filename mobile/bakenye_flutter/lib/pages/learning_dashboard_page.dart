@@ -127,6 +127,8 @@ class _LearningDashboardPageState extends State<LearningDashboardPage> {
                     ),
                     const SizedBox(height: 14),
                     _StreakCard(streak: data.streak),
+                    const SizedBox(height: 14),
+                    _AchievementPanel(xp: xp, completedLessons: completed, streak: data.streak.currentStreak),
                     const SizedBox(height: 24),
                     const Text('Course progress',
                         style: TextStyle(
@@ -183,8 +185,15 @@ class _StreakCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              const Icon(Icons.local_fire_department_rounded,
-                  size: 34, color: Color(0xFFD6A84F)),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.85, end: 1.0),
+                duration: const Duration(milliseconds: 650),
+                curve: Curves.elasticOut,
+                builder: (context, scale, child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: const Icon(Icons.local_fire_department_rounded,
+                    size: 38, color: Color(0xFFD6A84F)),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -215,6 +224,90 @@ class _StreakCard extends StatelessWidget {
           ),
         ),
       );
+}
+
+
+class _AchievementPanel extends StatelessWidget {
+  const _AchievementPanel({
+    required this.xp,
+    required this.completedLessons,
+    required this.streak,
+  });
+
+  final int xp;
+  final int completedLessons;
+  final int streak;
+
+  @override
+  Widget build(BuildContext context) {
+    final level = (xp ~/ 100) + 1;
+    final progress = (xp % 100) / 100;
+    final badges = <(String, IconData, bool)>[
+      ('First lesson', Icons.school_rounded, completedLessons >= 1),
+      ('3-day streak', Icons.local_fire_department_rounded, streak >= 3),
+      ('100 XP', Icons.stars_rounded, xp >= 100),
+      ('5 lessons', Icons.workspace_premium_rounded, completedLessons >= 5),
+    ];
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Icon(Icons.emoji_events_rounded, color: Color(0xFFD6A84F)),
+              const SizedBox(width: 9),
+              Expanded(child: Text('Level ' + level.toString() + ' · Language learner',
+                  style: const TextStyle(fontWeight: FontWeight.bold))),
+              Text(xp.toString() + ' XP',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+            ]),
+            const SizedBox(height: 12),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: progress),
+              duration: const Duration(milliseconds: 800),
+              builder: (context, value, child) => ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: LinearProgressIndicator(
+                  value: value,
+                  minHeight: 8,
+                  backgroundColor: const Color(0xFFE8EBF0),
+                  valueColor: const AlwaysStoppedAnimation(Color(0xFFD6A84F)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text((100 - (xp % 100)).toString() + ' XP to the next level',
+                style: const TextStyle(color: Color(0xFF667085), fontSize: 11)),
+            const SizedBox(height: 14),
+            const Text('Achievements', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 9),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final badge in badges)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: badge.$3 ? const Color(0xFFFFF4D9) : const Color(0xFFF1F3F7),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(badge.$2, size: 15,
+                          color: badge.$3 ? const Color(0xFF8A6A2E) : const Color(0xFF98A2B3)),
+                      const SizedBox(width: 5),
+                      Text(badge.$1, style: const TextStyle(fontSize: 11)),
+                    ]),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _Metric extends StatelessWidget {
