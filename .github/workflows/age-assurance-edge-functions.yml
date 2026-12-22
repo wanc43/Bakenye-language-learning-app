@@ -32,7 +32,7 @@ jobs:
           deno-version: v2.x
       - name: Type-check age assurance functions
         run: |
-          deno check supabase/functions/age-assurance/index.ts
-          deno check supabase/functions/guardian-consent-confirm/index.ts
-          deno check supabase/functions/pre-signup-age-assurance/index.ts
-          deno check supabase/functions/guardian-pre-signup-confirm/index.ts
+          deno check --node-modules-dir=auto supabase/functions/age-assurance/index.ts
+          deno check --node-modules-dir=auto supabase/functions/guardian-consent-confirm/index.ts
+          deno check --node-modules-dir=auto supabase/functions/pre-signup-age-assurance/index.ts
+          deno check --node-modules-dir=auto supabase/functions/guardian-pre-signup-confirm/index.ts
