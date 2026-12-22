@@ -66,8 +66,6 @@ void main() {
       'Oral histories',
       'Clan & historical records',
       'Digital cultural archives',
-      'Language & pronunciation',
-      'Submit a story or record',
     ]) {
       await tester.scrollUntilVisible(
         find.text(label),
@@ -82,12 +80,19 @@ void main() {
       220,
       scrollable: exploreScroll,
     );
+    expect(find.text('Language & pronunciation'), findsOneWidget);
     await tester.tap(find.text('Language & pronunciation'));
     await tester.pumpAndSettle();
     expect(find.text('Vocabulary & phrases'), findsOneWidget);
     expect(find.text('Native-speaker recordings are being prepared.'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Submit a story or record'),
+      220,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Submit a story or record'), findsOneWidget);
 
     await tester.tap(find.text('Community'));
     await tester.pumpAndSettle();
