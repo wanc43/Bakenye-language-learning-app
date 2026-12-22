@@ -14,6 +14,7 @@
 - Latest Android CI run completed successfully: Flutter analysis, widget tests, debug APK build and artifact upload.
 - Latest Windows CI run completed successfully: Flutter analysis, widget tests, Windows release build, packaging and artifact upload.
 - Android artifact is a **debug APK**, not a signed Play Store release.
+- A tag/manual Android release workflow has been added. It requires four protected signing secrets, enforces a committed dependency lockfile and verifies the AAB signature. It has not yet been executed because signing credentials and the committed lockfile are not yet confirmed.
 - Windows artifact is a packaged release build, but no code-signing verification was performed.
 - Supabase Security Advisor: no critical security finding returned. One warning remains: leaked-password protection is disabled. One informational finding concerns an RLS-enabled table in the private learning schema with no policies.
 - Supabase Performance Advisor reports 25 RLS initialization-plan findings and 36 multiple-permissive-policy findings. These are performance/maintainability warnings; each policy set needs review before optimization to avoid changing access semantics.
