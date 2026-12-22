@@ -121,7 +121,7 @@ class _CommunityPageState extends State<CommunityPage> {
   Widget build(BuildContext context) {
     final signedIn = widget.supabaseConfigured && Supabase.instance.client.auth.currentUser != null;
     final colors = Theme.of(context).colorScheme;
-    return ListView(padding: const EdgeInsets.fromLTRB(20,14,20,28), children: [
+    return ListView(key: const ValueKey('community-scroll'), padding: const EdgeInsets.fromLTRB(20,14,20,28), children: [
       Container(padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(22)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -6,6 +6,7 @@ import 'pages/published_learning_page.dart';
 import 'pages/explore_page.dart';
 import 'pages/community_page.dart';
 import 'pages/news_page.dart';
+import 'pages/lukenye_music_page.dart';
 import 'pages/vocabulary_page.dart';
 import 'services/sound_preferences.dart';
 import 'services/theme_preferences.dart';
@@ -311,7 +312,7 @@ class HomePage extends StatelessWidget {
           icon: Icons.library_music_rounded,
           title: 'Lukenye music',
           subtitle: 'Listen to music and audio shared in the app.',
-          onTap: () => onNavigate(2),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LukenyeMusicPage())),
         ),
         _HomeDestinationCard(
           icon: Icons.groups_rounded,

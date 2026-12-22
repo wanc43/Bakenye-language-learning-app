@@ -43,7 +43,7 @@ class _ExplorePageState extends State<ExplorePage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 28), children: [
+    return ListView(key: const ValueKey('explore-scroll'), padding: const EdgeInsets.fromLTRB(20, 14, 20, 28), children: [
       Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(22)),
