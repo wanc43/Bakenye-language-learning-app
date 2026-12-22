@@ -27,7 +27,7 @@ The client reads from `learning_courses`, `learning_lessons`, `learning_exercise
 
 ## Bakenye Clips
 
-The video feed reads only approved, published rows from `video_clips`. Signed-in members can submit MP4, WebM or MOV clips (up to 100 MB) to the private `community-videos` bucket, with a recorded consent confirmation. Submissions remain private until an administrator previews and approves them in the Admin Console. Approved clips play in a vertical swipe feed; signed URLs are short-lived and are not stored in the database. Windows playback uses `video_player_win` and depends on the codecs available through Windows Media Foundation. Apply `20261222162539_moderated_video_clips.sql` and `20261222162740_video_clip_consent.sql` before enabling this feature in a fresh Supabase environment.
+The video feed reads only approved, published rows from `video_clips`. Signed-in members can submit MP4, WebM or MOV clips (up to 50 MB) to the private `community-videos` bucket, with a recorded consent confirmation. Submissions remain private until an administrator previews and approves them in the Admin Console. Approved clips play in a vertical swipe feed; signed URLs are short-lived and are not stored in the database. Windows playback uses `video_player_win` and depends on the codecs available through Windows Media Foundation. Apply `20261222162539_moderated_video_clips.sql` and `20261222162740_video_clip_consent.sql` before enabling this feature in a fresh Supabase environment.
 
 The shell keeps visited tabs mounted so switching destinations does not repeatedly recreate pages and re-run their initial data loads. Preferences initialize in parallel, and the app shows its startup screen immediately while local preferences and Supabase initialize.
 
