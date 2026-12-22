@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart' show Scrollable;
+import 'package:flutter/material.dart' show Icons, MaterialApp, Scrollable, ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bakenye/main.dart';
 import 'package:bakenye/services/learning_repository.dart';
 import 'package:bakenye/services/pending_learning_attempt_store.dart';
+import 'package:bakenye/services/theme_preferences.dart';
 
 void main() {
   setUp(() {
@@ -19,6 +20,26 @@ void main() {
     expect(find.text('Learn'), findsOneWidget);
     expect(find.text('Heritage'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
+  });
+
+  testWidgets('theme toggle switches to dark mode and persists preference',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const BakenyeApp());
+
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.system,
+    );
+    await tester.tap(find.byIcon(Icons.dark_mode_rounded));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
+    expect(ThemePreferences.mode, ThemeMode.dark);
+    expect(find.byIcon(Icons.light_mode_rounded), findsOneWidget);
+    await ThemePreferences.setMode(ThemeMode.system);
   });
 
   testWidgets('heritage tab opens the reviewed collections hub',
