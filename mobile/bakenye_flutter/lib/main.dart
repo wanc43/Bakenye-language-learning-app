@@ -854,10 +854,10 @@ class _SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 19,
           fontWeight: FontWeight.bold,
-          color: Color(0xFF142B45),
+          color: Theme.of(context).colorScheme.primary,
         ),
       );
 }
