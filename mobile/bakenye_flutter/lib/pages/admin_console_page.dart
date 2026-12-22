@@ -60,7 +60,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
           .select('id,user_id,display_name,contributor_role,experience_summary,community_references,status,created_at')
           .inFilter('status', ['pending', 'in_review'])
           .order('created_at').limit(50),
-      db.from('video_clips').select('id,title,caption,storage_path,created_at')
+      db.from('video_clips').select('id,title,caption,storage_path,permission_confirmed,created_at')
           .eq('review_status', 'pending').order('created_at').limit(50),
     ]);
     List<Map<String, dynamic>> rows(int index) =>
@@ -399,6 +399,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
               style: const TextStyle(fontWeight: FontWeight.bold)),
             if ((clip['caption'] ?? '').toString().isNotEmpty)
               Text(clip['caption'].toString()),
+            Text('Permission confirmed: ${clip['permission_confirmed'] == true ? 'Yes' : 'No'}'),
             const SizedBox(height: 10),
             FutureBuilder<String>(
               future: Supabase.instance.client.storage.from('community-videos')
