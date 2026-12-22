@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../services/adult_presence_service.dart';
+
 class MemberProfilePage extends StatefulWidget {
   const MemberProfilePage({super.key, required this.user});
 
@@ -165,6 +167,8 @@ class _MemberProfilePageState extends State<MemberProfilePage> {
         _ageBandSetAt = setAt == null ? null : DateTime.tryParse(setAt);
       });
 
+      await AdultPresenceService.instance.refresh();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Community profile saved.')),
       );
