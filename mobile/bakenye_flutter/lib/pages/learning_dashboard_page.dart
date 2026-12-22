@@ -136,7 +136,7 @@ class _LearningDashboardPageState extends State<LearningDashboardPage> {
                     const SizedBox(height: 14),
                     _AchievementPanel(xp: xp, completedLessons: completed, streak: data.streak.currentStreak),
                     const SizedBox(height: 24),
-                    const Text('Course progress',
+                    Text('Course progress',
                         style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
