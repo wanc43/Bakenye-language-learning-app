@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -32,6 +35,10 @@ class _AdminConsolePageState extends State<AdminConsolePage>
     }
 
     final results = await Future.wait([
+      db.from('cultural_submissions')
+          .select('id,submitted_by,submission_type,title,content,contributor_display_name,contributor_role,source_attribution,permission_confirmed,access_level,media_path,created_at')
+          .eq('review_status', 'pending')
+          .order('created_at').limit(50),
       db.from('community_posts')
           .select('id,title,body,category,created_at')
           .eq('moderation_status', 'pending')
@@ -48,17 +55,23 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       db.from('community_events')
           .select('id,title,status,starts_at')
           .order('starts_at', ascending: false).limit(10),
+      db.from('contributor_verification_requests')
+          .select('id,user_id,display_name,contributor_role,experience_summary,community_references,status,created_at')
+          .inFilter('status', ['pending', 'in_review'])
+          .order('created_at').limit(50),
     ]);
     List<Map<String, dynamic>> rows(int index) =>
         (results[index] as List).map((row) =>
             Map<String, dynamic>.from(row as Map)).toList();
     return _AdminData(
       allowed: true,
-      posts: rows(0),
-      reports: rows(1),
-      news: rows(2),
-      announcements: rows(3),
-      events: rows(4),
+      culturalSubmissions: rows(0),
+      posts: rows(1),
+      reports: rows(2),
+      news: rows(3),
+      announcements: rows(4),
+      events: rows(5),
+      verificationRequests: rows(6),
     );
   }
 
@@ -69,6 +82,65 @@ class _AdminConsolePageState extends State<AdminConsolePage>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  Future<void> _reviewCulturalSubmission(Map<String, dynamic> submission, bool approve) async {
+    final db = Supabase.instance.client;
+    final user = db.auth.currentUser;
+    if (user == null) return;
+    final id = submission['id'].toString();
+    try {
+      if (approve) {
+        final type = submission['submission_type'] == 'audio_recording'
+            ? 'archive_item' : submission['submission_type'].toString();
+        await db.from('cultural_records').upsert({
+          'record_type': type,
+          'source_submission_id': id,
+          'media_path': submission['media_path'],
+          'access_level': submission['access_level'] ?? 'community',
+          'title': submission['title'],
+          'summary': '',
+          'body': submission['content'],
+          'contributor_display_name': submission['contributor_display_name'],
+          'contributor_role': submission['contributor_role'],
+          'source_attribution': submission['source_attribution'] ?? '',
+          'permission_confirmed': submission['permission_confirmed'] == true,
+          'review_status': 'approved',
+          'is_published': true,
+          'created_by': submission['submitted_by'],
+          'published_by': user.id,
+          'published_at': DateTime.now().toUtc().toIso8601String(),
+        }, onConflict: 'source_submission_id');
+      }
+      await db.from('cultural_submissions').update({
+        'review_status': approve ? 'approved' : 'rejected',
+        'reviewed_by': user.id,
+        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', id);
+      _message(approve ? 'Contribution approved and added to the archive.' : 'Contribution rejected.');
+      _refresh();
+    } catch (_) {
+      _message('Could not review this contribution. Check permissions and archive constraints.');
+    }
+  }
+
+  Future<void> _reviewVerification(String id, String status) async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      await Supabase.instance.client
+          .from('contributor_verification_requests').update({
+        'status': status,
+        'reviewed_by': user.id,
+        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', id);
+      _message(status == 'verified'
+          ? 'Contributor marked as verified.'
+          : 'Verification request rejected.');
+      _refresh();
+    } catch (_) {
+      _message('Could not update the verification request.');
+    }
   }
 
   Future<void> _moderatePost(String id, String status) async {
@@ -294,6 +366,86 @@ class _AdminConsolePageState extends State<AdminConsolePage>
   Widget _moderationTab(_AdminData data) => ListView(
     padding: const EdgeInsets.all(16),
     children: [
+      Text('Cultural contributions · ${data.culturalSubmissions.length}',
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      if (data.culturalSubmissions.isEmpty)
+        const _AdminEmpty('No cultural contributions are waiting for review.'),
+      for (final submission in data.culturalSubmissions)
+        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(submission['title']?.toString() ?? 'Untitled contribution',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text((submission['submission_type'] ?? 'contribution').toString().replaceAll('_', ' ')),
+            Text('Visibility: ${(submission['access_level'] ?? 'community').toString()}'),
+            Text('Submitted role (self-described): ${(submission['contributor_role'] ?? 'not provided').toString().replaceAll('_', ' ')}'),
+            const SizedBox(height: 8),
+            Text(submission['content']?.toString() ?? ''),
+            if ((submission['media_path']?.toString() ?? '').isNotEmpty)
+              FutureBuilder<String>(
+                future: Supabase.instance.client.storage.from('cultural-media')
+                  .createSignedUrl(submission['media_path'].toString(), 900),
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData) return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: LinearProgressIndicator());
+                  final extension = submission['media_path'].toString().split('.').last.toLowerCase();
+                  if (['jpg','jpeg','png','webp'].contains(extension)) {
+                    return Padding(padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: ClipRRect(borderRadius: BorderRadius.circular(12),
+                        child: Image.network(snapshot.data!, height: 180,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Text('Attached image unavailable.'))));
+                  }
+                  if (['mp3','m4a','wav','ogg'].contains(extension)) {
+                    return _AdminAudioPreview(url: snapshot.data!);
+                  }
+                  return Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text('Private attachment: ${extension.toUpperCase()}'));
+                },
+              ),
+            if ((submission['source_attribution'] ?? '').toString().isNotEmpty)
+              Padding(padding: const EdgeInsets.only(top: 6),
+                child: Text('Source: ${submission['source_attribution']}')),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, children: [
+              FilledButton(onPressed: () => _reviewCulturalSubmission(submission, true),
+                child: const Text('Approve & publish')),
+              OutlinedButton(onPressed: () => _reviewCulturalSubmission(submission, false),
+                child: const Text('Reject')),
+            ]),
+          ],
+        ))),
+      const SizedBox(height: 22),
+      Text('Contributor verification requests · ${data.verificationRequests.length}',
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      if (data.verificationRequests.isEmpty)
+        const _AdminEmpty('No contributor verification requests are waiting.'),
+      for (final request in data.verificationRequests)
+        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(request['display_name']?.toString() ?? 'Contributor',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text((request['contributor_role'] ?? '').toString().replaceAll('_', ' ')),
+            const SizedBox(height: 8),
+            Text(request['experience_summary']?.toString() ?? ''),
+            if ((request['community_references'] ?? '').toString().isNotEmpty)
+              Padding(padding: const EdgeInsets.only(top: 6),
+                child: Text('References: ${request['community_references']}')),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, children: [
+              FilledButton(onPressed: () => _reviewVerification(
+                request['id'].toString(), 'verified'),
+                child: const Text('Verify contributor')),
+              OutlinedButton(onPressed: () => _reviewVerification(
+                request['id'].toString(), 'rejected'),
+                child: const Text('Reject request')),
+            ]),
+          ],
+        ))),
+      const SizedBox(height: 22),
       Text('Pending posts · ${data.posts.length}',
         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
@@ -381,18 +533,22 @@ class _AdminConsolePageState extends State<AdminConsolePage>
 class _AdminData {
   const _AdminData({
     required this.allowed,
+    this.culturalSubmissions = const [],
     this.posts = const [],
     this.reports = const [],
     this.news = const [],
     this.announcements = const [],
     this.events = const [],
+    this.verificationRequests = const [],
   });
   final bool allowed;
+  final List<Map<String, dynamic>> culturalSubmissions;
   final List<Map<String, dynamic>> posts;
   final List<Map<String, dynamic>> reports;
   final List<Map<String, dynamic>> news;
   final List<Map<String, dynamic>> announcements;
   final List<Map<String, dynamic>> events;
+  final List<Map<String, dynamic>> verificationRequests;
 }
 
 class _AdminEmpty extends StatelessWidget {
@@ -427,5 +583,66 @@ class _AdminListSection extends StatelessWidget {
         )),
       const SizedBox(height: 18),
     ],
+  );
+}
+
+class _AdminAudioPreview extends StatefulWidget {
+  const _AdminAudioPreview({required this.url});
+  final String url;
+
+  @override
+  State<_AdminAudioPreview> createState() => _AdminAudioPreviewState();
+}
+
+class _AdminAudioPreviewState extends State<_AdminAudioPreview> {
+  final AudioPlayer _player = AudioPlayer();
+  late final StreamSubscription<void> _completion;
+
+  bool _playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _completion = _player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = false);
+    });
+  }
+
+  Future<void> _toggle() async {
+    try {
+      if (_playing) {
+        await _player.pause();
+        if (mounted) setState(() => _playing = false);
+      } else {
+        await _player.play(UrlSource(widget.url));
+        if (mounted) setState(() => _playing = true);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('The attached recording could not be played.')));
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _completion.cancel();
+    unawaited(_player.dispose());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      leading: const Icon(Icons.headphones_rounded),
+      title: const Text('Listen to submitted recording'),
+      subtitle: const Text('Private audio · temporary review access'),
+      trailing: IconButton(
+        tooltip: _playing ? 'Pause recording' : 'Play recording',
+        onPressed: _toggle,
+        icon: Icon(_playing ? Icons.pause_circle : Icons.play_circle, size: 30),
+      ),
+    ),
   );
 }
