@@ -54,6 +54,14 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Upload resolved dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: bakenye-pubspec-lock
+          path: mobile/bakenye_flutter/pubspec.lock
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos
 
