@@ -89,3 +89,17 @@ create policy "Video owners delete own clips"
       or private.is_admin()
     )
   );
+
+-- Anonymous playback is limited to approved, published clip objects.
+drop policy if exists "Anonymous viewers read published video files" on storage.objects;
+create policy "Anonymous viewers read published video files"
+  on storage.objects for select to anon
+  using (
+    bucket_id = 'community-videos'
+    and exists (
+      select 1 from public.video_clips vc
+      where vc.storage_path = name
+        and vc.review_status = 'approved'
+        and vc.is_published = true
+    )
+  );
