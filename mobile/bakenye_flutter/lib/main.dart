@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pages/account_page.dart';
+import 'pages/demo_learning_page.dart';
+import 'services/demo_content.dart';
 import 'pages/published_learning_page.dart';
 
 const _supabaseUrl = String.fromEnvironment(
@@ -179,8 +181,16 @@ class HomePage extends StatelessWidget {
         const _FeatureCard(
           icon: Icons.menu_book_rounded,
           title: 'Lukenye learning',
-          subtitle: 'Lessons and practice will appear here.',
-          tag: 'COMING SOON',
+          subtitle: 'Try sample courses and interactive practice activities.',
+          tag: 'DEMO',
+        ),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const DemoLearningPage(),
+          )),
+          icon: const Icon(Icons.play_arrow_rounded),
+          label: const Text('Explore demo lessons'),
         ),
         const SizedBox(height: 12),
         const _FeatureCard(
@@ -237,8 +247,16 @@ class _PreviewLearningPage extends StatelessWidget {
             )),
           ),
           const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const DemoLearningPage(),
+            )),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Open interactive demo courses'),
+          ),
+          const SizedBox(height: 12),
           const _InfoNote(
-            text: 'PRODUCT PREVIEW · These sample screens are demonstration content, not published Lukenye lessons. Browse without an account; sign-in is required to save and sync progress.',
+            text: 'DEMO CONTENT · These English sample lessons demonstrate the learning experience. They are not published Lukenye lessons. Demo answers stay on this device and do not award XP.',
           ),
         ],
       );
@@ -516,6 +534,37 @@ class HeritagePage extends StatelessWidget {
             'as they are reviewed by the community and authorized editors.',
             style: TextStyle(color: Color(0xFF667085), height: 1.5),
           ),
+          const SizedBox(height: 14),
+          const _SectionHeading(title: 'Sample archive entries'),
+          const SizedBox(height: 8),
+          const _InfoNote(
+            text: 'DEMO ARCHIVE · The entries below are templates showing how sourced material will be displayed. They are not Bakenye historical or cultural claims.',
+          ),
+          const SizedBox(height: 8),
+          for (final record in demoArchiveRecords)
+            Card(
+              elevation: 0,
+              child: ListTile(
+                leading: const Icon(Icons.article_outlined, color: Color(0xFF142B45)),
+                title: Text(record.title),
+                subtitle: Text('${record.category} · ${record.description}'),
+                isThreeLine: true,
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: Text(record.title),
+                    content: Text(record.note),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        child: const Text('Close'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           const SizedBox(height: 14),
           _HeritageCollectionCard(
             icon: Icons.history_edu_rounded,
