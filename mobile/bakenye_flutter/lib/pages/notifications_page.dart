@@ -9,7 +9,7 @@ class _NotificationsPageState extends State<NotificationsPage>{
  late Future<List<Map<String,dynamic>>> _future=_load();
  RealtimeChannel? _channel;
  SupabaseClient get _db=>Supabase.instance.client;
- @override void initState(){super.initState();_channel=_db.channel('notifications:${_db.auth.currentUser?.id}')
+ @override void initState(){super.initState();_channel=_db.channel('notifications:${_db.auth.currentUser?.id}',opts:const RealtimeChannelConfig(private:true))
   ..onPostgresChanges(event:PostgresChangeEvent.insert,schema:'public',table:'app_notifications',
    callback:(_)=>_refresh())
   ..subscribe();}
