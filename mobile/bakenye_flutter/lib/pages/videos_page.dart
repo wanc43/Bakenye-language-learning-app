@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
@@ -35,6 +36,82 @@ class _VideosPageState extends State<VideosPage> {
           .createSignedUrl(clip['storage_path'] as String, 3600);
       return clip;
     }));
+  }
+
+  Future<void> _submitClip() async {
+    final user = widget.supabaseConfigured ? Supabase.instance.client.auth.currentUser : null;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in to submit a video for review.')));
+      return;
+    }
+    final title = TextEditingController();
+    final caption = TextEditingController();
+    PlatformFile? selectedFile;
+    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+        title: const Text('Submit a community clip'),
+        content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: title, maxLength: 120, decoration: const InputDecoration(labelText: 'Clip title')),
+          TextField(controller: caption, maxLength: 1200, maxLines: 3, decoration: const InputDecoration(labelText: 'Caption (optional)')),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final file = await FilePicker.pickFile(type: FileType.video);
+              if (file == null) return;
+              final ext = (file.extension ?? '').toLowerCase();
+              final size = file.lengthSync() ?? await file.length();
+              if (!['mp4','webm','mov'].contains(ext) || size > 100 * 1024 * 1024) {
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Choose an MP4, WebM or MOV video up to 100 MB.')));
+                return;
+              }
+              setDialogState(() => selectedFile = file);
+            },
+            icon: const Icon(Icons.video_file_outlined),
+            label: Text(selectedFile?.name ?? 'Choose video · 100 MB max'),
+          ),
+          const SizedBox(height: 8),
+          const Text('Clips are private until a moderator approves them. Only share video you have permission to publish.',
+            style: TextStyle(fontSize: 12, height: 1.4)),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: title.text.trim().length < 3 || selectedFile == null
+            ? null : () => Navigator.pop(dialogContext, true), child: const Text('Submit for review')),
+        ],
+      )));
+    if (accepted != true || selectedFile == null) {
+      title.dispose(); caption.dispose(); return;
+    }
+    try {
+      final db = Supabase.instance.client;
+      final file = selectedFile!;
+      final ext = (file.extension ?? 'mp4').toLowerCase();
+      final path = '${user.id}/${DateTime.now().microsecondsSinceEpoch}.$ext';
+      final bytes = await file.readAsBytes();
+      await db.storage.from('community-videos').uploadBinary(path, bytes,
+        fileOptions: FileOptions(contentType: switch (ext) {
+          'webm' => 'video/webm', 'mov' => 'video/quicktime', _ => 'video/mp4',
+        }, upsert: false));
+      try {
+        await db.from('video_clips').insert({
+          'title': title.text.trim(), 'caption': caption.text.trim(),
+          'storage_path': path, 'created_by': user.id,
+          'review_status': 'pending', 'is_published': false,
+        });
+      } catch (_) {
+        await db.storage.from('community-videos').remove([path]);
+        rethrow;
+      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Clip submitted. It will appear after moderator approval.')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Video upload failed. Check your connection and try again.')));
+    } finally {
+      title.dispose(); caption.dispose();
+    }
   }
 
   void _refresh() => setState(() {
@@ -76,6 +153,10 @@ class _VideosPageState extends State<VideosPage> {
               const Text('Short videos approved by the Bakenye moderation team will appear here. The feed is ready for community clips.',
                 textAlign: TextAlign.center, style: TextStyle(height: 1.5)),
               const SizedBox(height: 14),
+              if (widget.supabaseConfigured && Supabase.instance.client.auth.currentUser != null)
+                FilledButton.icon(onPressed: _submitClip,
+                  icon: const Icon(Icons.video_call_outlined), label: const Text('Submit a clip')),
+              const SizedBox(height: 8),
               OutlinedButton.icon(onPressed: _refresh,
                 icon: const Icon(Icons.refresh_rounded), label: const Text('Refresh')),
             ]),
@@ -103,11 +184,13 @@ class _VideosPageState extends State<VideosPage> {
             ),
           )),
           Positioned(right: 12, top: 12, child: SafeArea(
-            child: IconButton.filledTonal(
-              tooltip: 'Refresh videos',
-              onPressed: _refresh,
-              icon: const Icon(Icons.refresh_rounded),
-            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (widget.supabaseConfigured && Supabase.instance.client.auth.currentUser != null)
+                IconButton.filledTonal(tooltip: 'Submit a clip', onPressed: _submitClip,
+                  icon: const Icon(Icons.video_call_outlined)),
+              IconButton.filledTonal(tooltip: 'Refresh videos', onPressed: _refresh,
+                icon: const Icon(Icons.refresh_rounded)),
+            ]),
           )),
         ]);
       },
