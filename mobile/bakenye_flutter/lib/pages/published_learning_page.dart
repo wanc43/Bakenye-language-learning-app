@@ -208,7 +208,7 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
                             child: ListTile(
                               leading: CircleAvatar(child: Text(step['step_order'].toString())),
                               title: Text(step['title']?.toString() ?? ''),
-                              subtitle: Text((step['description'] ?? '').toString() + '\\n' + (step['target_minutes'] ?? 0).toString() + ' min target'),
+                              subtitle: Text((step['description'] ?? '').toString() + '\n' + (step['target_minutes'] ?? 0).toString() + ' min target'),
                             ),
                           ),
                         const SizedBox(height: 16),
@@ -417,7 +417,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
       case 'video':
         return _VideoPlaceholderCard(title: block['title']?.toString() ?? 'Lesson video', description: block['description']?.toString() ?? '', videoUrl: block['video_url']?.toString(), placeholderLabel: block['placeholder_label']?.toString() ?? 'Video upload pending');
       case 'game':
-        return Card(elevation: 0, color: const Color(0xFFFFF7E8), child: ListTile(leading: const Icon(Icons.sports_esports_rounded, color: Color(0xFF8A6A2E)), title: Text(block['title']?.toString() ?? 'Game challenge', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text((block['description'] ?? '').toString() + '\\nComplete the interactive challenge in the Practice section below.')));
+        return Card(elevation: 0, color: const Color(0xFFFFF7E8), child: ListTile(leading: const Icon(Icons.sports_esports_rounded, color: Color(0xFF8A6A2E)), title: Text(block['title']?.toString() ?? 'Game challenge', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text((block['description'] ?? '').toString() + '\nComplete the interactive challenge in the Practice section below.')));
       case 'image':
         return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(block['alt']?.toString() ?? 'Image', style: const TextStyle(color: Color(0xFF667085))));
       default:
@@ -522,7 +522,7 @@ class _PronunciationCard extends StatelessWidget {
   @override Widget build(BuildContext context) => Card(elevation: 0, child: ListTile(
     leading: const Icon(Icons.record_voice_over_rounded, color: Color(0xFF142B45)),
     title: Text(term, style: const TextStyle(fontWeight: FontWeight.bold)),
-    subtitle: Text(meaning + '\\n' + (pronunciation ?? 'Speaker pronunciation pending') + '\\nStatus: ' + reviewStatus),
+    subtitle: Text(meaning + '\n' + (pronunciation ?? 'Speaker pronunciation pending') + '\nStatus: ' + reviewStatus),
     isThreeLine: true,
     trailing: audioUrl != null && audioUrl!.startsWith('https://') ? _InlineAudioButton(url: audioUrl!) : const Tooltip(message: 'Speaker recording has not been uploaded', child: Icon(Icons.mic_off_outlined)),
   ));
@@ -534,7 +534,7 @@ class _AudioContentCard extends StatelessWidget {
   @override Widget build(BuildContext context) => Card(elevation: 0, child: ListTile(
     leading: const Icon(Icons.headphones_rounded, color: Color(0xFF142B45)),
     title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-    subtitle: Text(description + '\\n' + (audioUrl == null || audioUrl!.isEmpty ? placeholderLabel : 'Recording ready')),
+    subtitle: Text(description + '\n' + (audioUrl == null || audioUrl!.isEmpty ? placeholderLabel : 'Recording ready')),
     isThreeLine: true,
     trailing: audioUrl != null && audioUrl!.startsWith('https://') ? _InlineAudioButton(url: audioUrl!) : const Icon(Icons.audio_file_outlined, color: Color(0xFF98A2B3)),
   ));
@@ -557,7 +557,7 @@ class _VideoPlaceholderCard extends StatelessWidget {
   final String title; final String description; final String? videoUrl; final String placeholderLabel;
   @override Widget build(BuildContext context) => Card(elevation: 0, clipBehavior: Clip.antiAlias, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Container(height: 132, width: double.infinity, color: const Color(0xFF142B45), child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.play_circle_outline_rounded, size: 46, color: Colors.white), SizedBox(height: 6), Text('VIDEO LESSON', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold, letterSpacing: 1.1))])),
-    ListTile(title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text(description + '\\n' + (videoUrl == null || videoUrl!.isEmpty ? placeholderLabel : 'Video URL saved; playback integration pending'))),
+    ListTile(title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text(description + '\n' + (videoUrl == null || videoUrl!.isEmpty ? placeholderLabel : 'Video URL saved; playback integration pending'))),
   ]));
 }
 class _ExerciseCard extends StatelessWidget {
