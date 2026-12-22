@@ -113,3 +113,30 @@ If the guardian-consent and age-assurance system is not ready, do not open accou
 ## Release rule
 
 Do not label a build production-ready or publish it publicly until every mandatory gate applicable to the first release is checked, evidence is recorded, and a release candidate passes the signed-build and real-device test plan. A passing CI build alone is insufficient.
+
+
+## Age assurance implementation update — 22 Dec 2026
+
+Implemented on `feat/flutter-app-integration`:
+
+- Added a private `private.age_assurance` table with RLS enabled and no direct `anon` or `authenticated` table access.
+- Added authenticated `age-assurance` and public one-time `guardian-consent-confirm` Edge Functions.
+- Date of birth is evaluated server-side and is not stored. Only the age band and consent evidence are retained.
+- Guardian consent requires an explicit form POST; the GET link only renders the form to prevent email security scanners from recording consent.
+- Guardian email is cleared after successful delivery; the raw one-time token is never stored, only its SHA-256 hash.
+- Age-band fields on community profiles are no longer client-writable.
+- Server-side triggers and RLS now gate community discovery, messaging, groups, community reads and account-linked learning progress on completed age assurance.
+- Existing accounts without an age-assurance record are denied access to those account-linked features until they complete the age check.
+- Flutter Profile now includes an age-assurance onboarding page and status view.
+
+Deployment verification:
+- Both Edge Functions are ACTIVE. `age-assurance` has JWT verification enabled; `guardian-consent-confirm` is a public link endpoint that validates a single-use token.
+- SQL checks confirmed the private age-assurance table is inaccessible to anon/authenticated, service-role-only RPC grants are in place, and the community guard triggers are installed.
+- Android and Windows CI runs for the current branch are queued; build/test success is not yet confirmed.
+
+Remaining blockers:
+- Configure Supabase Edge Function secrets: `RESEND_API_KEY`, `GUARDIAN_CONSENT_FROM_EMAIL`, and `BAKENYE_PRIVACY_NOTICE_URL`. No guardian email is sent until a real HTTPS privacy notice and verified sender are configured.
+- The current onboarding entry is after Auth sign-up. This is not yet a compliant pre-collection guardian-consent gate for children. Before production use by 13–17-year-olds, move consent ahead of account creation and enforce it with a configured Supabase Auth before-user-created hook or a controlled server-side sign-up flow. A Flutter-only check is not sufficient.
+- Date of birth is self-declared; this is not independent identity verification.
+- Complete a DPIA, retention schedule, account-deletion integration and Ugandan privacy counsel/PDPO review.
+- Test the age-group boundaries, email delivery, expiry/reuse, existing-account lockout and RLS/trigger denials with dedicated test accounts.
