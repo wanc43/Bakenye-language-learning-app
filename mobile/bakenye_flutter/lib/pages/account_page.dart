@@ -85,7 +85,40 @@ class _AccountPageState extends State<AccountPage> {
         const SizedBox(height: 8),
         const Text('Browse and learn as a guest. An account will let you sync progress across devices.',
             style: TextStyle(color: Color(0xFF667085), height: 1.5)),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
+        Card(
+          elevation: 0,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.science_outlined, color: Color(0xFF8A6A2E)),
+                    SizedBox(width: 8),
+                    Text('Demo account overview',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Sample app data, not your personal learning record.',
+                  style: TextStyle(color: Color(0xFF667085), fontSize: 12),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: const [
+                    Expanded(child: _DemoStat(value: '2', label: 'Courses')),
+                    Expanded(child: _DemoStat(value: '3', label: 'Lessons')),
+                    Expanded(child: _DemoStat(value: '3', label: 'Practice checks')),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
         FutureBuilder<Set<String>>(
           future: LearningProgress.completedLessonIds(),
           builder: (context, snapshot) {
@@ -246,4 +279,27 @@ class _BackendNotice extends StatelessWidget {
       style: TextStyle(color: Color(0xFF604B2B), height: 1.5),
     ),
   );
+}
+
+
+class _DemoStat extends StatelessWidget {
+  const _DemoStat({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          Text(value,
+              style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF142B45))),
+          Text(label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 11, color: Color(0xFF667085))),
+        ],
+      );
 }
