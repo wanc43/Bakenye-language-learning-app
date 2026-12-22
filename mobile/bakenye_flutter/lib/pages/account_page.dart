@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/learning_progress.dart';
 import '../services/learning_repository.dart';
 import 'admin_console_page.dart';
+import 'member_profile_page.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key, required this.supabaseConfigured});
@@ -358,6 +359,20 @@ class _AccountPageState extends State<AccountPage> {
                 icon: const Icon(Icons.edit_outlined),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.badge_outlined),
+            title: const Text('Community profile'),
+            subtitle: const Text('Set your username, biography and privacy controls.'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => MemberProfilePage(user: user),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 14),
