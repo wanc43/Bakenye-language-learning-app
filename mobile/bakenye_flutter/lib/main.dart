@@ -223,7 +223,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
             onPressed: _toggleSounds, icon: Icon(_soundsEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded)),
           IconButton(tooltip: 'Notifications', onPressed: () => _showNotice(context, 'No new notifications.'),
             icon: const Icon(Icons.notifications_none_rounded)),
-          PopupMenuButton<int>(
+          if (MediaQuery.sizeOf(context).width < 900) PopupMenuButton<int>(
             tooltip: 'More sections',
             onSelected: _selectTab,
             itemBuilder: (context) => const [
@@ -250,7 +250,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
       }),
       bottomNavigationBar: MediaQuery.sizeOf(context).width >= 900
           ? null
-          : NavigationBar(selectedIndex: _selectedIndex,
+           : NavigationBar(selectedIndex: _selectedIndex < 5 ? _selectedIndex : 0,
               onDestinationSelected: _selectTab,
               destinations: _destinations.take(5).toList()),
     );
