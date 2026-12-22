@@ -219,6 +219,14 @@ class _BakenyeShellState extends State<BakenyeShell> {
             onPressed: _toggleSounds, icon: Icon(_soundsEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded)),
           IconButton(tooltip: 'Notifications', onPressed: () => _showNotice(context, 'No new notifications.'),
             icon: const Icon(Icons.notifications_none_rounded)),
+          PopupMenuButton<int>(
+            tooltip: 'More sections',
+            onSelected: _selectTab,
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 5, child: ListTile(leading: Icon(Icons.newspaper_outlined), title: Text('News'))),
+              PopupMenuItem(value: 6, child: ListTile(leading: Icon(Icons.person_outline_rounded), title: Text('Profile'))),
+            ],
+          ),
         ],
       ),
       body: LayoutBuilder(builder: (context, constraints) {
