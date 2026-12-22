@@ -59,8 +59,16 @@ class _AdminPublishingPageState extends State<AdminPublishingPage>
     final categories = news
         ? ['update', 'learning', 'heritage', 'community', 'partnership']
         : announcement ? ['community', 'learning', 'heritage', 'safety'] : <String>[];
-    var category = categories.isEmpty ? '' : (categories.contains(item?['category']) ? item!['category'].toString() : categories.first);
-    var publish = table == 'community_events' ? item?['status'] == 'published' : item?['is_published'] == true;
+    final existingCategory = item == null ? null : item['category']?.toString();
+    var category = categories.isEmpty
+        ? ''
+        : (categories.contains(existingCategory) ? existingCategory! : categories.first);
+    var publish = false;
+    if (table == 'community_events') {
+      publish = item?['status']?.toString() == 'published';
+    } else {
+      publish = item?['is_published'] == true;
+    }
     final key = GlobalKey<FormState>();
 
     final confirmed = await showDialog<bool>(
