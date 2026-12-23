@@ -361,10 +361,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     return '$type · $points point(s)\n$labels';
   }
 
-  Future<void> _editExercise(
-    Map<String, dynamic> lesson,
-    Map<String, dynamic> exercise,
-  ) async {
+  Future<void> _editExercise(Map<String, dynamic> exercise) async {
     if (exercise['exercise_type'] != 'multiple_choice') {
       _notice('This exercise type is viewable but not editable in this admin screen yet.');
       return;
@@ -497,7 +494,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 ? null
                 : PopupMenuButton<String>(
                     onSelected: (value) {
-                      if (value == 'edit') _editExercise(lesson, exercise);
+                      if (value == 'edit') _editExercise(exercise);
                       if (value == 'delete') _deleteExercise(exercise);
                     },
                     itemBuilder: (_) => [
