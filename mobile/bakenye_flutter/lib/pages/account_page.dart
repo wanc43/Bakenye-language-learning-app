@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/learning_progress.dart';
 import '../services/learning_repository.dart';
 import 'admin_console_page.dart';
+import 'admin_learning_page.dart';
 import 'member_profile_page.dart';
 import 'age_assurance_page.dart';
 
@@ -647,6 +648,33 @@ class _AccountPageState extends State<AccountPage> {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const AdminConsolePage(),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+        FutureBuilder<Map<String, dynamic>?>(
+          future: Supabase.instance.client
+              .from('profiles')
+              .select('role,status')
+              .eq('id', user.id)
+              .maybeSingle(),
+          builder: (context, snapshot) {
+            final profile = snapshot.data;
+            final canEditLearning = profile != null &&
+                ['admin', 'super_admin', 'historian'].contains(profile['role']) &&
+                profile['status'] == 'active';
+            if (!canEditLearning) return const SizedBox.shrink();
+            return Card(
+              child: ListTile(
+                leading: const Icon(Icons.menu_book_rounded),
+                title: const Text('Learning administration'),
+                subtitle: const Text('Create courses, edit lessons, review content and publish learning material.'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AdminLearningPage(),
                   ),
                 ),
               ),
