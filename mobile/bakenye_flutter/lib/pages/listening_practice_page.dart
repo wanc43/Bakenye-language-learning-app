@@ -4,6 +4,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../services/listening_audio_source.dart';
+
 /// Formative practice only; scored lesson attempts remain server-authoritative.
 class ListeningPracticePage extends StatefulWidget {
   const ListeningPracticePage({super.key});
@@ -40,12 +42,8 @@ class _ListeningPracticePageState extends State<ListeningPracticePage> {
     final seen = <String>{};
     return rows.map((r) => Map<String, dynamic>.from(r)).where((entry) {
       final gloss = (entry['english_gloss'] as String? ?? '').trim();
-      final directUrl = (entry['audio_url'] as String? ?? '').trim();
-      final storagePath = (entry['storage_path'] as String? ?? '').trim();
-      final hasPrivateStoragePath = storagePath.isNotEmpty;
-      final hasDirectHttpsUrl = directUrl.startsWith('https://');
       return gloss.isNotEmpty &&
-          (hasPrivateStoragePath || hasDirectHttpsUrl) &&
+          ListeningAudioSource.isPlayable(entry) &&
           seen.add(gloss.toLowerCase());
     }).toList(growable: false);
   }
@@ -55,8 +53,8 @@ class _ListeningPracticePageState extends State<ListeningPracticePage> {
     setState(() => _playing = true);
 
     try {
-      final path = (entry['storage_path'] as String? ?? '').trim();
-      final directUrl = (entry['audio_url'] as String? ?? '').trim();
+      final path = ListeningAudioSource.storagePath(entry);
+      final directUrl = ListeningAudioSource.directUrl(entry);
       // Private Storage paths take precedence. Never expose a service key;
       // the signed URL is generated with the current user's session.
       final url = path.isNotEmpty
