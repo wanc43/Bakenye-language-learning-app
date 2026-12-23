@@ -1,4 +1,8 @@
 name: Flutter Windows Desktop
+concurrency:
+  group: flutter-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 
 on:
   push:
