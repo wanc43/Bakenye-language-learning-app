@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'admin_vocabulary_page.dart';
+
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
 
@@ -502,6 +504,16 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           const Text('Course studio', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           const Text('Create and edit drafts, add exercises, review language content and publish approved lessons.'),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const AdminVocabularyPage(),
+              ),
+            ),
+            icon: const Icon(Icons.record_voice_over_rounded),
+            label: const Text('Manage vocabulary & recordings'),
+          ),
           const SizedBox(height: 12),
           FilledButton.icon(onPressed: _createCourse, icon: const Icon(Icons.add), label: const Text('Create course')),
           for (final course in data.courses)
