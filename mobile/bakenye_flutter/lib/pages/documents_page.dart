@@ -1,10 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:microsoft_viewer/microsoft_viewer.dart';
+import 'package:xml/xml.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -241,7 +242,7 @@ class _DocumentReaderPage extends StatefulWidget {
 class _DocumentReaderPageState extends State<_DocumentReaderPage> {
   PdfController? _pdfController;
   PdfControllerPinch? _pdfPinchController;
-  late final Future<Uint8List> _wordBytes;
+  late final Future<String> _wordText;
 
   @override
   void initState() {
@@ -254,7 +255,7 @@ class _DocumentReaderPageState extends State<_DocumentReaderPage> {
         _pdfPinchController = PdfControllerPinch(document: document);
       }
     } else {
-      _wordBytes = File(widget.document.path).readAsBytes();
+      _wordText = File(widget.document.path).readAsBytes().then(_extractDocxText);
     }
   }
 
@@ -327,8 +328,8 @@ class _DocumentReaderPageState extends State<_DocumentReaderPage> {
                 ),
               ],
             )
-          : FutureBuilder<Uint8List>(
-              future: _wordBytes,
+          : FutureBuilder<String>(
+              future: _wordText,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
                 if (snapshot.hasError || !snapshot.hasData) return const Center(child: Text('Could not read this Word document.'));
@@ -336,7 +337,16 @@ class _DocumentReaderPageState extends State<_DocumentReaderPage> {
                   color: const Color(0xFFE9EDF2),
                   child: Center(child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 980),
-                    child: Container(margin: const EdgeInsets.all(12), color: Colors.white, child: MicrosoftViewer(snapshot.data!, false)),
+                    child: Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
+                      color: Colors.white,
+                      child: SelectableText(
+                        snapshot.data!,
+                        style: const TextStyle(color: Color(0xFF202124), fontSize: 16, height: 1.65),
+                      ),
+                    ),
                   )),
                 );
               },
@@ -345,6 +355,24 @@ class _DocumentReaderPageState extends State<_DocumentReaderPage> {
   }
 }
 
+
+
+Future<String> _extractDocxText(Uint8List bytes) async {
+  final archive = ZipDecoder().decodeBytes(bytes);
+  final documentFile = archive.files.where((file) => file.name == 'word/document.xml').firstOrNull;
+  if (documentFile == null) {
+    throw const FormatException('This Word file does not contain a readable document body.');
+  }
+  final xmlBytes = documentFile.content;
+  if (xmlBytes is! List<int>) {
+    throw const FormatException('The Word document body is invalid.');
+  }
+  final xml = XmlDocument.parse(utf8.decode(xmlBytes));
+  final paragraphs = xml.findAllElements('w:p').map((paragraph) {
+    return paragraph.findAllElements('w:t').map((node) => node.innerText).join();
+  }).where((text) => text.isNotEmpty);
+  return paragraphs.join('\\n\\n');
+}
 
 class _PdfPageToolbar extends StatelessWidget {
   const _PdfPageToolbar({
