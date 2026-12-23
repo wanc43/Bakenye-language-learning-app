@@ -111,6 +111,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           'description': description.text.trim(),
           'level': level,
           'created_by': db.auth.currentUser?.id,
+          'is_demo': false,
         });
         _notice('Course draft created.');
         _refresh();
@@ -165,6 +166,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           'status': 'draft',
           'published_at': null,
           'review_status': 'pending',
+          'is_demo': false,
         }).eq('id', course['id']);
         _notice('Course updated.');
         _refresh();
@@ -214,6 +216,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           'xp_reward': 10,
           'content': text.isEmpty ? [] : [{'type': 'paragraph', 'text': text}],
           'created_by': db.auth.currentUser?.id,
+          'is_demo': false,
         });
         _notice('Lesson draft created.');
         _refresh();
@@ -263,6 +266,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           'status': 'draft',
           'published_at': null,
           'review_status': 'pending',
+          'is_demo': false,
         }).eq('id', lesson['id']);
         _notice('Lesson updated and returned to review.');
         _refresh();
@@ -331,6 +335,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           ],
           'explanation': explanation.text.trim(),
           'points': 1,
+          'is_demo': false,
         }).select('id').single();
         exerciseId = row['id'] as String;
         await db.from('learning_answer_keys').insert({
@@ -475,20 +480,22 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(lesson['title']?.toString() ?? ''),
                   subtitle: Text(_lessonSubtitle(lesson)),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (value) {
-                      if (value == 'edit') _editLesson(lesson);
-                      if (value == 'exercise') _createExercise(lesson);
-                      if (value == 'publish') _setLessonStatus(lesson, course, 'published');
-                      if (value == 'draft') _setLessonStatus(lesson, course, 'draft');
-                    },
-                    itemBuilder: (_) => [
-                      const PopupMenuItem(value: 'edit', child: Text('Edit lesson')),
-                      const PopupMenuItem(value: 'exercise', child: Text('Add exercise')),
-                      PopupMenuItem(value: lesson['status'] == 'published' ? 'draft' : 'publish',
-                        child: Text(lesson['status'] == 'published' ? 'Unpublish lesson' : 'Publish lesson')),
-                    ],
-                  ),
+                  trailing: lesson['is_demo'] == true
+                      ? const Chip(label: Text('Demo · read-only'))
+                      : PopupMenuButton<String>(
+                          onSelected: (value) {
+                            if (value == 'edit') _editLesson(lesson);
+                            if (value == 'exercise') _createExercise(lesson);
+                            if (value == 'publish') _setLessonStatus(lesson, course, 'published');
+                            if (value == 'draft') _setLessonStatus(lesson, course, 'draft');
+                          },
+                          itemBuilder: (_) => [
+                            const PopupMenuItem(value: 'edit', child: Text('Edit lesson')),
+                            const PopupMenuItem(value: 'exercise', child: Text('Add exercise')),
+                            PopupMenuItem(value: lesson['status'] == 'published' ? 'draft' : 'publish',
+                              child: Text(lesson['status'] == 'published' ? 'Unpublish lesson' : 'Publish lesson')),
+                          ],
+                        ),
                 ),
                 _reviewActions('learning_lessons', lesson),
               ]),
@@ -539,8 +546,11 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 children: [
                   Align(alignment: Alignment.centerLeft, child: Text(course['description']?.toString() ?? '')),
                   Wrap(spacing: 6, children: [
-                    OutlinedButton.icon(onPressed: () => _editCourse(course), icon: const Icon(Icons.edit_outlined), label: const Text('Edit course')),
-                    OutlinedButton.icon(onPressed: () => _createLesson(course), icon: const Icon(Icons.add), label: const Text('Add lesson')),
+                    if (course['is_demo'] != true) ...[
+                      OutlinedButton.icon(onPressed: () => _editCourse(course), icon: const Icon(Icons.edit_outlined), label: const Text('Edit course')),
+                      OutlinedButton.icon(onPressed: () => _createLesson(course), icon: const Icon(Icons.add), label: const Text('Add lesson')),
+                    ] else
+                      const Chip(label: Text('Demo seed · read-only')),
                     TextButton(onPressed: () => _setCourseStatus(course, course['status'] == 'published' ? 'draft' : 'published'),
                       child: Text(course['status'] == 'published' ? 'Unpublish course' : 'Publish course')),
                   ]),
