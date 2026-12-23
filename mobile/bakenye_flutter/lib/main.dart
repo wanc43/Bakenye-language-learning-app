@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pages/account_page.dart';
+import 'pages/documents_page.dart';
 import 'pages/published_learning_page.dart';
 import 'pages/explore_page.dart';
 import 'pages/community_page.dart';
@@ -198,6 +199,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
     NavigationDestination(icon: Icon(Icons.play_circle_outline_rounded), selectedIcon: Icon(Icons.play_circle_fill_rounded), label: 'Videos'),
     NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
     NavigationDestination(icon: Icon(Icons.newspaper_outlined), selectedIcon: Icon(Icons.newspaper_rounded), label: 'News'),
+    NavigationDestination(icon: Icon(Icons.folder_copy_outlined), selectedIcon: Icon(Icons.folder_copy_rounded), label: 'Files'),
     NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
   ];
 
@@ -210,7 +212,8 @@ class _BakenyeShellState extends State<BakenyeShell> {
       if (_visitedIndices.contains(3)) VideosPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
       if (_visitedIndices.contains(4)) CommunityPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
       if (_visitedIndices.contains(5)) NewsPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
-      if (_visitedIndices.contains(6)) ProfilePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(6)) const DocumentsPage() else const SizedBox.shrink(),
+      if (_visitedIndices.contains(7)) ProfilePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -228,7 +231,8 @@ class _BakenyeShellState extends State<BakenyeShell> {
             onSelected: _selectTab,
             itemBuilder: (context) => const [
               PopupMenuItem(value: 5, child: ListTile(leading: Icon(Icons.newspaper_outlined), title: Text('News'))),
-              PopupMenuItem(value: 6, child: ListTile(leading: Icon(Icons.person_outline_rounded), title: Text('Profile'))),
+              PopupMenuItem(value: 6, child: ListTile(leading: Icon(Icons.folder_copy_outlined), title: Text('Documents'))),
+              PopupMenuItem(value: 7, child: ListTile(leading: Icon(Icons.person_outline_rounded), title: Text('Profile'))),
             ],
           ),
         ],
@@ -367,6 +371,13 @@ class HomePage extends StatelessWidget {
           title: 'Bakenye News',
           subtitle: 'Read verified updates and announcements.',
           onTap: () => onNavigate(5),
+        ),
+        const SizedBox(height: 10),
+        _HomeDestinationCard(
+          icon: Icons.folder_copy_rounded,
+          title: 'Documents & files',
+          subtitle: 'Read PDF and Word documents in your personal library.',
+          onTap: () => onNavigate(6),
         ),
         const SizedBox(height: 10),
         _HomeDestinationCard(
