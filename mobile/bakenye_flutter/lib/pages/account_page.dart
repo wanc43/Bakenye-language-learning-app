@@ -62,6 +62,35 @@ class _AccountPageState extends State<AccountPage> {
           setState(() => _message = 'Complete age assurance and any required guardian consent before creating your account.');
           return;
         }
+        // Recheck the short-lived authorization immediately before signup.
+        // The server remains authoritative and consumes it on account creation.
+        final requestId = _signupRequestId;
+        if (requestId == null) {
+          setState(() {
+            _signupAuthorization = null;
+            _preSignupStatus = 'expired';
+            _message = 'Start age assurance again before registering.';
+          });
+          return;
+        }
+        final check = await Supabase.instance.client.functions.invoke(
+          'pre-signup-age-assurance',
+          body: {
+            'action': 'status',
+            'request_id': requestId,
+            'signup_authorization': _signupAuthorization,
+          },
+        );
+        if (!mounted) return;
+        final status = check.data is Map ? check.data['status'] : null;
+        if (status != 'authorized') {
+          setState(() {
+            _signupAuthorization = null;
+            _preSignupStatus = 'expired';
+            _message = 'Registration authorization expired or is no longer valid. Check age again.';
+          });
+          return;
+        }
         final response = await auth.signUp(
           email: email,
           password: password,
@@ -73,6 +102,10 @@ class _AccountPageState extends State<AccountPage> {
                 ? 'Account created. Check your email to confirm it, then sign in.'
                 : 'Account created and signed in.';
             _signupAuthorization = null;
+            _signupRequestId = null;
+            _preSignupStatus = null;
+            _dateOfBirth = null;
+            _guardianEmail.clear();
             _consentPoller?.cancel();
           });
         }
@@ -83,7 +116,17 @@ class _AccountPageState extends State<AccountPage> {
         }
       }
     } on AuthException catch (error) {
-      if (mounted) setState(() => _message = error.message);
+      if (mounted) {
+        setState(() {
+          _message = error.message;
+          if (_creatingAccount && error.message.toLowerCase().contains('database error')) {
+            _signupAuthorization = null;
+            _signupRequestId = null;
+            _preSignupStatus = 'expired';
+            _message = 'Account creation failed. Start age assurance again before retrying. If it persists, contact support.';
+          }
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _message =
@@ -155,11 +198,11 @@ class _AccountPageState extends State<AccountPage> {
       }
     } on FunctionException catch (error) {
       final details = error.details;
-      setState(() => _message = details is Map && details['error'] is String
+      if (mounted) setState(() => _message = details is Map && details['error'] is String
           ? details['error'] as String
           : 'Could not start age assurance. Check your connection and try again.');
     } catch (_) {
-      setState(() => _message = 'Could not start age assurance. Check your connection and try again.');
+      if (mounted) setState(() => _message = 'Could not start age assurance. Check your connection and try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -682,7 +725,7 @@ class _AccountPageState extends State<AccountPage> {
             ),
           ),
           const SizedBox(height: 10),
-          if (_preSignupStatus == null || _preSignupStatus == 'pending_guardian')
+          if (_preSignupStatus == null || _preSignupStatus == 'expired' || _preSignupStatus == 'pending_guardian')
             TextField(
               controller: _guardianEmail,
               keyboardType: TextInputType.emailAddress,
