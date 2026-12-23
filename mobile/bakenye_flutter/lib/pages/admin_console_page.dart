@@ -14,7 +14,7 @@ class AdminConsolePage extends StatefulWidget {
 
 class _AdminConsolePageState extends State<AdminConsolePage>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this);
+  late final TabController _tabs = TabController(length: 4, vsync: this);
   late Future<_AdminData> _data = _load();
 
   @override
@@ -62,6 +62,9 @@ class _AdminConsolePageState extends State<AdminConsolePage>
           .order('created_at').limit(50),
       db.from('video_clips').select('id,title,caption,storage_path,permission_confirmed,created_at')
           .eq('review_status', 'pending').order('created_at').limit(50),
+      db.from('community_documents')
+          .select('id,title,description,file_name,storage_path,mime_type,file_size,contributor_display_name,created_at')
+          .eq('review_status', 'pending').order('created_at').limit(50),
     ]);
     List<Map<String, dynamic>> rows(int index) =>
         (results[index] as List).map((row) =>
@@ -76,10 +79,30 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       events: rows(5),
       verificationRequests: rows(6),
       videos: rows(7),
+      documents: rows(8),
     );
   }
 
   void _refresh() => setState(() => _data = _load());
+
+  Future<void> _reviewDocument(String id, bool approve) async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      await Supabase.instance.client.from('community_documents').update({
+        'review_status': approve ? 'approved' : 'rejected',
+        'is_published': approve,
+        'reviewed_by': user.id,
+        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', id);
+      _message(approve
+          ? 'Document approved and published to the community library.'
+          : 'Document rejected.');
+      _refresh();
+    } catch (_) {
+      _message('Could not update this document. Check admin permissions.');
+    }
+  }
 
   Future<void> _reviewVideo(String id, bool approve) async {
     final user = Supabase.instance.client.auth.currentUser;
@@ -373,12 +396,14 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             Tab(text: 'Moderation', icon: Icon(Icons.shield_outlined)),
             Tab(text: 'Publishing', icon: Icon(Icons.publish_rounded)),
             Tab(text: 'Videos', icon: Icon(Icons.video_library_outlined)),
+            Tab(text: 'Documents', icon: Icon(Icons.description_outlined)),
           ]),
         ),
         body: TabBarView(controller: _tabs, children: [
           _moderationTab(data),
           _publishingTab(data),
           _videoModerationTab(data),
+          _documentModerationTab(data),
         ]),
       );
     },
@@ -422,6 +447,52 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             ]),
           ],
         ))),
+    ],
+  );
+
+  Widget _documentModerationTab(_AdminData data) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      Text('Documents awaiting review · ${data.documents.length}',
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      if (data.documents.isEmpty)
+        const _AdminEmpty('No community documents are waiting for review.'),
+      for (final document in data.documents)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(document['title']?.toString() ?? 'Untitled document',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 4),
+                Text('Contributor: ${document['contributor_display_name'] ?? 'Bakenye member'}'),
+                Text('File: ${document['file_name'] ?? ''}'),
+                Text('Format: ${document['mime_type'] == 'application/pdf' ? 'PDF' : 'Word document'} · ${((document['file_size'] as num?)?.toInt() ?? 0) ~/ 1024} KB'),
+                if ((document['description'] ?? '').toString().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(document['description'].toString()),
+                ],
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(child: OutlinedButton.icon(
+                    onPressed: () => _reviewDocument(document['id'].toString(), false),
+                    icon: const Icon(Icons.close_rounded),
+                    label: const Text('Reject'),
+                  )),
+                  const SizedBox(width: 8),
+                  Expanded(child: FilledButton.icon(
+                    onPressed: () => _reviewDocument(document['id'].toString(), true),
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text('Approve & publish'),
+                  )),
+                ]),
+              ],
+            ),
+          ),
+        ),
     ],
   );
 
@@ -603,6 +674,7 @@ class _AdminData {
     this.events = const [],
     this.verificationRequests = const [],
     this.videos = const [],
+    this.documents = const [],
   });
   final bool allowed;
   final List<Map<String, dynamic>> culturalSubmissions;
@@ -613,6 +685,7 @@ class _AdminData {
   final List<Map<String, dynamic>> events;
   final List<Map<String, dynamic>> verificationRequests;
   final List<Map<String, dynamic>> videos;
+  final List<Map<String, dynamic>> documents;
 }
 
 class _AdminEmpty extends StatelessWidget {
