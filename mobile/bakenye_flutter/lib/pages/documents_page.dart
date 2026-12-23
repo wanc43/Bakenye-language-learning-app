@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfx/pdfx.dart';
@@ -93,8 +94,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
         type: FileType.custom,
         allowedExtensions: const ['pdf', 'docx'],
       );
-      if (picked == null || picked.files.isEmpty) return;
-      final file = picked.files.first;
+      if (picked.isEmpty) return;
+      final file = picked.first;
       final extension = (file.extension ?? '').toLowerCase();
       if (!['pdf', 'docx'].contains(extension)) {
         _notice('Choose a PDF or Word (.docx) document.');
