@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pages/account_page.dart';
 import 'pages/published_learning_page.dart';
@@ -109,17 +108,6 @@ class _BakenyeAppState extends State<BakenyeApp> {
       _learningSyncService = LearningSyncService(Supabase.instance.client);
       unawaited(_learningSyncService!.start());
     }
-  }
-
-  @override
-  void dispose() {
-    unawaited(_learningSyncService?.dispose());
-    super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _startupStopwatch.isRunning) {
         _startupStopwatch.stop();
@@ -128,6 +116,12 @@ class _BakenyeAppState extends State<BakenyeApp> {
         );
       }
     });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_learningSyncService?.dispose());
+    super.dispose();
   }
 
   Future<void> _setThemeMode(ThemeMode mode) async {
