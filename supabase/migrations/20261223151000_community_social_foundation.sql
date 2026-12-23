@@ -122,7 +122,7 @@ grant select, insert, update on public.member_profiles to authenticated;
 grant select, insert, delete on public.member_blocks to authenticated;
 grant select, insert, update on public.direct_message_requests to authenticated;
 grant select, insert on public.direct_conversations to authenticated;
-grant select, insert, update on public.direct_messages to authenticated;
+grant select, insert on public.direct_messages to authenticated;
 grant select, insert, update on public.community_groups to authenticated;
 grant select, insert, update, delete on public.community_group_members to authenticated;
 grant select, insert on public.community_group_messages to authenticated;
@@ -225,7 +225,7 @@ create policy groups_read_active_public_or_member
   )));
 create policy groups_insert_own
   on public.community_groups for insert to authenticated
-  with check (created_by = (select auth.uid()));
+  with check (created_by = (select auth.uid()) and (select private.is_age_assured((select auth.uid()))));
 create policy groups_update_owner
   on public.community_groups for update to authenticated
   using (created_by = (select auth.uid()))
