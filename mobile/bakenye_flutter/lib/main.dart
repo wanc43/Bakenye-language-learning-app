@@ -141,9 +141,9 @@ class _BakenyeAppState extends State<BakenyeApp> {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: lightScheme,
-        scaffoldBackgroundColor: const Color(0xFFF7F8FA),
+        scaffoldBackgroundColor: const Color(0xFFF7F5EF),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF7F8FA),
+          backgroundColor: Color(0xFFF7F5EF),
           foregroundColor: navy,
           elevation: 0,
           centerTitle: false,
@@ -268,6 +268,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
     NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
     NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
     NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
+    NavigationDestination(icon: Icon(Icons.library_music_outlined), selectedIcon: Icon(Icons.library_music_rounded), label: 'Music'),
     NavigationDestination(icon: Icon(Icons.play_circle_outline_rounded), selectedIcon: Icon(Icons.play_circle_fill_rounded), label: 'Videos'),
     NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
     NavigationDestination(icon: Icon(Icons.newspaper_outlined), selectedIcon: Icon(Icons.newspaper_rounded), label: 'News'),
@@ -280,10 +281,11 @@ class _BakenyeShellState extends State<BakenyeShell> {
       if (_visitedIndices.contains(0)) HomePage(onNavigate: _selectTab) else const SizedBox.shrink(),
       if (_visitedIndices.contains(1)) LearningPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
       if (_visitedIndices.contains(2)) ExplorePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
-      if (_visitedIndices.contains(3)) VideosPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
-      if (_visitedIndices.contains(4)) CommunityPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
-      if (_visitedIndices.contains(5)) NewsPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
-      if (_visitedIndices.contains(6)) ProfilePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(3)) const LukenyeMusicPage() else const SizedBox.shrink(),
+      if (_visitedIndices.contains(4)) VideosPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(5)) CommunityPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(6)) NewsPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(7)) ProfilePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -327,7 +329,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
                 } else {
                   showModalBottomSheet<void>(context: context, builder: (sheetContext) => SafeArea(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      for (final i in [4, 5, 6])
+                      for (final i in [4, 5, 6, 7])
                         ListTile(leading: _destinations[i].icon, title: Text(_destinations[i].label),
                           selected: _selectedIndex == i, onTap: () {
                             Navigator.of(sheetContext).pop();
@@ -441,13 +443,13 @@ class HomePage extends StatelessWidget {
           icon: Icons.library_music_rounded,
           title: 'Lukenye music',
           subtitle: 'Listen to music and audio shared in the app.',
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LukenyeMusicPage())),
+          onTap: () => onNavigate(3),
         ),
         _HomeDestinationCard(
           icon: Icons.groups_rounded,
           title: 'Community hub',
           subtitle: 'Join moderated discussions and find cultural events.',
-          onTap: () => onNavigate(4),
+          onTap: () => onNavigate(6),
         ),
         const SizedBox(height: 10),
         _HomeDestinationCard(
@@ -461,7 +463,7 @@ class HomePage extends StatelessWidget {
           icon: Icons.play_circle_fill_rounded,
           title: 'Community videos',
           subtitle: 'Watch short clips shared by the community.',
-          onTap: () => onNavigate(3),
+          onTap: () => onNavigate(4),
         ),
         const SizedBox(height: 20),
         Text(
