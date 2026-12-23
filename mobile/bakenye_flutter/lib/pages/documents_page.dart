@@ -41,7 +41,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
 
   Future<Directory> _documentsDirectory() async {
     final root = await getApplicationDocumentsDirectory();
-    final directory = Directory('\${root.path}\${Platform.pathSeparator}BakenyeDocuments');
+    final directory = Directory('${root.path}${Platform.pathSeparator}BakenyeDocuments');
     if (!await directory.exists()) await directory.create(recursive: true);
     return directory;
   }
@@ -88,7 +88,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
         final extension = (picked.extension ?? '').toLowerCase();
         if (!['pdf', 'docx'].contains(extension)) continue;
         if (picked.size > _maxFileBytes) {
-          _notice('\${picked.name} is larger than the 60 MB limit.');
+          _notice('${picked.name} is larger than the 60 MB limit.');
           continue;
         }
         Uint8List? bytes = picked.bytes;
@@ -96,12 +96,12 @@ class _DocumentsPageState extends State<DocumentsPage> {
           bytes = await File(picked.path!).readAsBytes();
         }
         if (bytes == null) {
-          _notice('Could not read \${picked.name}. Try selecting it again.');
+          _notice('Could not read ${picked.name}. Try selecting it again.');
           continue;
         }
         final originalName = picked.name.split(RegExp(r'[/\\]')).last;
-        final storedName = '\${DateTime.now().microsecondsSinceEpoch}_$originalName';
-        final destination = File('\${directory.path}\${Platform.pathSeparator}$storedName');
+        final storedName = '${DateTime.now().microsecondsSinceEpoch}_$originalName';
+        final destination = File('${directory.path}${Platform.pathSeparator}$storedName');
         await destination.writeAsBytes(bytes, flush: true);
         _documents.insert(0, _LocalDocument(
           name: originalName,
@@ -114,7 +114,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
       }
       await _saveDocuments();
       if (mounted) setState(() {});
-      if (imported > 0) _notice('$imported document\${imported == 1 ? '' : 's'} added.');
+      if (imported > 0) _notice('$imported document${imported == 1 ? '' : 's'} added.');
     } catch (error) {
       _notice('Import failed: $error');
     } finally {
@@ -127,7 +127,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Remove document?'),
-        content: Text('" \${document.name}" will be removed from this device.'),
+        content: Text('" ${document.name}" will be removed from this device.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Remove')),
@@ -206,7 +206,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                   sliver: SliverToBoxAdapter(child: Row(children: [
                     Text('My library', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.primary)),
                     const Spacer(),
-                    Text('\${_documents.length} files', style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
+                    Text('${_documents.length} files', style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
                   ])),
                 ),
                 if (visible.isEmpty)
@@ -285,7 +285,7 @@ class _DocumentReaderPageState extends State<DocumentReaderPage> {
                 pageLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
                 errorBuilder: (_, error) => Center(child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text('Could not open this PDF.\\n$error', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+                  child: Text('Could not open this PDF.\n$error', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
                 )),
               ),
             )
@@ -328,7 +328,7 @@ class _DocumentTile extends StatelessWidget {
         ),
         title: Text(document.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Padding(padding: const EdgeInsets.only(top: 5), child: Text(
-          '\${isPdf ? 'PDF document' : 'Word document'}  •  \${_formatBytes(document.size)}  •  \${_formatDate(document.addedAt)}',
+          '${isPdf ? 'PDF document' : 'Word document'}  •  ${_formatBytes(document.size)}  •  ${_formatDate(document.addedAt)}',
           maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11),
         )),
         trailing: PopupMenuButton<String>(
@@ -388,11 +388,11 @@ class _LocalDocument {
 
 String _formatBytes(int bytes) {
   if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) return '\${(bytes / 1024).toStringAsFixed(0)} KB';
-  return '\${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
 String _formatDate(DateTime date) {
   final local = date.toLocal();
-  return '\${local.day.toString().padLeft(2, '0')}/\${local.month.toString().padLeft(2, '0')}/\${local.year}';
+  return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
 }
