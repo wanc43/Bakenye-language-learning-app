@@ -245,6 +245,10 @@ class _DocumentsPageState extends State<DocumentsPage> {
         builder: (context, snapshot) {
           final mine = snapshot.data == null ? <Map<String, dynamic>>[] : snapshot.data![1];
           final community = snapshot.data == null ? <Map<String, dynamic>>[] : snapshot.data![0];
+          final mineIds = mine.map((document) => document['id']).toSet();
+          final communityOnly = community
+              .where((document) => !mineIds.contains(document['id']))
+              .toList(growable: false);
           return RefreshIndicator(
             onRefresh: _refresh,
             child: ListView(
@@ -318,10 +322,10 @@ class _DocumentsPageState extends State<DocumentsPage> {
                   const SizedBox(height: 24),
                   const _LibraryHeading(title: 'Community library', subtitle: 'Documents approved for everyone to read'),
                   const SizedBox(height: 10),
-                  if (community.isEmpty)
+                  if (communityOnly.isEmpty)
                     const _LibraryNotice(text: 'No documents have been approved for publication yet. Contributed files will appear here after review.')
                   else
-                    for (final document in community)
+                    for (final document in communityOnly)
                       _CommunityDocumentCard(document: document, onTap: () => _open(document), showStatus: false),
                 ],
               ],
