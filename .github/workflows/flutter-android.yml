@@ -57,13 +57,24 @@ jobs:
       - name: Widget tests
         run: flutter test
 
-      - name: Build debug APK
-        run: flutter build apk --debug
+      - name: Build release APK
+        run: flutter build apk --release
 
-      - name: Upload APK
+      - name: Build release App Bundle
+        run: flutter build appbundle --release
+
+      - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: bakenye-android-debug-apk
-          path: mobile/bakenye_flutter/build/app/outputs/flutter-apk/app-debug.apk
+          name: bakenye-android-release-apk
+          path: mobile/bakenye_flutter/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload release App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: bakenye-android-release-aab
+          path: mobile/bakenye_flutter/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
