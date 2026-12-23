@@ -449,14 +449,14 @@ class HomePage extends StatelessWidget {
           icon: Icons.groups_rounded,
           title: 'Community hub',
           subtitle: 'Join moderated discussions and find cultural events.',
-          onTap: () => onNavigate(6),
+          onTap: () => onNavigate(5),
         ),
         const SizedBox(height: 10),
         _HomeDestinationCard(
           icon: Icons.newspaper_rounded,
           title: 'Bakenye News',
           subtitle: 'Read verified updates and announcements.',
-          onTap: () => onNavigate(5),
+          onTap: () => onNavigate(6),
         ),
         const SizedBox(height: 10),
         _HomeDestinationCard(
