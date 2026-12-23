@@ -247,7 +247,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
       if (_visitedIndices.contains(4)) CommunityPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
       if (_visitedIndices.contains(5)) NewsPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
       if (_visitedIndices.contains(6)) LukenyeMusicPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
-      if (_visitedIndices.contains(7)) const DocumentsPage() else const SizedBox.shrink(),
+      if (_visitedIndices.contains(7)) DocumentsPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
       if (_visitedIndices.contains(8)) ProfilePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
     ];
     return Scaffold(
