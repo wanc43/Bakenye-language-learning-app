@@ -24,20 +24,36 @@ class _DocumentsPageState extends State<DocumentsPage> {
   static const _bucket = 'community-documents';
   static const _maxBytes = 25 * 1024 * 1024;
   late Future<List<List<Map<String, dynamic>>>> _library;
+  StreamSubscription<AuthState>? _authSubscription;
   bool _uploading = false;
 
   @override
   void initState() {
     super.initState();
     _library = _loadLibrary();
+    _listenForAuthChanges();
+  }
+
+  void _listenForAuthChanges() {
+    if (!widget.supabaseConfigured || _authSubscription != null) return;
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
+      if (mounted) _refresh();
+    });
   }
 
   @override
   void didUpdateWidget(covariant DocumentsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.supabaseConfigured && widget.supabaseConfigured) {
+      _listenForAuthChanges();
       setState(() => _library = _loadLibrary());
     }
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
   }
 
   Future<List<List<Map<String, dynamic>>>> _loadLibrary() async {
