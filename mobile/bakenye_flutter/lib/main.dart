@@ -414,7 +414,7 @@ class HomePage extends StatelessWidget {
         _HomeDestinationCard(
           icon: Icons.folder_copy_rounded,
           title: 'Documents & files',
-          subtitle: 'Read PDF and Word documents in your personal library.',
+          subtitle: 'Read community PDFs and Word documents, and contribute resources.',
           onTap: () => onNavigate(7),
         ),
         const SizedBox(height: 10),
