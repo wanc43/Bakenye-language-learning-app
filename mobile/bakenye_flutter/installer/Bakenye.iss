@@ -20,7 +20,6 @@ WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
 Uninstallable=yes
-UninstallPreviousVersion=yes
 UsePreviousAppDir=yes
 Compression=lzma2
 SolidCompression=yes
