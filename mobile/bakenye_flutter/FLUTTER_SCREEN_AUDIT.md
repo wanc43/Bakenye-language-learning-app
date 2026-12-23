@@ -9,7 +9,7 @@ This is a source-level audit. It does not claim physical-device usability, produ
 | Area | Current implementation | Audit result / gap |
 |---|---|---|
 | Home | Static landing/dashboard in `lib/main.dart`; shortcuts navigate to app sections. | Present, but content is mostly hard-coded rather than personalized or live. |
-| Learn | Published course, lesson, exercise and game-challenge views; server-side scoring/progress/streak RPCs. | Core learning flow exists. The repository README states that the live learning tables currently have no published course/lesson/exercise rows, so a learner can still encounter an empty catalogue. A separate `LearningDashboardPage` implementation exists but is not wired into the current shell navigation. |
+| Learn | Published course, lesson, exercise and game-challenge views; server-side scoring/progress/streak RPCs; Course Manager for admins. | Live Supabase inspection found 3 courses and 9 published lessons. The protected Course Manager now creates/edits courses, lessons and multiple-choice exercises. A separate `LearningDashboardPage` implementation exists but is not wired into current shell navigation. |
 | Vocabulary & pronunciation | Vocabulary entries loaded from `learning_pronunciation_entries`; audio playback. | Reachable through Explore, not a primary destination. Authentic reviewed entries/audio are required before this feels complete. |
 | Explore | Published cultural records, filtering, record detail, submissions, contributor verification. | Present; depends on approved archive records and storage access. |
 | Lukenye music | Track list from `lukenye_music_tracks` and `learning_media_assets`; audio playback. | Present but nested under Explore rather than directly reachable from the main navigation. |
@@ -17,8 +17,8 @@ This is a source-level audit. It does not claim physical-device usability, produ
 | News | Reads published rows from `app_news`; article detail. | Read-only news feed exists. Admin publishing is in the Admin Console. |
 | Videos | Approved clip feed, consent-confirmed member submissions, signed playback URLs. | Present; upload/playback and codec behaviour still need real-device testing. |
 | Profile & account | Email/password auth, adult attestation at signup, sign-out, display-name edit, password reset, learning progress. | Basic account page exists. Rich member profiles and community discovery are not implemented in the Flutter UI. |
-| Admin Console | Moderation, publishing, video review; access gated by active admin/super-admin profile role. | Present. It does not yet provide a Course Manager for creating/editing/publishing courses, lessons and exercises. |
-| Offline learning | Pending attempt/answers saved locally with an idempotency request ID for safe retry. | Partial resilience only. Course content is not cached and learners cannot complete lessons offline. |
+| Admin Console | Moderation, publishing, video review and Course Manager; access gated by active admin/super-admin profile role. | Course Manager is reachable from the Admin Console. Supabase RLS remains the enforcement boundary for course, lesson, exercise and private answer-key writes. |
+| Offline learning | Published courses, lessons and learner-visible exercises cached locally; one-tap course download; pending attempts queued with an idempotency request ID and retried on reconnect, sign-in and app resume. | Learners can read cached lessons and complete cached exercises offline. Answer keys are never cached; scoring remains server-side. Signed media URLs are stripped from the offline cache and audio/video may require a connection. Device-level offline/reconnect testing remains outstanding. |
 
 ## Startup measurement
 
