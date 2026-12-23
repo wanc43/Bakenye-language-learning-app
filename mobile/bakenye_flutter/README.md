@@ -4,7 +4,7 @@ This is a native Flutter Android application, kept separate from the existing Re
 
 ## Current mobile scope
 
-- Home, Learn, Explore, Videos, Community, News and Profile sections.
+- Home, Learn, Explore, Videos, Community, News, Documents and Profile sections.
 - Responsive navigation: bottom destinations on mobile and a persistent navigation rail on Windows/desktop.
 - Navy, ivory and gold visual theme with light/dark modes.
 - A moderated vertical video feed with private clip uploads, admin preview/review and approved playback.
@@ -31,6 +31,10 @@ The video feed reads only approved, published rows from `video_clips`. Signed-in
 
 The shell keeps visited tabs mounted so switching destinations does not repeatedly recreate pages and re-run their initial data loads. Preferences initialize in parallel, and the app shows its startup screen immediately while local preferences and Supabase initialize.
 
+## Documents library
+
+The Documents section imports PDF (`.pdf`) and modern Word (`.docx`) files into the app's private local documents directory. The library remembers imported files between app launches, supports search and removal, and opens PDFs with page navigation and mobile pinch-to-zoom. DOCX files are rendered in read-only mode. Legacy `.doc` files, document editing, annotations, OCR, cloud sync and cross-device backup are not included in this first version. Imported documents are stored on the device and are not uploaded to Supabase.
+
 ## Offline behaviour
 
 This is not full offline learning. Published lessons and exercises are fetched from Supabase, and submissions require connectivity. The app only stores an unconfirmed submission locally so it can be retried safely when connectivity returns. It does not score or complete lessons offline.
@@ -43,6 +47,8 @@ Install Flutter stable, then run:
 cd mobile/bakenye_flutter
 flutter create --platforms=android --org org.bakenye --project-name bakenye --no-pub .
 flutter pub get
+# Windows only: configure PDFium before building the Windows desktop target
+dart run pdfx:install_windows
 flutter analyze
 flutter test
 flutter build apk --debug
