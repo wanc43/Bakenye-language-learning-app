@@ -84,7 +84,7 @@ class _SocialHubPageState extends State<SocialHubPage> {
   @override
   Widget build(BuildContext context) {
     if (!signedIn) return const Center(child: Text('Sign in to access the adult community.'));
-    return DefaultTabController(length: 4, child: Column(children: [
+    return DefaultTabController(length: 5, child: Column(children: [
       ListTile(
         leading: const CircleAvatar(child: Icon(Icons.person_outline)),
         title: Text(profile?['display_name']?.toString() ?? 'Member profile'),
@@ -92,11 +92,11 @@ class _SocialHubPageState extends State<SocialHubPage> {
         trailing: IconButton(onPressed: editProfile, icon: const Icon(Icons.edit_outlined)),
       ),
       const TabBar(isScrollable: true, tabs: [
-        Tab(text: 'Discover'), Tab(text: 'Messages'), Tab(text: 'Groups'), Tab(text: 'Alerts'),
+        Tab(text: 'Discover'), Tab(text: 'Messages'), Tab(text: 'Groups'), Tab(text: 'Alerts'), Tab(text: 'Blocked'),
       ]),
       Expanded(child: TabBarView(children: [
         _SocialList(kind: 'discover'), _SocialList(kind: 'messages'),
-        _SocialList(kind: 'groups'), _SocialList(kind: 'notifications'),
+        _SocialList(kind: 'groups'), _SocialList(kind: 'notifications'), _SocialList(kind: 'blocked'),
       ])),
     ]));
   }
@@ -134,8 +134,11 @@ class _SocialListState extends State<_SocialList> {
         case 'groups':
           data = await db.from('community_groups').select('id,name,description,visibility,created_at').eq('is_active', true).eq('visibility', 'listed').order('name').limit(100);
           break;
-        default:
+        case 'notifications':
           data = await db.from('app_notifications').select('id,notification_type,title,body,entity_id,is_read,created_at').eq('user_id', uid).order('created_at', ascending: false).limit(100);
+          break;
+        default:
+          data = await db.from('user_blocks').select('blocked_id,created_at').eq('blocker_id', uid).order('created_at', ascending: false).limit(100);
       }
       if (mounted) setState(() { rows = data.cast<Map<String, dynamic>>(); loading = false; });
     } catch (_) {
@@ -249,6 +252,22 @@ class _SocialListState extends State<_SocialList> {
     details.dispose();
   }
 
+
+  Future<void> unblockMember(Map<String, dynamic> row) async {
+    final confirmed = await showDialog<bool>(context: context, builder: (d) => AlertDialog(
+      title: const Text('Unblock this member?'),
+      content: const Text('They may be able to contact you again if other community rules allow it.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Unblock')),
+      ],
+    ));
+    if (confirmed != true) return;
+    await action(() async {
+      await db.from('user_blocks').delete().eq('blocker_id', uid).eq('blocked_id', row['blocked_id']);
+    });
+  }
+
   Future<void> markNotificationRead(Map<String, dynamic> row) async {
     await action(() async {
       await db.from('app_notifications').update({'is_read': true})
@@ -299,7 +318,7 @@ class _SocialListState extends State<_SocialList> {
       if (rows.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('Nothing here yet.')),
       for (final row in rows)
         Card(child: ListTile(
-          title: Text((row['display_name'] ?? row['name'] ?? row['title'] ?? row['intro_message'] ?? 'Message request').toString()),
+          title: Text((widget.kind == 'blocked' ? 'Blocked member · ${row['blocked_id'].toString().substring(0, 8)}' : (row['display_name'] ?? row['name'] ?? row['title'] ?? row['intro_message'] ?? 'Message request')).toString()),
           subtitle: Text((row['bio'] ?? row['description'] ?? row['body'] ?? row['username'] ?? row['status'] ?? '').toString()),
           onTap: widget.kind == 'groups' ? () => openGroup(row) : widget.kind == 'messages' && row['status'] == 'accepted' ? () => openChat(row) : widget.kind == 'notifications' && row['is_read'] != true ? () => markNotificationRead(row) : null,
           trailing: widget.kind == 'discover'
@@ -317,7 +336,7 @@ class _SocialListState extends State<_SocialList> {
                 ])
               : widget.kind == 'messages' && row['sender_id'] == uid && row['status'] == 'pending'
               ? IconButton(tooltip: 'Cancel request', icon: const Icon(Icons.cancel_outlined), onPressed: () => respond(row, 'cancelled'))
-              : widget.kind == 'notifications' && row['is_read'] != true ? const Icon(Icons.mark_email_unread_outlined) : widget.kind == 'notifications' ? const Icon(Icons.mark_email_read_outlined) : null,
+              : widget.kind == 'notifications' && row['is_read'] != true ? const Icon(Icons.mark_email_unread_outlined) : widget.kind == 'notifications' ? const Icon(Icons.mark_email_read_outlined) : widget.kind == 'blocked' ? TextButton(onPressed: () => unblockMember(row), child: const Text('Unblock')) : null,
         )),
     ]));
   }
