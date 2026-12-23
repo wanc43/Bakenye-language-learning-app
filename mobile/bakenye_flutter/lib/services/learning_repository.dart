@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'learning_content_cache.dart';
+
 class MobileLearningCourse {
   const MobileLearningCourse({
     required this.id,
@@ -225,39 +227,77 @@ class LearningRepository {
       });
 
   Future<List<MobileLearningCourse>> getPublishedCourses() async {
-    final rows = await _client
-        .from('learning_courses')
-        .select('id, slug, title, description, level')
-        .eq('status', 'published')
-        .order('sort_order')
-        .order('title');
-    return rows
-        .map((row) => MobileLearningCourse.fromMap(row))
-        .toList(growable: false);
+    try {
+      final rows = await _client
+          .from('learning_courses')
+          .select('id, slug, title, description, level')
+          .eq('status', 'published')
+          .order('sort_order')
+          .order('title');
+      final maps = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      await LearningContentCache.save('courses', maps);
+      return maps.map(MobileLearningCourse.fromMap).toList(growable: false);
+    } catch (_) {
+      final cached = await LearningContentCache.read('courses');
+      if (cached != null) {
+        return cached.map(MobileLearningCourse.fromMap).toList(growable: false);
+      }
+      rethrow;
+    }
   }
 
   Future<List<MobileLearningLesson>> getPublishedLessons(String courseId) async {
-    final rows = await _client
-        .from('learning_lessons')
-        .select('id, course_id, slug, title, summary, lesson_order, estimated_minutes, xp_reward, content')
-        .eq('course_id', courseId)
-        .eq('status', 'published')
-        .order('lesson_order');
-    return rows
-        .map((row) => MobileLearningLesson.fromMap(row))
-        .toList(growable: false);
+    final key = 'lessons.$courseId';
+    try {
+      final rows = await _client
+          .from('learning_lessons')
+          .select('id, course_id, slug, title, summary, lesson_order, estimated_minutes, xp_reward, content')
+          .eq('course_id', courseId)
+          .eq('status', 'published')
+          .order('lesson_order');
+      final maps = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      await LearningContentCache.save(key, maps);
+      return maps.map(MobileLearningLesson.fromMap).toList(growable: false);
+    } catch (_) {
+      final cached = await LearningContentCache.read(key);
+      if (cached != null) {
+        return cached.map(MobileLearningLesson.fromMap).toList(growable: false);
+      }
+      rethrow;
+    }
   }
 
   Future<List<MobileLearningExercise>> getPublishedExercises(
       String lessonId) async {
-    final rows = await _client
-        .from('learning_exercises')
-        .select('id, lesson_id, exercise_order, exercise_type, prompt, options, explanation, points')
-        .eq('lesson_id', lessonId)
-        .order('exercise_order');
-    return rows
-        .map((row) => MobileLearningExercise.fromMap(row))
-        .toList(growable: false);
+    final key = 'exercises.$lessonId';
+    try {
+      final rows = await _client
+          .from('learning_exercises')
+          .select('id, lesson_id, exercise_order, exercise_type, prompt, options, explanation, points')
+          .eq('lesson_id', lessonId)
+          .order('exercise_order');
+      final maps = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      await LearningContentCache.save(key, maps);
+      return maps.map(MobileLearningExercise.fromMap).toList(growable: false);
+    } catch (_) {
+      final cached = await LearningContentCache.read(key);
+      if (cached != null) {
+        return cached.map(MobileLearningExercise.fromMap).toList(growable: false);
+      }
+      rethrow;
+    }
+  }
+
+  /// Downloads every published lesson and its learner-visible exercises.
+  /// Answer keys are never requested or stored on the device.
+  Future<int> downloadCourseForOffline(String courseId) async {
+    final lessons = await getPublishedLessons(courseId);
+    var exerciseCount = 0;
+    for (final lesson in lessons) {
+      final exercises = await getPublishedExercises(lesson.id);
+      exerciseCount += exercises.length;
+    }
+    return lessons.length + exerciseCount;
   }
 
   Future<List<MobileLearningProgress>> getMyProgress() async {
