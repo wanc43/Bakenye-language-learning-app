@@ -12,6 +12,15 @@ class _NewsPageState extends State<NewsPage> {
   late Future<List<Map<String,dynamic>>> _news;
   @override
   void initState() { super.initState(); _news = _load(); }
+
+  @override
+  void didUpdateWidget(covariant NewsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.supabaseConfigured && widget.supabaseConfigured) {
+      setState(() => _news = _load());
+    }
+  }
+
   Future<List<Map<String,dynamic>>> _load() async {
     if (!widget.supabaseConfigured) return [];
     final rows = await Supabase.instance.client.from('app_news')
