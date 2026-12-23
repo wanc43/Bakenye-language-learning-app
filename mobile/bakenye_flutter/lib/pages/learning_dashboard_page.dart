@@ -22,14 +22,25 @@ class _LearningDashboardPageState extends State<LearningDashboardPage> {
   }
 
   Future<_DashboardData> _load() async {
-    final courses = await widget.repository.getPublishedCourses();
-    final progress = await widget.repository.getMyProgress();
-    final streak = await widget.repository.getMyStreak();
-    final lessonsByCourse = <String, List<MobileLearningLesson>>{};
-    for (final course in courses) {
-      lessonsByCourse[course.id] =
-          await widget.repository.getPublishedLessons(course.id);
-    }
+    // Independent requests run concurrently instead of serially.
+    final initial = await Future.wait([
+      widget.repository.getPublishedCourses(),
+      widget.repository.getMyProgress(),
+      widget.repository.getMyStreak(),
+    ]);
+    final courses = initial[0] as List<MobileLearningCourse>;
+    final progress = initial[1] as List<MobileLearningProgress>;
+    final streak = initial[2] as MobileLearningStreak;
+
+    final lessonLists = await Future.wait(
+      courses.map((course) =>
+          widget.repository.getPublishedLessons(course.id)),
+    );
+    final lessonsByCourse = <String, List<MobileLearningLesson>>{
+      for (var index = 0; index < courses.length; index++)
+        courses[index].id: lessonLists[index],
+    };
+
     return _DashboardData(
       courses: courses,
       lessonsByCourse: lessonsByCourse,
