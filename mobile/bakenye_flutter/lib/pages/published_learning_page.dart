@@ -320,15 +320,8 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
     _restorePendingAttempt();
   }
 
-  Future<List<Map<String, dynamic>>> _loadGames() async {
-    final rows = await Supabase.instance.client
-        .from('learning_game_challenges')
-        .select('id, title, game_type, instructions')
-        .eq('lesson_id', widget.lesson.id)
-        .eq('is_published', true)
-        .order('sort_order');
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
-  }
+  Future<List<Map<String, dynamic>>> _loadGames() =>
+      widget.repository.getPublishedGameChallenges(widget.lesson.id);
   Future<void> _restorePendingAttempt() async {
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null) {
