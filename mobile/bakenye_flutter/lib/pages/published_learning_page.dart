@@ -18,15 +18,46 @@ class PublishedLearningPage extends StatefulWidget {
 class _PublishedLearningPageState extends State<PublishedLearningPage> {
   late final LearningRepository _repository;
   late Future<List<MobileLearningCourse>> _courses;
+  late Future<MobileLearningLesson?> _continueLesson;
+
+  Future<MobileLearningLesson?> _loadContinueLesson() async {
+    if (Supabase.instance.client.auth.currentUser == null) return null;
+    final courses = await _repository.getPublishedCourses();
+    final progress = await _repository.getMyProgress();
+    final completedIds = progress
+        .where((item) => item.completedAt != null)
+        .map((item) => item.lessonId)
+        .toSet();
+    for (final course in courses) {
+      final lessons = await _repository.getPublishedLessons(course.id);
+      for (final lesson in lessons) {
+        if (!completedIds.contains(lesson.id)) return lesson;
+      }
+    }
+    return null;
+  }
+
+  void _openLesson(MobileLearningLesson lesson) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PublishedLessonPage(
+        lesson: lesson,
+        repository: _repository,
+      ),
+    ));
+  }
 
   @override
   void initState() {
     super.initState();
     _repository = LearningRepository(Supabase.instance.client);
     _courses = _repository.getPublishedCourses();
+    _continueLesson = _loadContinueLesson();
   }
 
-  void _reload() => setState(() => _courses = _repository.getPublishedCourses());
+  void _reload() => setState(() {
+        _courses = _repository.getPublishedCourses();
+        _continueLesson = _loadContinueLesson();
+      });
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -94,6 +125,52 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
                   ),
                   icon: const Icon(Icons.insights_rounded),
                   label: const Text('Your progress'),
+                ),
+              );
+            },
+          ),
+          FutureBuilder<MobileLearningLesson?>(
+            future: _continueLesson,
+            builder: (context, snapshot) {
+              if (Supabase.instance.client.auth.currentUser == null ||
+                  snapshot.connectionState == ConnectionState.waiting ||
+                  (!snapshot.hasData && !snapshot.hasError)) {
+                return const SizedBox.shrink();
+              }
+              if (snapshot.hasError) {
+                return Card(
+                  elevation: 0,
+                  child: ListTile(
+                    leading: const Icon(Icons.sync_problem_rounded),
+                    title: const Text('Learning progress unavailable'),
+                    subtitle: const Text('Open a course to continue, or retry.'),
+                    trailing: IconButton(
+                      tooltip: 'Retry',
+                      onPressed: () => setState(() => _continueLesson = _loadContinueLesson()),
+                      icon: const Icon(Icons.refresh_rounded),
+                    ),
+                  ),
+                );
+              }
+              final lesson = snapshot.data;
+              if (lesson == null) {
+                return const Card(
+                  elevation: 0,
+                  child: ListTile(
+                    leading: Icon(Icons.emoji_events_rounded),
+                    title: Text('All published lessons completed'),
+                    subtitle: Text('Check back when new lessons are published.'),
+                  ),
+                );
+              }
+              return Card(
+                elevation: 0,
+                child: ListTile(
+                  leading: const Icon(Icons.play_circle_fill_rounded, color: Color(0xFFD6A84F), size: 34),
+                  title: const Text('Continue learning', style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text(lesson.title),
+                  trailing: const Icon(Icons.arrow_forward_rounded),
+                  onTap: () => _openLesson(lesson),
                 ),
               );
             },
