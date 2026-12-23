@@ -359,11 +359,11 @@ class _DocumentReaderPageState extends State<_DocumentReaderPage> {
 
 Future<String> _extractDocxText(Uint8List bytes) async {
   final archive = ZipDecoder().decodeBytes(bytes);
-  final documentFile = archive.files.where((file) => file.name == 'word/document.xml').firstOrNull;
-  if (documentFile == null) {
+  final documentFiles = archive.files.where((file) => file.name == 'word/document.xml').toList();
+  if (documentFiles.isEmpty) {
     throw const FormatException('This Word file does not contain a readable document body.');
   }
-  final xmlBytes = documentFile.content;
+  final xmlBytes = documentFiles.first.content;
   if (xmlBytes is! List<int>) {
     throw const FormatException('The Word document body is invalid.');
   }
