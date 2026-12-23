@@ -18,6 +18,8 @@ class _AccountPageState extends State<AccountPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _creatingAccount = false;
+  bool _adultConfirmed = false;
+  bool _passwordVisible = false;
   bool _busy = false;
   String? _message;
 
@@ -45,7 +47,15 @@ class _AccountPageState extends State<AccountPage> {
     try {
       final auth = Supabase.instance.client.auth;
       if (_creatingAccount) {
-        final response = await auth.signUp(email: email, password: password);
+        if (!_adultConfirmed) {
+          setState(() => _message = 'Confirm that you are at least 18 years old to create a Bakenye account.');
+          return;
+        }
+        final response = await auth.signUp(
+          email: email,
+          password: password,
+          data: {'adult_attestation': true},
+        );
         if (mounted) {
           setState(() => _message = response.session == null
               ? 'Account created. Check your email to confirm it, then sign in.'
@@ -495,15 +505,34 @@ class _AccountPageState extends State<AccountPage> {
         const SizedBox(height: 12),
         TextField(
           controller: _password,
-          obscureText: true,
+          obscureText: !_passwordVisible,
           autofillHints: _creatingAccount
               ? const [AutofillHints.newPassword]
               : const [AutofillHints.password],
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Password (minimum 8 characters)',
-            border: OutlineInputBorder(),
+            border: const OutlineInputBorder(),
+            suffixIcon: IconButton(
+              tooltip: _passwordVisible ? 'Hide password' : 'Show password',
+              onPressed: () => setState(() => _passwordVisible = !_passwordVisible),
+              icon: Icon(_passwordVisible ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+            ),
           ),
         ),
+        if (_creatingAccount) ...[
+          const SizedBox(height: 8),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _adultConfirmed,
+            onChanged: _busy ? null : (value) => setState(() {
+              _adultConfirmed = value ?? false;
+              _message = null;
+            }),
+            controlAffinity: ListTileControlAffinity.leading,
+            title: const Text('I confirm that I am 18 years of age or older.'),
+            subtitle: const Text('Bakenye accounts are for adults aged 18+.'),
+          ),
+        ],
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _busy ? null : _authenticate,
@@ -518,6 +547,8 @@ class _AccountPageState extends State<AccountPage> {
               ? null
               : () => setState(() {
                     _creatingAccount = !_creatingAccount;
+                    _adultConfirmed = false;
+                    _passwordVisible = false;
                     _message = null;
                   }),
           child: Text(_creatingAccount

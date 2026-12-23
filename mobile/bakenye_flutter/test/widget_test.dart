@@ -19,12 +19,19 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Learn'), findsOneWidget);
     expect(find.text('Explore'), findsOneWidget);
+    expect(find.text('Music'), findsOneWidget);
+    expect(find.text('Videos'), findsNothing);
+    expect(find.text('Community'), findsNothing);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
     expect(find.text('Videos'), findsOneWidget);
     expect(find.text('Community'), findsOneWidget);
-    await tester.tap(find.byTooltip('More sections'));
-    await tester.pumpAndSettle();
     expect(find.text('News'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
+
+    await tester.tap(find.text('Community'));
+    await tester.pumpAndSettle();
+    expect(find.text('Community safety'), findsOneWidget);
   });
 
   testWidgets('home dashboard opens the learning area', (WidgetTester tester) async {
@@ -140,7 +147,7 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(const BakenyeApp());
 
-    await tester.tap(find.byTooltip('More sections'));
+    await tester.tap(find.byTooltip('Open app menu'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();

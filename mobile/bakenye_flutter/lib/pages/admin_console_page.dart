@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
+import 'course_manager_page.dart';
+
 class AdminConsolePage extends StatefulWidget {
   const AdminConsolePage({super.key});
 
@@ -367,8 +369,19 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       return Scaffold(
         appBar: AppBar(
           title: const Text('Admin console'),
-          actions: [IconButton(onPressed: _refresh,
-            tooltip: 'Refresh', icon: const Icon(Icons.refresh_rounded))],
+          actions: [
+            IconButton(onPressed: _refresh,
+              tooltip: 'Refresh', icon: const Icon(Icons.refresh_rounded)),
+            IconButton(
+              tooltip: 'Course manager',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CourseManagerPage(),
+                ),
+              ),
+              icon: const Icon(Icons.menu_book_rounded),
+            ),
+          ],
           bottom: TabBar(controller: _tabs, tabs: const [
             Tab(text: 'Moderation', icon: Icon(Icons.shield_outlined)),
             Tab(text: 'Publishing', icon: Icon(Icons.publish_rounded)),
