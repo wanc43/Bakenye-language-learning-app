@@ -15,7 +15,6 @@ PrivilegesRequired=lowest
 ArchitecturesInstallIn64BitMode=x64
 OutputDir=..\build\installer
 OutputBaseFilename=Bakenye-Setup
-SetupIconFile=
 UninstallDisplayIcon={app}\bakenye.exe
 WizardStyle=modern
 CloseApplications=yes
