@@ -209,6 +209,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
           'storage_path': storagePath,
           'mime_type': mimeType,
           'file_size': bytes.length,
+          'permission_confirmed': true,
           'review_status': 'pending',
           'is_published': false,
         });
