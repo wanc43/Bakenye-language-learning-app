@@ -3,168 +3,388 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
+
   @override
   State<AdminDashboardPage> createState() => _AdminDashboardPageState();
 }
 
 class _AdminDashboardPageState extends State<AdminDashboardPage> {
-  late Future<List<Map<String, dynamic>>> _courses;
   SupabaseClient get db => Supabase.instance.client;
-  @override
-  void initState() { super.initState(); _refresh(); }
-  void _refresh() {
-    _courses = db.from('learning_courses')
-      .select('id,title,description,level,status')
-      .order('title');
-  }
-  String slug(String s) => s.trim().toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-|-$'), '');
-  void notice(String s) {
-    if (mounted) ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(s)));
-  }
-  String? requiredValue(String? v) =>
-      v == null || v.trim().isEmpty ? 'Required' : null;
+  late Future<_LearningAdminData> _data = _load();
 
-  Future<void> createCourse() async {
+  Future<_LearningAdminData> _load() async {
+    final user = db.auth.currentUser;
+    if (user == null) return const _LearningAdminData(allowed: false);
+    final profile = await db.from('profiles').select('role,status')
+        .eq('id', user.id).maybeSingle();
+    final allowed = profile != null &&
+        ['admin', 'super_admin', 'historian'].contains(profile['role']) &&
+        profile['status'] == 'active';
+    if (!allowed) return const _LearningAdminData(allowed: false);
+    final rows = await db.from('learning_courses')
+        .select('id,slug,title,description,level,status,review_status,is_demo,sort_order')
+        .order('sort_order').order('title');
+    return _LearningAdminData(
+      allowed: true,
+      courses: rows.map((row) => Map<String, dynamic>.from(row)).toList(),
+    );
+  }
+
+  void _refresh() {
+    if (mounted) setState(() => _data = _load());
+  }
+
+  void _notice(String message) {
+    if (mounted) ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _slug(String value) {
+    final base = value.trim().toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final prefix = base.isEmpty ? 'course' : base;
+    return '$prefix-${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  String? _required(String? value) =>
+      value == null || value.trim().isEmpty ? 'Required' : null;
+
+  Future<void> _createCourse() async {
     final title = TextEditingController();
-    final desc = TextEditingController();
+    final description = TextEditingController();
     var level = 'beginner';
-    final key = GlobalKey<FormState>();
-    final ok = await showDialog<bool>(context: context, builder: (ctx) =>
-      StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
-        title: const Text('New course draft'),
-        content: Form(key: key, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Title'), validator: requiredValue),
-          TextFormField(controller: desc, decoration: const InputDecoration(labelText: 'Description')),
-          DropdownButtonFormField(value: level, decoration: const InputDecoration(labelText: 'Level'),
-            items: const [
-              DropdownMenuItem(value: 'beginner', child: Text('Beginner')),
-              DropdownMenuItem(value: 'intermediate', child: Text('Intermediate')),
-              DropdownMenuItem(value: 'advanced', child: Text('Advanced')),
-            ], onChanged: (v) => setDialog(() => level = v ?? 'beginner')),
-        ])),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () { if (key.currentState!.validate()) Navigator.pop(ctx, true); }, child: const Text('Create')),
-        ],
-      )));
-    if (ok == true) {
+    final form = GlobalKey<FormState>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialog) => AlertDialog(
+          title: const Text('Create course draft'),
+          content: Form(
+            key: form,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Course title'), validator: _required),
+              TextFormField(controller: description, decoration: const InputDecoration(labelText: 'Description'), maxLines: 3),
+              DropdownButtonFormField<String>(
+                value: level,
+                decoration: const InputDecoration(labelText: 'Level'),
+                items: const [
+                  DropdownMenuItem(value: 'beginner', child: Text('Beginner')),
+                  DropdownMenuItem(value: 'intermediate', child: Text('Intermediate')),
+                  DropdownMenuItem(value: 'advanced', child: Text('Advanced')),
+                ],
+                onChanged: (value) => setDialog(() => level = value ?? level),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
+            }, child: const Text('Create draft')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true) {
       try {
         await db.from('learning_courses').insert({
-          'slug': slug(title.text), 'title': title.text.trim(),
-          'description': desc.text.trim(), 'level': level,
+          'slug': _slug(title.text),
+          'title': title.text.trim(),
+          'description': description.text.trim(),
+          'level': level,
           'created_by': db.auth.currentUser?.id,
         });
-        if (mounted) setState(_refresh);
-        notice('Course draft created.');
-      } on PostgrestException catch (e) { notice('Create failed: ' + e.message); }
+        _notice('Course draft created.');
+        _refresh();
+      } on PostgrestException catch (error) {
+        _notice('Could not create course: ${error.message}');
+      }
     }
-    title.dispose(); desc.dispose();
+    title.dispose();
+    description.dispose();
   }
 
-  Future<void> createLesson(Map<String, dynamic> course) async {
+  Future<void> _editCourse(Map<String, dynamic> course) async {
+    final title = TextEditingController(text: course['title']?.toString() ?? '');
+    final description = TextEditingController(text: course['description']?.toString() ?? '');
+    var level = course['level']?.toString() ?? 'beginner';
+    final form = GlobalKey<FormState>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialog) => AlertDialog(
+          title: const Text('Edit course'),
+          content: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Course title'), validator: _required),
+            TextFormField(controller: description, decoration: const InputDecoration(labelText: 'Description'), maxLines: 3),
+            DropdownButtonFormField<String>(
+              value: level,
+              decoration: const InputDecoration(labelText: 'Level'),
+              items: const [
+                DropdownMenuItem(value: 'beginner', child: Text('Beginner')),
+                DropdownMenuItem(value: 'intermediate', child: Text('Intermediate')),
+                DropdownMenuItem(value: 'advanced', child: Text('Advanced')),
+              ],
+              onChanged: (value) => setDialog(() => level = value ?? level),
+            ),
+          ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
+            }, child: const Text('Save changes')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true) {
+      try {
+        await db.from('learning_courses').update({
+          'slug': _slug(title.text),
+          'title': title.text.trim(),
+          'description': description.text.trim(),
+          'level': level,
+        }).eq('id', course['id']);
+        _notice('Course updated.');
+        _refresh();
+      } on PostgrestException catch (error) {
+        _notice('Could not update course: ${error.message}');
+      }
+    }
+    title.dispose();
+    description.dispose();
+  }
+
+  Future<void> _createLesson(Map<String, dynamic> course) async {
     final title = TextEditingController();
     final summary = TextEditingController();
-    final body = TextEditingController();
-    final key = GlobalKey<FormState>();
-    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: Text('Lesson for ' + (course['title'] as String)),
-      content: Form(key: key, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Title'), validator: requiredValue),
-        TextFormField(controller: summary, decoration: const InputDecoration(labelText: 'Summary')),
-        TextFormField(controller: body, decoration: const InputDecoration(labelText: 'Reading text'), maxLines: 4),
-      ]))),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () { if (key.currentState!.validate()) Navigator.pop(ctx, true); }, child: const Text('Create draft')),
-      ],
-    ));
-    if (ok == true) {
+    final reading = TextEditingController();
+    final form = GlobalKey<FormState>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('New lesson · ${course['title']}'),
+        content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Lesson title'), validator: _required),
+          TextFormField(controller: summary, decoration: const InputDecoration(labelText: 'Summary')),
+          TextFormField(controller: reading, decoration: const InputDecoration(labelText: 'Lesson reading/content'), maxLines: 5),
+        ]))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () {
+            if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
+          }, child: const Text('Create draft')),
+        ],
+      ),
+    );
+    if (confirmed == true) {
       try {
         final prior = await db.from('learning_lessons').select('lesson_order')
-          .eq('course_id', course['id']).order('lesson_order', ascending: false).limit(1);
-        final order = prior.isEmpty ? 1 : (prior.first['lesson_order'] as int) + 1;
-        final text = body.text.trim();
+            .eq('course_id', course['id']).order('lesson_order', ascending: false).limit(1);
+        final order = prior.isEmpty ? 1 : (prior.first['lesson_order'] as num).toInt() + 1;
+        final text = reading.text.trim();
         await db.from('learning_lessons').insert({
-          'course_id': course['id'], 'slug': slug(title.text),
-          'title': title.text.trim(), 'summary': summary.text.trim(),
-          'lesson_order': order, 'estimated_minutes': 5, 'xp_reward': 10,
+          'course_id': course['id'],
+          'slug': _slug(title.text),
+          'title': title.text.trim(),
+          'summary': summary.text.trim(),
+          'lesson_order': order,
+          'estimated_minutes': 5,
+          'xp_reward': 10,
           'content': text.isEmpty ? [] : [{'type': 'paragraph', 'text': text}],
           'created_by': db.auth.currentUser?.id,
         });
-        if (mounted) setState(_refresh);
-        notice('Lesson draft created.');
-      } on PostgrestException catch (e) { notice('Create failed: ' + e.message); }
+        _notice('Lesson draft created.');
+        _refresh();
+      } on PostgrestException catch (error) {
+        _notice('Could not create lesson: ${error.message}');
+      }
     }
-    title.dispose(); summary.dispose(); body.dispose();
+    title.dispose();
+    summary.dispose();
+    reading.dispose();
   }
 
-  Future<void> createExercise(Map<String, dynamic> lesson) async {
-    final prompt = TextEditingController();
-    final opts = List.generate(4, (_) => TextEditingController());
-    final explanation = TextEditingController();
-    var answer = 'a';
-    final key = GlobalKey<FormState>();
-    final ok = await showDialog<bool>(context: context, builder: (ctx) =>
-      StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
-        title: Text('Exercise · ' + (lesson['title'] as String)),
-        content: Form(key: key, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextFormField(controller: prompt, decoration: const InputDecoration(labelText: 'Question'), validator: requiredValue),
-          for (var i = 0; i < 4; i++)
-            TextFormField(controller: opts[i], decoration: InputDecoration(labelText: 'Option ' + String.fromCharCode(65 + i)), validator: requiredValue),
-          DropdownButtonFormField(value: answer, decoration: const InputDecoration(labelText: 'Correct option'),
-            items: const [
-              DropdownMenuItem(value: 'a', child: Text('A')),
-              DropdownMenuItem(value: 'b', child: Text('B')),
-              DropdownMenuItem(value: 'c', child: Text('C')),
-              DropdownMenuItem(value: 'd', child: Text('D')),
-            ], onChanged: (v) => setDialog(() => answer = v ?? 'a')),
-          TextFormField(controller: explanation, decoration: const InputDecoration(labelText: 'Explanation')),
-          const Text('Publish only after a knowledgeable Lukenye speaker verifies the question and answer.', style: TextStyle(fontSize: 12)),
+  Future<void> _editLesson(Map<String, dynamic> lesson) async {
+    final title = TextEditingController(text: lesson['title']?.toString() ?? '');
+    final summary = TextEditingController(text: lesson['summary']?.toString() ?? '');
+    final content = (lesson['content'] as List? ?? const [])
+        .whereType<Map>()
+        .map((block) => block['text']?.toString() ?? '')
+        .join('\n\n');
+    final reading = TextEditingController(text: content);
+    final form = GlobalKey<FormState>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Edit lesson'),
+        content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Lesson title'), validator: _required),
+          TextFormField(controller: summary, decoration: const InputDecoration(labelText: 'Summary')),
+          TextFormField(controller: reading, decoration: const InputDecoration(labelText: 'Lesson reading/content'), maxLines: 5),
         ]))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () { if (key.currentState!.validate()) Navigator.pop(ctx, true); }, child: const Text('Save exercise')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () {
+            if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
+          }, child: const Text('Save changes')),
         ],
-      )));
-    if (ok == true) {
+      ),
+    );
+    if (confirmed == true) {
       try {
-        final prior = await db.from('learning_exercises').select('exercise_order')
-          .eq('lesson_id', lesson['id']).order('exercise_order', ascending: false).limit(1);
-        final order = prior.isEmpty ? 1 : (prior.first['exercise_order'] as int) + 1;
-        final row = await db.from('learning_exercises').insert({
-          'lesson_id': lesson['id'], 'exercise_order': order,
-          'exercise_type': 'multiple_choice', 'prompt': prompt.text.trim(),
-          'options': [
-            for (var i = 0; i < 4; i++)
-              {'id': String.fromCharCode(97 + i), 'label': opts[i].text.trim()},
-          ],
-          'explanation': explanation.text.trim(), 'points': 1,
-        }).select('id').single();
-        await db.from('learning_answer_keys').upsert({
-          'exercise_id': row['id'], 'correct_answer': answer,
-        }, onConflict: 'exercise_id');
-        if (mounted) setState(_refresh);
-        notice('Exercise and protected answer key saved.');
-      } on PostgrestException catch (e) { notice('Save failed: ' + e.message); }
+        final text = reading.text.trim();
+        await db.from('learning_lessons').update({
+          'slug': _slug(title.text),
+          'title': title.text.trim(),
+          'summary': summary.text.trim(),
+          'content': text.isEmpty ? [] : [{'type': 'paragraph', 'text': text}],
+          'status': 'draft',
+          'published_at': null,
+          'review_status': 'pending',
+        }).eq('id', lesson['id']);
+        _notice('Lesson updated and returned to review.');
+        _refresh();
+      } on PostgrestException catch (error) {
+        _notice('Could not update lesson: ${error.message}');
+      }
     }
-    prompt.dispose(); explanation.dispose(); for (final c in opts) { c.dispose(); }
+    title.dispose();
+    summary.dispose();
+    reading.dispose();
   }
 
-  Future<void> setLessonStatus(Map<String, dynamic> lesson, String status) async {
-    if (status == 'published') {
-      final exercises = await db.from('learning_exercises')
-        .select('id').eq('lesson_id', lesson['id']);
-      final exerciseIds = exercises.map((row) => row['id'] as String).toList();
-      if (exerciseIds.isEmpty) {
-        notice('Add an exercise and answer key before publishing this lesson.'); return;
+  Future<void> _createExercise(Map<String, dynamic> lesson) async {
+    final prompt = TextEditingController();
+    final options = List.generate(4, (_) => TextEditingController());
+    final explanation = TextEditingController();
+    var correct = 'a';
+    final form = GlobalKey<FormState>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialog) => AlertDialog(
+          title: Text('Exercise · ${lesson['title']}'),
+          content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(controller: prompt, decoration: const InputDecoration(labelText: 'Question'), validator: _required),
+            for (var i = 0; i < options.length; i++)
+              TextFormField(controller: options[i], decoration: InputDecoration(labelText: 'Option ${String.fromCharCode(65 + i)}'), validator: _required),
+            DropdownButtonFormField<String>(
+              value: correct,
+              decoration: const InputDecoration(labelText: 'Correct option'),
+              items: const [
+                DropdownMenuItem(value: 'a', child: Text('A')),
+                DropdownMenuItem(value: 'b', child: Text('B')),
+                DropdownMenuItem(value: 'c', child: Text('C')),
+                DropdownMenuItem(value: 'd', child: Text('D')),
+              ],
+              onChanged: (value) => setDialog(() => correct = value ?? correct),
+            ),
+            TextFormField(controller: explanation, decoration: const InputDecoration(labelText: 'Explanation'), maxLines: 2),
+            const SizedBox(height: 8),
+            const Text('Add only reviewed answers. The answer key is stored separately and is never sent to learners.', style: TextStyle(fontSize: 12)),
+          ]))),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
+            }, child: const Text('Save exercise')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true) {
+      String? exerciseId;
+      try {
+        final prior = await db.from('learning_exercises').select('exercise_order')
+            .eq('lesson_id', lesson['id']).order('exercise_order', ascending: false).limit(1);
+        final order = prior.isEmpty ? 1 : (prior.first['exercise_order'] as num).toInt() + 1;
+        final row = await db.from('learning_exercises').insert({
+          'lesson_id': lesson['id'],
+          'exercise_order': order,
+          'exercise_type': 'multiple_choice',
+          'prompt': prompt.text.trim(),
+          'options': [
+            for (var i = 0; i < options.length; i++)
+              {'id': String.fromCharCode(97 + i), 'label': options[i].text.trim()},
+          ],
+          'explanation': explanation.text.trim(),
+          'points': 1,
+        }).select('id').single();
+        exerciseId = row['id'] as String;
+        await db.from('learning_answer_keys').insert({
+          'exercise_id': exerciseId,
+          'correct_answer': correct,
+        });
+        await db.from('learning_lessons').update({
+          'status': 'draft',
+          'published_at': null,
+          'review_status': 'pending',
+        }).eq('id', lesson['id']);
+        _notice('Exercise and protected answer key saved. Lesson returned to review.');
+        _refresh();
+      } on PostgrestException catch (error) {
+        if (exerciseId != null) {
+          try {
+            await db.from('learning_exercises').delete().eq('id', exerciseId);
+          } catch (_) {
+            // A failed cleanup remains visible as an unpublished draft exercise.
+          }
+        }
+        _notice('Could not save exercise: ${error.message}');
       }
-      final keys = await db.from('learning_answer_keys')
-        .select('exercise_id').inFilter('exercise_id', exerciseIds);
-      if (keys.length != exerciseIds.length) {
-        notice('Every exercise needs an answer key before publishing.'); return;
+    }
+    prompt.dispose();
+    explanation.dispose();
+    for (final controller in options) {
+      controller.dispose();
+    }
+  }
+
+  Future<void> _setReviewStatus(String table, Map<String, dynamic> row, String status) async {
+    if (status == 'approved') {
+      final approved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Approve learning content?'),
+          content: const Text('Only approve after a knowledgeable Lukenye speaker has checked the wording, meaning, natural usage, exercise answers and any audio permissions.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Confirm review')),
+          ],
+        ),
+      );
+      if (approved != true) return;
+    }
+    try {
+      await db.from(table).update({'review_status': status}).eq('id', row['id']);
+      _notice(status == 'approved' ? 'Content marked as speaker-reviewed.' : 'Review status updated.');
+      _refresh();
+    } on PostgrestException catch (error) {
+      _notice('Could not update review status: ${error.message}');
+    }
+  }
+
+  Future<void> _setLessonStatus(Map<String, dynamic> lesson, Map<String, dynamic> course, String status) async {
+    if (status == 'published') {
+      if (!['approved', 'demo'].contains(lesson['review_status']) ||
+          !['approved', 'demo'].contains(course['review_status'])) {
+        _notice('Approve the course and lesson review before publishing.');
+        return;
+      }
+      final exercises = await db.from('learning_exercises').select('id')
+          .eq('lesson_id', lesson['id']);
+      if (exercises.isEmpty) {
+        _notice('Add at least one exercise before publishing.');
+        return;
+      }
+      final ids = exercises.map((row) => row['id'] as String).toList();
+      final keys = await db.from('learning_answer_keys').select('exercise_id').inFilter('exercise_id', ids);
+      if (keys.length != ids.length) {
+        _notice('Every exercise needs a protected answer key before publishing.');
+        return;
       }
     }
     try {
@@ -172,86 +392,148 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         'status': status,
         'published_at': status == 'published' ? DateTime.now().toUtc().toIso8601String() : null,
       }).eq('id', lesson['id']);
-      if (mounted) setState(_refresh);
-      notice('Lesson status changed to ' + status + '.');
-    } on PostgrestException catch (e) { notice('Update failed: ' + e.message); }
+      _notice('Lesson status changed to $status.');
+      _refresh();
+    } on PostgrestException catch (error) {
+      _notice('Could not update lesson: ${error.message}');
+    }
   }
 
-  Future<void> setCourseStatus(Map<String, dynamic> course, String status) async {
+  Future<void> _setCourseStatus(Map<String, dynamic> course, String status) async {
     if (status == 'published') {
+      if (!['approved', 'demo'].contains(course['review_status'])) {
+        _notice('Approve the course review before publishing.');
+        return;
+      }
       final lessons = await db.from('learning_lessons').select('id')
-        .eq('course_id', course['id']).eq('status', 'published');
-      if (lessons.isEmpty) { notice('Publish at least one lesson first.'); return; }
+          .eq('course_id', course['id']).eq('status', 'published');
+      if (lessons.isEmpty) {
+        _notice('Publish at least one reviewed lesson first.');
+        return;
+      }
     }
     try {
       await db.from('learning_courses').update({
         'status': status,
         'published_at': status == 'published' ? DateTime.now().toUtc().toIso8601String() : null,
       }).eq('id', course['id']);
-      if (mounted) setState(_refresh);
-      notice('Course status changed to ' + status + '.');
-    } on PostgrestException catch (e) { notice('Update failed: ' + e.message); }
+      _notice('Course status changed to $status.');
+      _refresh();
+    } on PostgrestException catch (error) {
+      _notice('Could not update course: ${error.message}');
+    }
   }
+
+  Widget _reviewActions(String table, Map<String, dynamic> row) {
+    final status = row['review_status']?.toString() ?? 'pending';
+    if (status == 'demo') return const Chip(label: Text('Demo content'));
+    return Wrap(spacing: 4, children: [
+      if (status != 'in_review')
+        TextButton(onPressed: () => _setReviewStatus(table, row, 'in_review'), child: const Text('Review')),
+      if (status != 'approved')
+        FilledButton.tonal(onPressed: () => _setReviewStatus(table, row, 'approved'), child: const Text('Approve')),
+      if (status == 'approved')
+        TextButton(onPressed: () => _setReviewStatus(table, row, 'pending'), child: const Text('Reopen review')),
+    ]);
+  }
+
+  Widget _lessonList(Map<String, dynamic> course) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: db.from('learning_lessons')
+        .select('id,slug,title,summary,lesson_order,estimated_minutes,xp_reward,content,status,review_status,is_demo')
+        .eq('course_id', course['id']).order('lesson_order'),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+      if (snapshot.hasError) return const Text('Could not load lessons for this course.');
+      final lessons = snapshot.data ?? const <Map<String, dynamic>>[];
+      return Column(children: [
+        for (final lesson in lessons)
+          Card(
+            margin: const EdgeInsets.symmetric(vertical: 5),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(lesson['title']?.toString() ?? ''),
+                  subtitle: Text('${lesson['status']} · review: ${lesson['review_status']} · ${lesson['xp_reward']} XP'),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (value) {
+                      if (value == 'edit') _editLesson(lesson);
+                      if (value == 'exercise') _createExercise(lesson);
+                      if (value == 'publish') _setLessonStatus(lesson, course, 'published');
+                      if (value == 'draft') _setLessonStatus(lesson, course, 'draft');
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(value: 'edit', child: Text('Edit lesson')),
+                      const PopupMenuItem(value: 'exercise', child: Text('Add exercise')),
+                      PopupMenuItem(value: lesson['status'] == 'published' ? 'draft' : 'publish',
+                        child: Text(lesson['status'] == 'published' ? 'Unpublish lesson' : 'Publish lesson')),
+                    ],
+                  ),
+                ),
+                _reviewActions('learning_lessons', lesson),
+              ]),
+            ),
+          ),
+      ]);
+    },
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Learning administration'),
-      actions: [IconButton(onPressed: () => setState(_refresh), icon: const Icon(Icons.refresh))]),
-    body: FutureBuilder<List<Map<String, dynamic>>>(
-      future: _courses,
-      builder: (context, snap) {
-        if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-        if (snap.hasError) return Center(child: Text('Could not load courses: ' + snap.error.toString()));
-        final courses = snap.data ?? const <Map<String, dynamic>>[];
+    appBar: AppBar(
+      title: const Text('Learning administration'),
+      actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh))],
+    ),
+    body: FutureBuilder<_LearningAdminData>(
+      future: _data,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) return Center(child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text('Could not load learning administration: ${snapshot.error}'),
+        ));
+        final data = snapshot.data;
+        if (data == null || !data.allowed) return const Center(child: Text('Learning editor access is restricted.'));
         return ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('Course studio', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF142B45))),
-          const Text('Create drafts, add lessons and exercises, and publish reviewed material.'),
+          const Text('Course studio', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          const Text('Create and edit drafts, add exercises, review language content and publish approved lessons.'),
           const SizedBox(height: 12),
-          FilledButton.icon(onPressed: createCourse, icon: const Icon(Icons.add), label: const Text('Create course')),
-          for (final course in courses) Card(child: ExpansionTile(
-            title: Text(course['title'] as String),
-            subtitle: Text((course['level'] as String) + ' · ' + (course['status'] as String)),
-            childrenPadding: const EdgeInsets.all(12),
-            children: [
-              Align(alignment: Alignment.centerLeft, child: Text(course['description'] as String)),
-              Wrap(spacing: 8, children: [
-                OutlinedButton.icon(onPressed: () => createLesson(course), icon: const Icon(Icons.add), label: const Text('Add lesson')),
-                TextButton(onPressed: () => setCourseStatus(course, course['status'] == 'published' ? 'draft' : 'published'),
-                  child: Text(course['status'] == 'published' ? 'Unpublish' : 'Publish course')),
-              ]),
-              FutureBuilder<List<Map<String, dynamic>>>(
-                future: db.from('learning_lessons').select('id,title,status,xp_reward')
-                  .eq('course_id', course['id']).order('lesson_order'),
-                builder: (context, lessonSnap) {
-                  if (lessonSnap.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
-                  if (lessonSnap.hasError) return const Text('Unable to load lessons.');
-                  final lessons = lessonSnap.data ?? const <Map<String, dynamic>>[];
-                  return Column(children: [
-                    for (final lesson in lessons) ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(lesson['title'] as String),
-                      subtitle: Text((lesson['status'] as String) + ' · ' + (lesson['xp_reward'] as int).toString() + ' XP'),
-                      trailing: PopupMenuButton<String>(
-                        onSelected: (v) {
-                          if (v == 'exercise') createExercise(lesson);
-                          if (v == 'publish') setLessonStatus(lesson, 'published');
-                          if (v == 'draft') setLessonStatus(lesson, 'draft');
-                        },
-                        itemBuilder: (_) => [
-                          const PopupMenuItem(value: 'exercise', child: Text('Add exercise')),
-                          PopupMenuItem(value: lesson['status'] == 'published' ? 'draft' : 'publish',
-                            child: Text(lesson['status'] == 'published' ? 'Unpublish lesson' : 'Publish lesson')),
-                        ],
-                      ),
-                    ),
-                  ]);
-                },
+          FilledButton.icon(onPressed: _createCourse, icon: const Icon(Icons.add), label: const Text('Create course')),
+          for (final course in data.courses)
+            Card(
+              child: ExpansionTile(
+                title: Text(course['title']?.toString() ?? ''),
+                subtitle: Text('${course['level']} · ${course['status']} · review: ${course['review_status']}'),
+                childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                children: [
+                  Align(alignment: Alignment.centerLeft, child: Text(course['description']?.toString() ?? '')),
+                  Wrap(spacing: 6, children: [
+                    OutlinedButton.icon(onPressed: () => _editCourse(course), icon: const Icon(Icons.edit_outlined), label: const Text('Edit course')),
+                    OutlinedButton.icon(onPressed: () => _createLesson(course), icon: const Icon(Icons.add), label: const Text('Add lesson')),
+                    TextButton(onPressed: () => _setCourseStatus(course, course['status'] == 'published' ? 'draft' : 'published'),
+                      child: Text(course['status'] == 'published' ? 'Unpublish course' : 'Publish course')),
+                  ]),
+                  _reviewActions('learning_courses', course),
+                  _lessonList(course),
+                ],
               ),
-            ],
-          )),
-          if (courses.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('No courses yet. Create the first course draft.')),
+            ),
+          if (data.courses.isEmpty) const Padding(
+            padding: EdgeInsets.all(20),
+            child: Text('No courses yet. Create the first course draft.'),
+          ),
+          const SizedBox(height: 12),
+          const Text('Demo content remains labelled as demo. Never mark a lesson approved unless its Lukenye wording and answers have been checked by a knowledgeable speaker.'),
         ]);
       },
     ),
   );
+}
+
+class _LearningAdminData {
+  const _LearningAdminData({required this.allowed, this.courses = const []});
+  final bool allowed;
+  final List<Map<String, dynamic>> courses;
 }
