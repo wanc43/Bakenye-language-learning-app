@@ -344,6 +344,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     }
   }
 
+  String _exerciseTitle(Map<String, dynamic> exercise) {
+    final order = exercise['exercise_order']?.toString() ?? '';
+    final prompt = exercise['prompt']?.toString() ?? '';
+    return '$order. $prompt';
+  }
+
   String _exerciseSubtitle(Map<String, dynamic> exercise) {
     final type = exercise['exercise_type']?.toString() ?? 'exercise';
     final points = exercise['points']?.toString() ?? '1';
@@ -485,7 +491,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           ListTile(
             dense: true,
             contentPadding: const EdgeInsets.only(left: 12),
-            title: Text('${exercise['exercise_order']}. ${exercise['prompt']}'),
+            title: Text(_exerciseTitle(exercise)),
             subtitle: Text(_exerciseSubtitle(exercise)),
             trailing: lesson['is_demo'] == true
                 ? null
