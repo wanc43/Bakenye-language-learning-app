@@ -250,9 +250,27 @@ class _BakenyeShellState extends State<BakenyeShell> {
       }),
       bottomNavigationBar: MediaQuery.sizeOf(context).width >= 900
           ? null
-           : NavigationBar(selectedIndex: _selectedIndex < 5 ? _selectedIndex : 0,
-              onDestinationSelected: _selectTab,
-              destinations: _destinations.take(5).toList()),
+           : NavigationBar(selectedIndex: _selectedIndex < 4 ? _selectedIndex : 4,
+              onDestinationSelected: (index) {
+                if (index < 4) {
+                  _selectTab(index);
+                } else {
+                  showModalBottomSheet<void>(context: context, builder: (sheetContext) => SafeArea(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      for (final i in [4, 5, 6])
+                        ListTile(leading: _destinations[i].icon, title: Text(_destinations[i].label),
+                          selected: _selectedIndex == i, onTap: () {
+                            Navigator.of(sheetContext).pop();
+                            _selectTab(i);
+                          }),
+                    ]),
+                  ));
+                }
+              },
+              destinations: [
+                ..._destinations.take(4),
+                const NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
+              ]),
     );
   }
 }
