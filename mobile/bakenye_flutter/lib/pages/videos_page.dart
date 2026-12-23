@@ -312,14 +312,14 @@ class _VideoClip extends StatefulWidget {
 
 class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
   VideoPlayerController? _controller;
-  late final Future<void> _initialization;
+  Future<void>? _initialization;
   bool _muted = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _initialization = _preparePlayer();
+    if (widget.active) _initialization = _preparePlayer();
   }
 
   Future<void> _preparePlayer() async {
@@ -341,11 +341,16 @@ class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
   void didUpdateWidget(covariant _VideoClip oldWidget) {
     super.didUpdateWidget(oldWidget);
     final controller = _controller;
-    if (oldWidget.active != widget.active && controller?.value.isInitialized == true) {
+    if (oldWidget.active != widget.active) {
       if (widget.active) {
-        controller!.play();
+        if (controller?.value.isInitialized == true) {
+          controller!.play();
+        } else {
+          // Only initialize the visible clip. Adjacent PageView items stay idle.
+          _initialization = _preparePlayer();
+        }
       } else {
-        controller!.pause();
+        controller?.pause();
       }
     }
   }
@@ -375,6 +380,12 @@ class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
         FutureBuilder<void>(
           future: _initialization,
           builder: (context, snapshot) {
+            if (_initialization == null) {
+              return const Center(
+                child: Icon(Icons.play_circle_outline_rounded,
+                    color: Colors.white54, size: 48),
+              );
+            }
             if (snapshot.hasError) return const Center(child: Icon(Icons.broken_image_outlined, color: Colors.white, size: 48));
             if (controller == null || !controller.value.isInitialized) {
               return const Center(child: CircularProgressIndicator());
