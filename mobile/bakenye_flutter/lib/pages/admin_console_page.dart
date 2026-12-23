@@ -63,7 +63,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       db.from('video_clips').select('id,title,caption,storage_path,permission_confirmed,created_at')
           .eq('review_status', 'pending').order('created_at').limit(50),
       db.from('community_documents')
-          .select('id,title,description,file_name,storage_path,mime_type,file_size,contributor_display_name,created_at')
+          .select('id,title,description,file_name,storage_path,mime_type,file_size,contributor_display_name,permission_confirmed,created_at')
           .eq('review_status', 'pending').order('created_at').limit(50),
     ]);
     List<Map<String, dynamic>> rows(int index) =>
@@ -471,6 +471,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
                 Text('Contributor: ${document['contributor_display_name'] ?? 'Bakenye member'}'),
                 Text('File: ${document['file_name'] ?? ''}'),
                 Text('Format: ${document['mime_type'] == 'application/pdf' ? 'PDF' : 'Word document'} · ${((document['file_size'] as num?)?.toInt() ?? 0) ~/ 1024} KB'),
+                Text('Sharing permission confirmed: ${document['permission_confirmed'] == true ? 'Yes' : 'No'}'),
                 if ((document['description'] ?? '').toString().isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text(document['description'].toString()),
