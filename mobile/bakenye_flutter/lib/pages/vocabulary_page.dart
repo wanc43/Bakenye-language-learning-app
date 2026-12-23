@@ -24,15 +24,19 @@ class _VocabularyPageState extends State<VocabularyPage> {
   Future<List<Map<String,dynamic>>> _load() async {
     if (!widget.supabaseConfigured) return [];
     final rows = await Supabase.instance.client.from('learning_pronunciation_entries')
-      .select('id,lukenye_text,english_gloss,pronunciation_guide,sample_sentence,audio_url,speaker_name,dialect_note')
+      .select('id,lukenye_text,english_gloss,pronunciation_guide,sample_sentence,audio_url,speaker_name,dialect_note,storage_path')
       .eq('review_status','approved').eq('is_demo',false).not('lukenye_text','is',null)
       .order('sort_order');
     return rows.map((r) => Map<String,dynamic>.from(r)).toList();
   }
   Future<void> _play(Map<String,dynamic> entry) async {
-    final url = entry['audio_url']?.toString() ?? '';
-    if (!url.startsWith('https://')) return;
+    var url = entry['audio_url']?.toString() ?? '';
     try {
+      final path = entry['storage_path']?.toString();
+      if (path != null && path.isNotEmpty) {
+        url = await Supabase.instance.client.storage.from('learning-audio').createSignedUrl(path, 300);
+      }
+      if (!url.startsWith('https://')) return;
       final player = _player ??= AudioPlayer();
       _completionSubscription ??= player.onPlayerComplete.listen((_) {
         if (mounted) setState(() => _playingId = null);
