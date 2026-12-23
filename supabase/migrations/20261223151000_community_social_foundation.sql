@@ -210,13 +210,6 @@ create policy direct_messages_insert_participant
           where (b.blocker_id = c.user_one and b.blocked_id = c.user_two)
              or (b.blocker_id = c.user_two and b.blocked_id = c.user_one)))
   );
-create policy direct_messages_update_read_receipt
-  on public.direct_messages for update to authenticated
-  using (exists (select 1 from public.direct_conversations c
-    where c.id = conversation_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid()))))
-  with check (exists (select 1 from public.direct_conversations c
-    where c.id = conversation_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid()))));
-
 create policy groups_read_active_public_or_member
   on public.community_groups for select to authenticated
   using (is_active and (visibility = 'public' or exists (
@@ -250,7 +243,7 @@ create policy group_members_update_self_or_owner
   using (user_id = (select auth.uid()) or exists (
     select 1 from public.community_groups g where g.id = group_id and g.created_by = (select auth.uid())
   ))
-  with check (user_id = (select auth.uid()) or exists (
+  with check ((user_id = (select auth.uid()) and role = 'member' and status = 'left') or exists (
     select 1 from public.community_groups g where g.id = group_id and g.created_by = (select auth.uid())
   ));
 create policy group_members_delete_self_or_owner
