@@ -118,6 +118,9 @@ class _AccountPageState extends State<AccountPage> {
     if (name == null || name.isEmpty || !mounted) return;
     setState(() => _busy = true);
     try {
+      await Supabase.instance.client.from('profiles').update({
+        'name': name,
+      }).eq('id', user.id);
       await Supabase.instance.client.auth.updateUser(
         UserAttributes(data: {'display_name': name}),
       );
