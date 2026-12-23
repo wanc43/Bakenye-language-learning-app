@@ -212,9 +212,7 @@ create policy conversations_insert_request_accepted
         and ((r.sender_id = user_one and r.recipient_id = user_two)
           or (r.sender_id = user_two and r.recipient_id = user_one))
     )
-    and not exists (select 1 from public.member_blocks b
-      where (b.blocker_id = user_one and b.blocked_id = user_two)
-         or (b.blocker_id = user_two and b.blocked_id = user_one))
+    and not (select private.is_member_blocked(user_one, user_two))
   );
 
 create policy direct_messages_read_participants
@@ -268,10 +266,7 @@ create policy group_messages_read_members
   using ((select private.is_group_member(group_id, (select auth.uid()))));
 create policy group_messages_insert_members
   on public.community_group_messages for insert to authenticated
-  with check (sender_id = (select auth.uid()) and exists (
-    select 1 from public.community_group_members m
-    where m.group_id = group_id and m.user_id = sender_id and m.status = 'active'
-  ));
+  with check (sender_id = (select auth.uid()) and (select private.is_group_member(group_id, sender_id)));
 
 create policy member_statuses_read_discoverable
   on public.member_statuses for select to authenticated
