@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -22,7 +25,7 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
         profile['status'] == 'active';
     if (!allowed) return const _VocabularyAdminData(allowed: false);
     final rows = await db.from('learning_pronunciation_entries')
-        .select('id,lukenye_text,english_gloss,pronunciation_guide,audio_url,sample_sentence,speaker_name,dialect_note,review_status,is_demo,sort_order')
+        .select('id,lukenye_text,english_gloss,pronunciation_guide,audio_url,sample_sentence,speaker_name,dialect_note,review_status,is_demo,sort_order,storage_path')
         .order('sort_order');
     return _VocabularyAdminData(
       allowed: true,
@@ -70,9 +73,10 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
     final speaker = TextEditingController(text: entry?['speaker_name']?.toString() ?? '');
     final dialect = TextEditingController(text: entry?['dialect_note']?.toString() ?? '');
     final form = GlobalKey<FormState>();
+    PlatformFile? selectedAudio;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
         title: Text(entry == null ? 'Add vocabulary entry' : 'Edit vocabulary entry'),
         content: SizedBox(
           width: 480,
@@ -83,7 +87,30 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
                 TextFormField(controller: lukenye, decoration: const InputDecoration(labelText: 'Lukenye word or phrase'), validator: _required),
                 TextFormField(controller: gloss, decoration: const InputDecoration(labelText: 'English meaning'), validator: _required),
                 TextFormField(controller: guide, decoration: const InputDecoration(labelText: 'Pronunciation guide'), maxLines: 2),
-                TextFormField(controller: audio, decoration: const InputDecoration(labelText: 'HTTPS audio recording URL', helperText: 'Use a stable link to a recording shared with the speaker’s permission.'), validator: _audioUrlValidator),
+                TextFormField(controller: audio, onChanged: (_) => setDialogState(() => selectedAudio = null), decoration: const InputDecoration(labelText: 'HTTPS audio recording URL', helperText: 'Use a stable link to a recording shared with the speaker’s permission.'), validator: _audioUrlValidator),
+                TextButton.icon(
+                  onPressed: () async {
+                    final result = await FilePicker.platform.pickFiles(
+                      type: FileType.custom,
+                      allowedExtensions: ['mp3', 'm4a', 'wav', 'ogg'],
+                      withData: true,
+                    );
+                    if (result == null || !dialogContext.mounted) return;
+                    final file = result.files.single;
+                    if (file.size > 5 * 1024 * 1024 || file.size == 0 || file.bytes == null) {
+                      ScaffoldMessenger.of(dialogContext).showSnackBar(
+                        const SnackBar(content: Text('Choose a non-empty audio file up to 5 MB.')),
+                      );
+                      return;
+                    }
+                    setDialogState(() {
+                      selectedAudio = file;
+                      audio.clear();
+                    });
+                  },
+                  icon: const Icon(Icons.upload_file),
+                  label: Text(selectedAudio == null ? 'Choose audio file (max 5 MB)' : 'Selected: ${selectedAudio!.name}'),
+                ),
                 TextFormField(controller: sentence, decoration: const InputDecoration(labelText: 'Example sentence'), maxLines: 2),
                 TextFormField(controller: speaker, decoration: const InputDecoration(labelText: 'Speaker / reviewer name'), validator: _required),
                 TextFormField(controller: dialect, decoration: const InputDecoration(labelText: 'Dialect or usage note'), maxLines: 2),
@@ -99,11 +126,28 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
             if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
           }, child: const Text('Save pending entry')),
         ],
-      ),
+      )),
     );
     if (confirmed == true) {
       try {
+        String? storagePath;
+        if (selectedAudio != null) {
+          final file = selectedAudio!;
+          final user = db.auth.currentUser;
+          if (user == null) throw StateError('Sign in again before uploading.');
+          final ext = file.extension!.toLowerCase();
+          const mime = {'mp3': 'audio/mpeg', 'm4a': 'audio/mp4', 'wav': 'audio/wav', 'ogg': 'audio/ogg'};
+          storagePath = '${user.id}/${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 32)}.$ext';
+          final bucket = db.storage.from('learning-audio');
+          await bucket.uploadBinary(storagePath, file.bytes!,
+              fileOptions: FileOptions(contentType: mime[ext]!, upsert: false));
+          audio.text = bucket.getPublicUrl(storagePath)
+              .replaceFirst('/object/public/', '/object/authenticated/');
+        } else if (entry != null && audio.text.trim() == (entry['audio_url']?.toString() ?? '')) {
+          storagePath = entry['storage_path']?.toString();
+        }
         final payload = <String, dynamic>{
+          'storage_path': storagePath,
           'lukenye_text': lukenye.text.trim(),
           'english_gloss': gloss.text.trim(),
           'pronunciation_guide': guide.text.trim().isEmpty ? null : guide.text.trim(),
@@ -125,8 +169,8 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
         }
         _notice('Vocabulary entry saved as pending review.');
         _refresh();
-      } on PostgrestException catch (error) {
-        _notice('Could not save vocabulary entry: ${error.message}');
+      } catch (error) {
+        _notice('Could not save vocabulary entry: $error');
       }
     }
     for (final controller in [lukenye, gloss, guide, audio, sentence, speaker, dialect]) {
