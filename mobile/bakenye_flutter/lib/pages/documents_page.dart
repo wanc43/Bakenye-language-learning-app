@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -233,13 +232,13 @@ class _DocumentsPageState extends State<DocumentsPage> {
 }
 
 class _DocumentReaderPage extends StatefulWidget {
-  const _DocumentReaderPage({super.key, required this.document});
+  const _DocumentReaderPage({required this.document});
   final _LocalDocument document;
   @override
   State<_DocumentReaderPage> createState() => _DocumentReaderPageState();
 }
 
-class _DocumentReaderPageState extends State<DocumentReaderPage> {
+class _DocumentReaderPageState extends State<_DocumentReaderPage> {
   PdfController? _pdfController;
   PdfControllerPinch? _pdfPinchController;
   late final Future<Uint8List> _wordBytes;
