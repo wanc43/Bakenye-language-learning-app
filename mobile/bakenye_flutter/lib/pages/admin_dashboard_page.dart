@@ -182,6 +182,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final title = TextEditingController();
     final summary = TextEditingController();
     final reading = TextEditingController();
+    final audioPath = TextEditingController();
     final form = GlobalKey<FormState>();
     final confirmed = await showDialog<bool>(
       context: context,
@@ -191,6 +192,20 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Lesson title'), validator: _required),
           TextFormField(controller: summary, decoration: const InputDecoration(labelText: 'Summary')),
           TextFormField(controller: reading, decoration: const InputDecoration(labelText: 'Lesson reading/content'), maxLines: 5),
+          TextFormField(
+            controller: audioPath,
+            decoration: const InputDecoration(
+              labelText: 'Private learning-audio Storage path (optional)',
+              helperText: 'Use an approved object path from the learning-audio bucket.',
+            ),
+          ),
+          TextFormField(
+            controller: audioPath,
+            decoration: const InputDecoration(
+              labelText: 'Private learning-audio Storage path (optional)',
+              helperText: 'Upload a reviewed recording first, then paste its object path.',
+            ),
+          ),
         ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
@@ -214,7 +229,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           'lesson_order': order,
           'estimated_minutes': 5,
           'xp_reward': 10,
-          'content': text.isEmpty ? [] : [{'type': 'paragraph', 'text': text}],
+          'content': [
+            if (text.isNotEmpty) {'type': 'paragraph', 'text': text},
+            if (audioPath.text.trim().isNotEmpty)
+              {
+                'type': 'audio',
+                'title': 'Listen to the reviewed recording',
+                'storage_path': audioPath.text.trim(),
+              },
+          ],
           'created_by': db.auth.currentUser?.id,
           'is_demo': false,
         });
@@ -227,16 +250,28 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     title.dispose();
     summary.dispose();
     reading.dispose();
+    audioPath.dispose();
   }
 
   Future<void> _editLesson(Map<String, dynamic> lesson) async {
     final title = TextEditingController(text: lesson['title']?.toString() ?? '');
     final summary = TextEditingController(text: lesson['summary']?.toString() ?? '');
-    final content = (lesson['content'] as List? ?? const [])
+    final existingBlocks = (lesson['content'] as List? ?? const [])
         .whereType<Map>()
+        .toList(growable: false);
+    final content = existingBlocks
+        .where((block) => block['type'] != 'audio')
         .map((block) => block['text']?.toString() ?? '')
+        .where((text) => text.isNotEmpty)
         .join('\n\n');
+    final audioBlock = existingBlocks.cast<Map?>().firstWhere(
+      (block) => block?['type'] == 'audio',
+      orElse: () => null,
+    );
     final reading = TextEditingController(text: content);
+    final audioPath = TextEditingController(
+      text: audioBlock?['storage_path']?.toString() ?? '',
+    );
     final form = GlobalKey<FormState>();
     final confirmed = await showDialog<bool>(
       context: context,
@@ -262,7 +297,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           'slug': _slug(title.text),
           'title': title.text.trim(),
           'summary': summary.text.trim(),
-          'content': text.isEmpty ? [] : [{'type': 'paragraph', 'text': text}],
+          'content': [
+            if (text.isNotEmpty) {'type': 'paragraph', 'text': text},
+            if (audioPath.text.trim().isNotEmpty)
+              {
+                'type': 'audio',
+                'title': 'Listen to the reviewed recording',
+                'storage_path': audioPath.text.trim(),
+              },
+          ],
           'status': 'draft',
           'published_at': null,
           'review_status': 'pending',
@@ -277,6 +320,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     title.dispose();
     summary.dispose();
     reading.dispose();
+    audioPath.dispose();
   }
 
   Future<void> _createExercise(Map<String, dynamic> lesson) async {
