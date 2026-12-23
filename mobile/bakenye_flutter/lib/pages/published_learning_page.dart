@@ -166,6 +166,13 @@ class PublishedCoursePage extends StatefulWidget {
 class _PublishedCoursePageState extends State<PublishedCoursePage> {
   late Future<List<MobileLearningLesson>> _lessons;
   late Future<List<Map<String, dynamic>>> _roadmap;
+  Future<List<MobileLearningProgress>>? _progress;
+
+  void _refreshProgress() {
+    if (mounted && Supabase.instance.client.auth.currentUser != null) {
+      setState(() => _progress = widget.repository.getMyProgress());
+    }
+  }
 
   Future<List<Map<String, dynamic>>> _loadRoadmap() async {
     final rows = await Supabase.instance.client
@@ -181,6 +188,9 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
     super.initState();
     _lessons = widget.repository.getPublishedLessons(widget.course.id);
     _roadmap = _loadRoadmap();
+    if (Supabase.instance.client.auth.currentUser != null) {
+      _progress = widget.repository.getMyProgress();
+    }
   }
 
   @override
@@ -258,30 +268,57 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
                     );
                   },
                 ),
-                for (final lesson in lessons)
-                  Card(
-                    elevation: 0,
-                    child: ListTile(
-                      leading: const Icon(Icons.play_circle_outline_rounded,
-                          color: Color(0xFF142B45)),
-                      title: Text(lesson.title),
-                      subtitle: Text(
-                        lesson.summary.isEmpty
-                            ? '${lesson.estimatedMinutes} min · ${lesson.xpReward} XP'
-                            : '${lesson.summary}\n${lesson.estimatedMinutes} min · ${lesson.xpReward} XP',
-                      ),
-                      isThreeLine: lesson.summary.isNotEmpty,
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => PublishedLessonPage(
-                            lesson: lesson,
-                            repository: widget.repository,
+                FutureBuilder<List<MobileLearningProgress>>(
+                  future: _progress,
+                  builder: (context, progressSnapshot) {
+                    final progress = {
+                      for (final item in progressSnapshot.data ?? const <MobileLearningProgress>[])
+                        item.lessonId: item,
+                    };
+                    return Column(
+                      children: [
+                        if (progressSnapshot.hasError)
+                          TextButton.icon(
+                            onPressed: _refreshProgress,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Could not load progress. Retry'),
                           ),
-                        ),
-                      ),
-                    ),
-                  ),
+                        for (final lesson in lessons)
+                          Card(
+                            elevation: 0,
+                            child: ListTile(
+                              leading: Icon(
+                                progress[lesson.id]?.completedAt != null
+                                    ? Icons.check_circle_rounded
+                                    : Icons.play_circle_outline_rounded,
+                                color: const Color(0xFF142B45),
+                              ),
+                              title: Text(lesson.title),
+                              subtitle: Text([
+                                if (lesson.summary.isNotEmpty) lesson.summary,
+                                '${lesson.estimatedMinutes} min · ${lesson.xpReward} XP',
+                                if (progress[lesson.id] != null)
+                                  '${progress[lesson.id]!.completedAt != null ? 'Completed' : 'Practised'} · Best: ${progress[lesson.id]!.bestScore}%',
+                              ].join('\n')),
+                              isThreeLine: lesson.summary.isNotEmpty || progress.containsKey(lesson.id),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () async {
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => PublishedLessonPage(
+                                      lesson: lesson,
+                                      repository: widget.repository,
+                                    ),
+                                  ),
+                                );
+                                _refreshProgress();
+                              },
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
               ],
             );
           },
