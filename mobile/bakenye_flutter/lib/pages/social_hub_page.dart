@@ -180,7 +180,7 @@ class _SocialListState extends State<_SocialList> {
     final message = await prompt('Message request');
     if (message == null || !mounted) return;
     await action(() async {
-      await db.from('direct_message_requests').insert({'sender_id': uid, 'recipient_id': row['user_id'], 'message': message});
+      await db.from('direct_message_requests').insert({'sender_id': uid, 'recipient_id': row['user_id'], 'intro_message': message});
     });
   }
 
@@ -237,7 +237,7 @@ class _SocialListState extends State<_SocialList> {
       if (rows.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('Nothing here yet.')),
       for (final row in rows)
         Card(child: ListTile(
-          title: Text((row['display_name'] ?? row['name'] ?? row['body'] ?? row['message'] ?? 'Message request').toString()),
+          title: Text((row['display_name'] ?? row['name'] ?? row['body'] ?? row['intro_message'] ?? 'Message request').toString()),
           subtitle: Text((row['bio'] ?? row['status'] ?? row['username'] ?? '').toString()),
           onTap: widget.kind == 'groups' ? () => openGroup(row) : widget.kind == 'messages' && row['status'] == 'accepted' ? () => openChat(row) : null,
           trailing: widget.kind == 'discover'
