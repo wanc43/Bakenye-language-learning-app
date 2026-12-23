@@ -44,7 +44,8 @@ class _AdminLearningPageState extends State<AdminLearningPage> {
     final base = value.trim().toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
         .replaceAll(RegExp(r'^-+|-+$'), '');
-    return '${base.isEmpty ? 'course' : base}-${DateTime.now().millisecondsSinceEpoch}';
+    final prefix = base.isEmpty ? 'course' : base;
+    return '$prefix-${DateTime.now().millisecondsSinceEpoch}';
   }
 
   String? _required(String? value) =>
