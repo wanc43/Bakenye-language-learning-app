@@ -21,12 +21,16 @@ const _supabasePublishableKey = String.fromEnvironment(
   defaultValue: 'sb_publishable_1m88DEZoueNHd8uxdWBIkQ_94mJU8uN',
 );
 
+final Stopwatch _startupStopwatch = Stopwatch();
+
 void main() {
-  final startup = Stopwatch()..start();
+  _startupStopwatch.start();
   final binding = WidgetsFlutterBinding.ensureInitialized();
   runApp(const _StartupApp());
   binding.addPostFrameCallback((_) {
-    debugPrint('BAKENYE first frame: ${startup.elapsedMilliseconds} ms');
+    debugPrint(
+      'BAKENYE loading frame: ${_startupStopwatch.elapsedMilliseconds} ms',
+    );
   });
 }
 
@@ -92,6 +96,19 @@ class BakenyeApp extends StatefulWidget {
 
 class _BakenyeAppState extends State<BakenyeApp> {
   ThemeMode _themeMode = ThemePreferences.mode;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _startupStopwatch.isRunning) {
+        _startupStopwatch.stop();
+        debugPrint(
+          'BAKENYE app ready: ${_startupStopwatch.elapsedMilliseconds} ms',
+        );
+      }
+    });
+  }
 
   Future<void> _setThemeMode(ThemeMode mode) async {
     await ThemePreferences.setMode(mode);
