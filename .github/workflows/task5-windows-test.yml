@@ -1,0 +1,30 @@
+name: Task 5 Windows test
+on:
+  push:
+    branches: [feat/task-5-community-social]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: mobile/bakenye_flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Build Windows
+        run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bakenye-task5-windows
+          path: mobile/bakenye_flutter/build/windows/x64/runner/Release/
+          if-no-files-found: error
