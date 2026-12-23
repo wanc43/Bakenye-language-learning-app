@@ -50,6 +50,24 @@ jobs:
       - name: Build Windows release
         run: flutter build windows --release
 
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Compile Bakenye installer
+        shell: pwsh
+        run: |
+          $versionLine = Select-String -Path pubspec.yaml -Pattern '^version:\\s*([^\\s]+)'
+          if (-not $versionLine) { throw "Could not read the Flutter app version." }
+          $version = $versionLine.Matches[0].Groups[1].Value.Split('+')[0]
+          $compiler = "C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe"
+          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler was not installed." }
+          & $compiler "/DMyAppVersion=$version" "installer/Bakenye.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
+          if (-not (Test-Path "build/installer/Bakenye-Setup.exe")) {
+            throw "Bakenye-Setup.exe was not produced."
+          }
+
       - name: Package Windows app
         shell: pwsh
         run: |
@@ -59,7 +77,15 @@ jobs:
           }
           Compress-Archive -Path "$source/*" -DestinationPath "build/bakenye-windows-x64.zip" -Force
 
-      - name: Upload Windows app
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: bakenye-windows-installer
+          path: mobile/bakenye_flutter/build/installer/Bakenye-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows portable app
         uses: actions/upload-artifact@v4
         with:
           name: bakenye-windows-x64
