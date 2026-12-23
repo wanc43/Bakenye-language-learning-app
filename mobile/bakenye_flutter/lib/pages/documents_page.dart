@@ -117,7 +117,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
         _notice('Choose a PDF or Word (.docx) document.');
         return;
       }
-      if (file.size > _maxBytes) {
+      final selectedSize = file.lengthSync() ?? await file.length();
+      if (selectedSize > _maxBytes) {
         _notice('The maximum upload size is 25 MB.');
         return;
       }
