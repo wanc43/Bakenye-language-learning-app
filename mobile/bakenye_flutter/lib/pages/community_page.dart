@@ -13,6 +13,14 @@ class _CommunityPageState extends State<CommunityPage> {
   @override
   void initState() { super.initState(); _feed = _load(); }
 
+  @override
+  void didUpdateWidget(covariant CommunityPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.supabaseConfigured && widget.supabaseConfigured) {
+      setState(() => _feed = _load());
+    }
+  }
+
   Future<_Feed> _load() async {
     if (!widget.supabaseConfigured) return const _Feed();
     final db = Supabase.instance.client;
