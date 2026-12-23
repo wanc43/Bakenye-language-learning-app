@@ -9,7 +9,7 @@ This is a source-level audit. It does not claim physical-device usability, produ
 | Area | Current implementation | Audit result / gap |
 |---|---|---|
 | Home | Static landing/dashboard in `lib/main.dart`; shortcuts navigate to app sections. | Present, but content is mostly hard-coded rather than personalized or live. |
-| Learn | Published course, lesson, exercise and game-challenge views; server-side scoring/progress/streak RPCs. | Core learning flow exists. The repository README states that the live learning tables currently have no published course/lesson/exercise rows, so a learner can still encounter an empty catalogue. |
+| Learn | Published course, lesson, exercise and game-challenge views; server-side scoring/progress/streak RPCs. | Core learning flow exists. The repository README states that the live learning tables currently have no published course/lesson/exercise rows, so a learner can still encounter an empty catalogue. A separate `LearningDashboardPage` implementation exists but is not wired into the current shell navigation. |
 | Vocabulary & pronunciation | Vocabulary entries loaded from `learning_pronunciation_entries`; audio playback. | Reachable through Explore, not a primary destination. Authentic reviewed entries/audio are required before this feels complete. |
 | Explore | Published cultural records, filtering, record detail, submissions, contributor verification. | Present; depends on approved archive records and storage access. |
 | Lukenye music | Track list from `lukenye_music_tracks` and `learning_media_assets`; audio playback. | Present but nested under Explore rather than directly reachable from the main navigation. |
