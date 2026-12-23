@@ -110,25 +110,25 @@ create index if not exists member_statuses_expiry_idx
 
 create or replace function private.is_member_blocked(p_one uuid, p_two uuid)
 returns boolean language sql stable security definer set search_path = ''
-as $
+as $$
   select exists (
     select 1 from public.member_blocks b
     where (b.blocker_id = p_one and b.blocked_id = p_two)
        or (b.blocker_id = p_two and b.blocked_id = p_one)
   );
-$;
+$$;
 create or replace function private.is_group_member(p_group_id uuid, p_user_id uuid)
 returns boolean language sql stable security definer set search_path = ''
-as $
+as $$
   select exists (select 1 from public.community_group_members m
     where m.group_id = p_group_id and m.user_id = p_user_id and m.status = 'active');
-$;
+$$;
 create or replace function private.is_group_owner(p_group_id uuid, p_user_id uuid)
 returns boolean language sql stable security definer set search_path = ''
-as $
+as $$
   select exists (select 1 from public.community_groups g
     where g.id = p_group_id and g.created_by = p_user_id);
-$;
+$$;
 revoke all on function private.is_member_blocked(uuid, uuid) from public;
 revoke all on function private.is_group_member(uuid, uuid) from public;
 revoke all on function private.is_group_owner(uuid, uuid) from public;
