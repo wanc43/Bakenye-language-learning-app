@@ -27,7 +27,7 @@ class _CourseManagerPageState extends State<CourseManagerPage> {
     final profile = await db.from('profiles').select('role,status')
         .eq('id', user.id).maybeSingle();
     if (profile == null || profile['status'] != 'active' ||
-        !['admin', 'super_admin', 'historian'].contains(profile['role'])) return;
+        !['admin', 'super_admin'].contains(profile['role'])) return;
     final rows = await db.from('learning_courses')
         .select('id,slug,title,description,level,status,sort_order')
         .order('sort_order').order('title');
@@ -334,11 +334,12 @@ class _ExerciseManagerState extends State<_ExerciseManager> {
       ]))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        FilledButton(onPressed: prompt.text.trim().isEmpty ? null : () => Navigator.pop(ctx, true), child: const Text('Save exercise')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save exercise')),
       ],
     ));
     if (saved == true) {
       try {
+        if (prompt.text.trim().isEmpty) throw StateError('Question is required.');
         final parsed = jsonDecode(options.text);
         if (parsed is! List || parsed.length < 2) throw const FormatException();
         final ids = <String>{};
