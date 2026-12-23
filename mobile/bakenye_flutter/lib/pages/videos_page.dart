@@ -45,6 +45,7 @@ class _VideosPageState extends State<VideosPage> {
   }
 
   Future<void> _showMySubmissions() async {
+    setState(() => _myClips = _loadMyClips());
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
