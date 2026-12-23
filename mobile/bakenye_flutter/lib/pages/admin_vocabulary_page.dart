@@ -40,6 +40,14 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  String _entrySubtitle(Map<String, dynamic> entry) {
+    final gloss = entry['english_gloss']?.toString() ?? '';
+    final speaker = entry['speaker_name']?.toString() ?? 'Not supplied';
+    final status = entry['review_status']?.toString() ?? 'pending';
+    final audio = entry['audio_url'] == null ? 'No audio' : 'Audio linked';
+    return '$gloss\nSpeaker: $speaker · $status · $audio';
+  }
+
   String? _required(String? value) =>
       value == null || value.trim().isEmpty ? 'Required' : null;
 
@@ -188,7 +196,7 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
             Card(
               child: ListTile(
                 title: Text(entry['lukenye_text']?.toString() ?? 'Untitled entry'),
-                subtitle: Text('${entry['english_gloss'] ?? ''}\nSpeaker: ${entry['speaker_name'] ?? 'Not supplied'} · ${entry['review_status']} · ${entry['audio_url'] == null ? 'No audio' : 'Audio linked'}'),
+                subtitle: Text(_entrySubtitle(entry)),
                 isThreeLine: true,
                 trailing: PopupMenuButton<String>(
                   onSelected: (value) {
