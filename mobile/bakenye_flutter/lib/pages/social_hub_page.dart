@@ -245,6 +245,8 @@ class _SocialListState extends State<_SocialList> {
                   PopupMenuItem(value: 'accepted', child: Text('Accept')),
                   PopupMenuItem(value: 'declined', child: Text('Decline')),
                 ])
+              : widget.kind == 'messages' && row['sender_id'] == uid && row['status'] == 'pending'
+              ? IconButton(tooltip: 'Cancel request', icon: const Icon(Icons.cancel_outlined), onPressed: () => respond(row, 'cancelled'))
               : null,
         )),
     ]));
