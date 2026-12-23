@@ -348,50 +348,79 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
                 FutureBuilder<List<MobileLearningProgress>>(
                   future: _progress,
                   builder: (context, progressSnapshot) {
+                    final signedIn = Supabase.instance.client.auth.currentUser != null;
                     final progress = {
                       for (final item in progressSnapshot.data ?? const <MobileLearningProgress>[])
                         item.lessonId: item,
                     };
+                    final progressReady = !signedIn ||
+                        (progressSnapshot.connectionState == ConnectionState.done &&
+                            !progressSnapshot.hasError);
+                    var previousLessonCompleted = true;
+                    final lessonTiles = <Widget>[];
+                    for (final lesson in lessons) {
+                      final item = progress[lesson.id];
+                      final completed = item?.completedAt != null;
+                      final locked = signedIn && progressReady &&
+                          !previousLessonCompleted && !completed;
+                      final canOpen = progressReady && !locked;
+                      lessonTiles.add(Card(
+                        elevation: 0,
+                        child: ListTile(
+                          leading: Icon(
+                            completed
+                                ? Icons.check_circle_rounded
+                                : locked
+                                    ? Icons.lock_outline_rounded
+                                    : Icons.play_circle_outline_rounded,
+                            color: locked ? const Color(0xFF98A2B3) : const Color(0xFF142B45),
+                          ),
+                          title: Text(lesson.title),
+                          subtitle: Text([
+                            if (lesson.summary.isNotEmpty) lesson.summary,
+                            '${lesson.estimatedMinutes} min · ${lesson.xpReward} XP',
+                            if (item != null)
+                              '${completed ? 'Completed' : 'Practised'} · Best: ${item.bestScore}%',
+                            if (locked) 'Complete the previous lesson to unlock this one.',
+                            if (signedIn && !progressReady && !progressSnapshot.hasError)
+                              'Checking your learning progress…',
+                          ].join('\\n')),
+                          isThreeLine: true,
+                          trailing: Icon(
+                            locked ? Icons.lock_rounded : Icons.chevron_right_rounded,
+                            color: locked ? const Color(0xFF98A2B3) : null,
+                          ),
+                          onTap: canOpen
+                              ? () async {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => PublishedLessonPage(
+                                        lesson: lesson,
+                                        repository: widget.repository,
+                                      ),
+                                    ),
+                                  );
+                                  _refreshProgress();
+                                }
+                              : null,
+                        ),
+                      ));
+                      if (!completed) previousLessonCompleted = false;
+                    }
                     return Column(
                       children: [
+                        if (signedIn && progressSnapshot.connectionState == ConnectionState.waiting)
+                          const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: LinearProgressIndicator(),
+                          ),
                         if (progressSnapshot.hasError)
                           TextButton.icon(
                             onPressed: _refreshProgress,
                             icon: const Icon(Icons.refresh),
                             label: const Text('Could not load progress. Retry'),
                           ),
-                        for (final lesson in lessons)
-                          Card(
-                            elevation: 0,
-                            child: ListTile(
-                              leading: Icon(
-                                progress[lesson.id]?.completedAt != null
-                                    ? Icons.check_circle_rounded
-                                    : Icons.play_circle_outline_rounded,
-                                color: const Color(0xFF142B45),
-                              ),
-                              title: Text(lesson.title),
-                              subtitle: Text([
-                                if (lesson.summary.isNotEmpty) lesson.summary,
-                                '${lesson.estimatedMinutes} min · ${lesson.xpReward} XP',
-                                if (progress[lesson.id] != null)
-                                  '${progress[lesson.id]!.completedAt != null ? 'Completed' : 'Practised'} · Best: ${progress[lesson.id]!.bestScore}%',
-                              ].join('\n')),
-                              isThreeLine: lesson.summary.isNotEmpty || progress.containsKey(lesson.id),
-                              trailing: const Icon(Icons.chevron_right_rounded),
-                              onTap: () async {
-                                await Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => PublishedLessonPage(
-                                      lesson: lesson,
-                                      repository: widget.repository,
-                                    ),
-                                  ),
-                                );
-                                _refreshProgress();
-                              },
-                            ),
-                          ),
+                        ...lessonTiles,
                       ],
                     );
                   },
