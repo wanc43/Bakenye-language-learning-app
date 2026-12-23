@@ -22,8 +22,12 @@ const _supabasePublishableKey = String.fromEnvironment(
 );
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
+  final startup = Stopwatch()..start();
+  final binding = WidgetsFlutterBinding.ensureInitialized();
   runApp(const _StartupApp());
+  binding.addPostFrameCallback((_) {
+    debugPrint('BAKENYE first frame: ${startup.elapsedMilliseconds} ms');
+  });
 }
 
 class _StartupApp extends StatefulWidget {
