@@ -413,7 +413,7 @@ class HomePage extends StatelessWidget {
         const SizedBox(height: 10),
         _HomeDestinationCard(
           icon: Icons.folder_copy_rounded,
-          title: 'Community Library',
+          title: 'Documents & files',
           subtitle: 'Read approved community documents and contribute your own.',
           onTap: () => onNavigate(7),
         ),
