@@ -1,0 +1,115 @@
+name: Flutter Android MVP
+
+on:
+  push:
+    branches:
+      - feat/flutter-app-integration
+      - feat/flutter-showcase-theme
+      - feat/flutter-learner-dashboard
+      - feat/flutter-explore-community-news
+      - main
+    paths:
+      - 'mobile/bakenye_flutter/**'
+      - '.github/workflows/flutter-android.yml'
+  pull_request:
+    paths:
+      - 'mobile/bakenye_flutter/**'
+      - '.github/workflows/flutter-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lock-dependencies:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: mobile/bakenye_flutter
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Commit dependency lockfile
+        run: |
+          if git ls-files --error-unmatch pubspec.lock >/dev/null 2>&1 && git diff --quiet -- pubspec.lock; then
+            echo "pubspec.lock is already committed and current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pubspec.lock
+          git commit -m "chore: lock Flutter dependencies"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+  verify-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/bakenye_flutter
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform
+        run: flutter create --platforms=android --org org.bakenye --project-name bakenye --no-pub .
+
+      - name: Ensure Android network permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('android/app/src/main/AndroidManifest.xml')
+          text = path.read_text()
+          permission = '    <uses-permission android:name="android.permission.INTERNET"/>'
+          if permission not in text:
+              text = text.replace('<application', permission + '\n    <application', 1)
+          path.write_text(text)
+          PY
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Upload resolved dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: bakenye-pubspec-lock
+          path: mobile/bakenye_flutter/pubspec.lock
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Widget tests
+        run: flutter test
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bakenye-android-debug-apk
+          path: mobile/bakenye_flutter/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
