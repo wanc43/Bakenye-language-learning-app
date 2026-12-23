@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -34,48 +36,79 @@ class _StartupApp extends StatefulWidget {
 }
 
 class _StartupAppState extends State<_StartupApp> {
-  late final Future<bool> _startup = _initialize();
+  bool _preferencesLoaded = false;
+  bool _supabaseConfigured = false;
 
-  Future<bool> _initialize() async {
-    final preferences = Future.wait([SoundPreferences.load(), ThemePreferences.load()]);
-    final backend = () async {
-      try {
-        await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabasePublishableKey);
-        return true;
-      } catch (_) {
-        return false;
-      }
-    }();
-    await preferences;
-    return backend;
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_initialize());
+  }
+
+  Future<void> _initialize() async {
+    // Start backend initialization alongside local preferences. The UI only
+    // waits for local preferences; a slow network must not block the home page.
+    final preferences = Future.wait([
+      SoundPreferences.load(),
+      ThemePreferences.load(),
+    ]);
+    final backend = Supabase.initialize(
+      url: _supabaseUrl,
+      publishableKey: _supabasePublishableKey,
+    );
+
+    try {
+      await preferences;
+    } catch (_) {
+      // Defaults remain usable if local preferences cannot be read.
+    }
+    if (mounted) setState(() => _preferencesLoaded = true);
+
+    try {
+      await backend;
+      if (mounted) setState(() => _supabaseConfigured = true);
+    } catch (_) {
+      if (mounted) setState(() => _supabaseConfigured = false);
+    }
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<bool>(
-    future: _startup,
-    builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) {
-        return MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(useMaterial3: true, colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF142B45), primary: const Color(0xFF142B45),
-            secondary: const Color(0xFFD6A84F))),
-          home: const Scaffold(
-            backgroundColor: Color(0xFFF7F5EF),
-            body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.account_balance_rounded, size: 54, color: Color(0xFF142B45)),
-              SizedBox(height: 14),
-              Text('BAKENYE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2,
-                color: Color(0xFF142B45))),
-              SizedBox(height: 18),
-              SizedBox(width: 150, child: LinearProgressIndicator()),
-            ])),
+  Widget build(BuildContext context) {
+    if (!_preferencesLoaded) {
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF142B45),
+            primary: const Color(0xFF142B45),
+            secondary: const Color(0xFFD6A84F),
           ),
-        );
-      }
-      return BakenyeApp(supabaseConfigured: snapshot.data == true);
-    },
-  );
+        ),
+        home: const Scaffold(
+          backgroundColor: Color(0xFFF7F5EF),
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.account_balance_rounded, size: 54,
+                    color: Color(0xFF142B45)),
+                SizedBox(height: 14),
+                Text('BAKENYE', style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
+                  color: Color(0xFF142B45),
+                )),
+                SizedBox(height: 18),
+                SizedBox(width: 150, child: LinearProgressIndicator()),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return BakenyeApp(supabaseConfigured: _supabaseConfigured);
+  }
 }
 
 class BakenyeApp extends StatefulWidget {
@@ -194,11 +227,12 @@ class _BakenyeShellState extends State<BakenyeShell> {
 
   static const _destinations = <NavigationDestination>[
     NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-    NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
+    NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn Lukenye'),
     NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
     NavigationDestination(icon: Icon(Icons.play_circle_outline_rounded), selectedIcon: Icon(Icons.play_circle_fill_rounded), label: 'Videos'),
     NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
     NavigationDestination(icon: Icon(Icons.newspaper_outlined), selectedIcon: Icon(Icons.newspaper_rounded), label: 'News'),
+    NavigationDestination(icon: Icon(Icons.library_music_outlined), selectedIcon: Icon(Icons.library_music_rounded), label: 'Music'),
     NavigationDestination(icon: Icon(Icons.folder_copy_outlined), selectedIcon: Icon(Icons.folder_copy_rounded), label: 'Files'),
     NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
   ];
@@ -212,8 +246,9 @@ class _BakenyeShellState extends State<BakenyeShell> {
       if (_visitedIndices.contains(3)) VideosPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
       if (_visitedIndices.contains(4)) CommunityPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
       if (_visitedIndices.contains(5)) NewsPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
-      if (_visitedIndices.contains(6)) const DocumentsPage() else const SizedBox.shrink(),
-      if (_visitedIndices.contains(7)) ProfilePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(6)) LukenyeMusicPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+      if (_visitedIndices.contains(7)) const DocumentsPage() else const SizedBox.shrink(),
+      if (_visitedIndices.contains(8)) ProfilePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -231,8 +266,9 @@ class _BakenyeShellState extends State<BakenyeShell> {
             onSelected: _selectTab,
             itemBuilder: (context) => const [
               PopupMenuItem(value: 5, child: ListTile(leading: Icon(Icons.newspaper_outlined), title: Text('News'))),
-              PopupMenuItem(value: 6, child: ListTile(leading: Icon(Icons.folder_copy_outlined), title: Text('Documents'))),
-              PopupMenuItem(value: 7, child: ListTile(leading: Icon(Icons.person_outline_rounded), title: Text('Profile'))),
+              PopupMenuItem(value: 6, child: ListTile(leading: Icon(Icons.library_music_outlined), title: Text('Lukenye Music'))),
+              PopupMenuItem(value: 7, child: ListTile(leading: Icon(Icons.folder_copy_outlined), title: Text('Files'))),
+              PopupMenuItem(value: 8, child: ListTile(leading: Icon(Icons.person_outline_rounded), title: Text('Profile'))),
             ],
           ),
         ],
@@ -357,7 +393,7 @@ class HomePage extends StatelessWidget {
           icon: Icons.library_music_rounded,
           title: 'Lukenye music',
           subtitle: 'Listen to music and audio shared in the app.',
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LukenyeMusicPage())),
+          onTap: () => onNavigate(6),
         ),
         _HomeDestinationCard(
           icon: Icons.groups_rounded,
@@ -377,7 +413,7 @@ class HomePage extends StatelessWidget {
           icon: Icons.folder_copy_rounded,
           title: 'Documents & files',
           subtitle: 'Read PDF and Word documents in your personal library.',
-          onTap: () => onNavigate(6),
+          onTap: () => onNavigate(7),
         ),
         const SizedBox(height: 10),
         _HomeDestinationCard(
