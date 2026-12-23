@@ -38,6 +38,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Configure PDFium for Windows
+        run: dart run pdfx:install_windows
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos
 
