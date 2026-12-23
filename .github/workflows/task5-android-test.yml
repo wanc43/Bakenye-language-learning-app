@@ -1,0 +1,39 @@
+name: Task 5 Android test APK
+on:
+  push:
+    branches: [feat/task-5-community-social]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/bakenye_flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android runner if missing
+        run: |
+          if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
+            flutter create --platforms=android --project-name bakenye .
+          fi
+      - run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        continue-on-error: true
+      - name: Build test APK
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bakenye-android-test
+          path: mobile/bakenye_flutter/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
