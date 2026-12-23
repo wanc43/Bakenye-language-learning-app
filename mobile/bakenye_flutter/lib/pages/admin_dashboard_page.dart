@@ -50,6 +50,20 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     return '$prefix-${DateTime.now().millisecondsSinceEpoch}';
   }
 
+  String _lessonSubtitle(Map<String, dynamic> lesson) {
+    final status = lesson['status']?.toString() ?? 'draft';
+    final review = lesson['review_status']?.toString() ?? 'pending';
+    final xp = lesson['xp_reward']?.toString() ?? '0';
+    return '$status · review: $review · $xp XP';
+  }
+
+  String _courseSubtitle(Map<String, dynamic> course) {
+    final level = course['level']?.toString() ?? 'beginner';
+    final status = course['status']?.toString() ?? 'draft';
+    final review = course['review_status']?.toString() ?? 'pending';
+    return '$level · $status · review: $review';
+  }
+
   String? _required(String? value) =>
       value == null || value.trim().isEmpty ? 'Required' : null;
 
@@ -460,7 +474,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(lesson['title']?.toString() ?? ''),
-                  subtitle: Text('${lesson['status']} · review: ${lesson['review_status']} · ${lesson['xp_reward']} XP'),
+                  subtitle: Text(_lessonSubtitle(lesson)),
                   trailing: PopupMenuButton<String>(
                     onSelected: (value) {
                       if (value == 'edit') _editLesson(lesson);
@@ -520,7 +534,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             Card(
               child: ExpansionTile(
                 title: Text(course['title']?.toString() ?? ''),
-                subtitle: Text('${course['level']} · ${course['status']} · review: ${course['review_status']}'),
+                subtitle: Text(_courseSubtitle(course)),
                 childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 children: [
                   Align(alignment: Alignment.centerLeft, child: Text(course['description']?.toString() ?? '')),
