@@ -364,18 +364,18 @@ class HomePage extends StatelessWidget {
             color: const Color(0xFF142B45),
             borderRadius: BorderRadius.circular(24),
           ),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('OUR LANGUAGE. OUR HERITAGE.',
+              const Text('OUR LANGUAGE. OUR HERITAGE.',
                   style: TextStyle(
                     color: Color(0xFFD6A84F),
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.4,
                   )),
-              SizedBox(height: 14),
-              Text(
+              const SizedBox(height: 14),
+              const Text(
                 'Keep the Bakenye story alive.',
                 style: TextStyle(
                   color: Colors.white,
@@ -384,10 +384,35 @@ class HomePage extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              SizedBox(height: 10),
-              Text(
+              const SizedBox(height: 10),
+              const Text(
                 'Learn, connect and preserve our heritage.',
                 style: TextStyle(color: Colors.white70, fontSize: 14),
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFD6A84F),
+                      foregroundColor: const Color(0xFF142B45),
+                    ),
+                    onPressed: () => onNavigate(1),
+                    icon: const Icon(Icons.school_rounded),
+                    label: const Text('Start learning'),
+                  ),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white70),
+                    ),
+                    onPressed: () => onNavigate(3),
+                    icon: const Icon(Icons.library_music_rounded),
+                    label: const Text('Listen to Lukenye'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -445,6 +470,7 @@ class HomePage extends StatelessWidget {
           subtitle: 'Listen to music and audio shared in the app.',
           onTap: () => onNavigate(3),
         ),
+        const SizedBox(height: 10),
         _HomeDestinationCard(
           icon: Icons.groups_rounded,
           title: 'Community hub',
