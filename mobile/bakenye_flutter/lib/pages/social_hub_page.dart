@@ -143,9 +143,9 @@ class _SocialListState extends State<_SocialList> {
     }
   }
 
-  Future<void> action(Future<void> Function() work) async {
-    try { await work(); await refresh(); }
-    catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Action failed. Check permissions or try again.'))); }
+  Future<bool> action(Future<void> Function() work) async {
+    try { await work(); await refresh(); return true; }
+    catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Action failed. Check permissions or try again.'))); return false; }
   }
 
   Future<String?> prompt(String title, {int max = 500}) async {
@@ -180,7 +180,7 @@ class _SocialListState extends State<_SocialList> {
   Future<void> requestGroupJoin(Map<String, dynamic> row) async {
     final message = await prompt('Request to join ${row['name']}', max: 500);
     if (message == null || !mounted) return;
-    await action(() async {
+    final submitted = await action(() async {
       final existing = await db.from('community_group_join_requests')
           .select('id').eq('group_id', row['id']).eq('user_id', uid)
           .eq('status', 'pending').maybeSingle();
@@ -189,7 +189,7 @@ class _SocialListState extends State<_SocialList> {
         'group_id': row['id'], 'user_id': uid, 'message': message,
       });
     });
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+    if (submitted && mounted) ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Join request submitted for administrator review.')),
     );
   }
@@ -204,10 +204,10 @@ class _SocialListState extends State<_SocialList> {
       ],
     ));
     if (confirmed != true || !mounted) return;
-    await action(() async {
+    final blocked = await action(() async {
       await db.from('user_blocks').insert({'blocker_id': uid, 'blocked_id': row['user_id']});
     });
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+    if (blocked && mounted) ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Member blocked.')),
     );
   }
@@ -236,13 +236,13 @@ class _SocialListState extends State<_SocialList> {
       ),
     ));
     if (submit == true && mounted) {
-      await action(() async {
+      final reported = await action(() async {
         await db.from('user_safety_reports').insert({
           'reporter_id': uid, 'reported_user_id': row['user_id'],
           'reason': reason, 'details': details.text.trim(),
         });
       });
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (reported && mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Report submitted to the moderation team.')),
       );
     }
