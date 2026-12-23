@@ -82,7 +82,7 @@ class _ExplorePageState extends State<ExplorePage> {
         title: const Text('Lukenye music archive'),
         subtitle: const Text('Approved music and recordings with documented permission.'),
         trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LukenyeMusicPage())),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LukenyeMusicPage(supabaseConfigured: widget.supabaseConfigured))),
       )),
       const SizedBox(height: 18),
       Row(children: [
