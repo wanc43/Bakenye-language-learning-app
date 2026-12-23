@@ -18,6 +18,7 @@ class _AccountPageState extends State<AccountPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _creatingAccount = false;
+  bool _passwordVisible = false;
   bool _busy = false;
   String? _message;
 
@@ -495,13 +496,18 @@ class _AccountPageState extends State<AccountPage> {
         const SizedBox(height: 12),
         TextField(
           controller: _password,
-          obscureText: true,
+          obscureText: !_passwordVisible,
           autofillHints: _creatingAccount
               ? const [AutofillHints.newPassword]
               : const [AutofillHints.password],
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Password (minimum 8 characters)',
-            border: OutlineInputBorder(),
+            border: const OutlineInputBorder(),
+            suffixIcon: IconButton(
+              tooltip: _passwordVisible ? 'Hide password' : 'Show password',
+              onPressed: () => setState(() => _passwordVisible = !_passwordVisible),
+              icon: Icon(_passwordVisible ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -518,6 +524,7 @@ class _AccountPageState extends State<AccountPage> {
               ? null
               : () => setState(() {
                     _creatingAccount = !_creatingAccount;
+                    _passwordVisible = false;
                     _message = null;
                   }),
           child: Text(_creatingAccount
