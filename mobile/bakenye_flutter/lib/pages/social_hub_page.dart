@@ -84,7 +84,7 @@ class _SocialHubPageState extends State<SocialHubPage> {
   @override
   Widget build(BuildContext context) {
     if (!signedIn) return const Center(child: Text('Sign in to access the adult community.'));
-    return DefaultTabController(length: 3, child: Column(children: [
+    return DefaultTabController(length: 4, child: Column(children: [
       ListTile(
         leading: const CircleAvatar(child: Icon(Icons.person_outline)),
         title: Text(profile?['display_name']?.toString() ?? 'Member profile'),
@@ -92,11 +92,11 @@ class _SocialHubPageState extends State<SocialHubPage> {
         trailing: IconButton(onPressed: editProfile, icon: const Icon(Icons.edit_outlined)),
       ),
       const TabBar(isScrollable: true, tabs: [
-        Tab(text: 'Discover'), Tab(text: 'Messages'), Tab(text: 'Groups'),
+        Tab(text: 'Discover'), Tab(text: 'Messages'), Tab(text: 'Groups'), Tab(text: 'Alerts'),
       ]),
       Expanded(child: TabBarView(children: [
         _SocialList(kind: 'discover'), _SocialList(kind: 'messages'),
-        _SocialList(kind: 'groups'),
+        _SocialList(kind: 'groups'), _SocialList(kind: 'notifications'),
       ])),
     ]));
   }
@@ -132,10 +132,10 @@ class _SocialListState extends State<_SocialList> {
           data = await db.from('direct_message_requests').select().order('created_at', ascending: false).limit(100);
           break;
         case 'groups':
-          data = await db.from('community_groups').select().eq('is_active', true).limit(100);
+          data = await db.from('community_groups').select('id,name,description,visibility,created_at').eq('is_active', true).eq('visibility', 'listed').order('name').limit(100);
           break;
         default:
-          data = await db.from('member_statuses').select().gt('expires_at', DateTime.now().toUtc().toIso8601String()).order('created_at', ascending: false).limit(100);
+          data = await db.from('app_notifications').select('id,notification_type,title,body,entity_id,is_read,created_at').eq('user_id', uid).order('created_at', ascending: false).limit(100);
       }
       if (mounted) setState(() { rows = data.cast<Map<String, dynamic>>(); loading = false; });
     } catch (_) {
@@ -161,20 +161,6 @@ class _SocialListState extends State<_SocialList> {
     return result == null || result.isEmpty ? null : result;
   }
 
-  Future<void> create() async {
-    final kind = widget.kind;
-    final value = await prompt(kind == 'groups' ? 'Public group name (3–80 characters)' : 'Status (expires in 24 hours)', max: kind == 'groups' ? 80 : 500);
-    if (value == null || !mounted) return;
-    if (kind == 'groups') {
-      if (value.length < 3) return;
-      await action(() async {
-        final group = await db.from('community_groups').insert({'name': value, 'created_by': uid}).select('id').single();
-        await db.from('community_group_members').insert({'group_id': group['id'], 'user_id': uid, 'role': 'owner'});
-      });
-    } else {
-      await action(() async { await db.from('member_statuses').insert({'user_id': uid, 'body': value}); });
-    }
-  }
 
   Future<void> request(Map<String, dynamic> row) async {
     final message = await prompt('Message request');
@@ -187,6 +173,86 @@ class _SocialListState extends State<_SocialList> {
   Future<void> respond(Map<String, dynamic> row, String status) async {
     await action(() async {
       await db.from('direct_message_requests').update({'status': status}).eq('id', row['id']);
+    });
+  }
+
+
+  Future<void> requestGroupJoin(Map<String, dynamic> row) async {
+    final message = await prompt('Request to join ${row['name']}', max: 500);
+    if (message == null || !mounted) return;
+    await action(() async {
+      final existing = await db.from('community_group_join_requests')
+          .select('id').eq('group_id', row['id']).eq('user_id', uid)
+          .eq('status', 'pending').maybeSingle();
+      if (existing != null) throw StateError('A request is already pending.');
+      await db.from('community_group_join_requests').insert({
+        'group_id': row['id'], 'user_id': uid, 'message': message,
+      });
+    });
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Join request submitted for administrator review.')),
+    );
+  }
+
+  Future<void> blockMember(Map<String, dynamic> row) async {
+    final confirmed = await showDialog<bool>(context: context, builder: (d) => AlertDialog(
+      title: const Text('Block this member?'),
+      content: const Text('They will no longer be able to contact you through supported community messaging.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Block')),
+      ],
+    ));
+    if (confirmed != true || !mounted) return;
+    await action(() async {
+      await db.from('user_blocks').insert({'blocker_id': uid, 'blocked_id': row['user_id']});
+    });
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Member blocked.')),
+    );
+  }
+
+  Future<void> reportMember(Map<String, dynamic> row) async {
+    const reasons = ['harassment', 'bullying', 'hate', 'sexual_content', 'spam', 'scam', 'self_harm', 'privacy', 'underage_safety', 'other'];
+    String reason = 'harassment';
+    final details = TextEditingController();
+    final submit = await showDialog<bool>(context: context, builder: (d) => StatefulBuilder(
+      builder: (context, update) => AlertDialog(
+        title: const Text('Report member'),
+        content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<String>(
+            value: reason,
+            items: reasons.map((v) => DropdownMenuItem(value: v, child: Text(v.replaceAll('_', ' ')))).toList(),
+            onChanged: (v) { if (v != null) update(() => reason = v); },
+            decoration: const InputDecoration(labelText: 'Reason'),
+          ),
+          TextField(controller: details, maxLength: 2000, maxLines: 3,
+            decoration: const InputDecoration(labelText: 'Details (optional)')),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Submit report')),
+        ],
+      ),
+    ));
+    if (submit == true && mounted) {
+      await action(() async {
+        await db.from('user_safety_reports').insert({
+          'reporter_id': uid, 'reported_user_id': row['user_id'],
+          'reason': reason, 'details': details.text.trim(),
+        });
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Report submitted to the moderation team.')),
+      );
+    }
+    details.dispose();
+  }
+
+  Future<void> markNotificationRead(Map<String, dynamic> row) async {
+    await action(() async {
+      await db.from('app_notifications').update({'is_read': true})
+          .eq('id', row['id']).eq('user_id', uid);
     });
   }
 
@@ -212,7 +278,7 @@ class _SocialListState extends State<_SocialList> {
     try {
       final member = await db.from('community_group_members').select('member_role').eq('group_id', id).eq('user_id', uid).maybeSingle();
       if (member == null) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ask an administrator to add you to this group.')));
+        await requestGroupJoin(row);
         return;
       }
       if (!mounted) return;
@@ -230,16 +296,20 @@ class _SocialListState extends State<_SocialList> {
       Text(error!), TextButton(onPressed: refresh, child: const Text('Retry')),
     ]));
     return RefreshIndicator(onRefresh: refresh, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
-      if (widget.kind == 'status')
-        FilledButton.icon(onPressed: create, icon: const Icon(Icons.add), label: Text(widget.kind == 'groups' ? 'Create public group' : 'Post status')),
       if (rows.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('Nothing here yet.')),
       for (final row in rows)
         Card(child: ListTile(
-          title: Text((row['display_name'] ?? row['name'] ?? row['body'] ?? row['intro_message'] ?? 'Message request').toString()),
-          subtitle: Text((row['bio'] ?? row['status'] ?? row['username'] ?? '').toString()),
-          onTap: widget.kind == 'groups' ? () => openGroup(row) : widget.kind == 'messages' && row['status'] == 'accepted' ? () => openChat(row) : null,
+          title: Text((row['display_name'] ?? row['name'] ?? row['title'] ?? row['intro_message'] ?? 'Message request').toString()),
+          subtitle: Text((row['bio'] ?? row['description'] ?? row['body'] ?? row['username'] ?? row['status'] ?? '').toString()),
+          onTap: widget.kind == 'groups' ? () => openGroup(row) : widget.kind == 'messages' && row['status'] == 'accepted' ? () => openChat(row) : widget.kind == 'notifications' && row['is_read'] != true ? () => markNotificationRead(row) : null,
           trailing: widget.kind == 'discover'
-            ? IconButton(tooltip: 'Request message', icon: const Icon(Icons.mail_outline), onPressed: () => request(row))
+            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(tooltip: 'Request message', icon: const Icon(Icons.mail_outline), onPressed: () => request(row)),
+                PopupMenuButton<String>(onSelected: (v) { if (v == 'report') reportMember(row); if (v == 'block') blockMember(row); }, itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'report', child: Text('Report member')),
+                  PopupMenuItem(value: 'block', child: Text('Block member')),
+                ]),
+              ])
             : widget.kind == 'messages' && row['recipient_id'] == uid && row['status'] == 'pending'
               ? PopupMenuButton<String>(onSelected: (v) => respond(row, v), itemBuilder: (_) => const [
                   PopupMenuItem(value: 'accepted', child: Text('Accept')),
@@ -247,7 +317,7 @@ class _SocialListState extends State<_SocialList> {
                 ])
               : widget.kind == 'messages' && row['sender_id'] == uid && row['status'] == 'pending'
               ? IconButton(tooltip: 'Cancel request', icon: const Icon(Icons.cancel_outlined), onPressed: () => respond(row, 'cancelled'))
-              : null,
+              : widget.kind == 'notifications' && row['is_read'] != true ? const Icon(Icons.mark_email_unread_outlined) : widget.kind == 'notifications' ? const Icon(Icons.mark_email_read_outlined) : null,
         )),
     ]));
   }
@@ -314,7 +384,7 @@ class _ChatPageState extends State<_ChatPage> {
             child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(row['body'].toString()))));
         })),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.all(8), child: Row(children: [
-        Expanded(child: TextField(controller: input, maxLength: 2000, decoration: const InputDecoration(hintText: 'Write a message', counterText: ''))),
+        Expanded(child: TextField(controller: input, maxLength: 4000, decoration: const InputDecoration(hintText: 'Write a message', counterText: ''))),
         IconButton(onPressed: sending ? null : send, icon: const Icon(Icons.send)),
       ]))),
     ]),
