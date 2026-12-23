@@ -196,13 +196,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             controller: audioPath,
             decoration: const InputDecoration(
               labelText: 'Private learning-audio Storage path (optional)',
-              helperText: 'Use an approved object path from the learning-audio bucket.',
-            ),
-          ),
-          TextFormField(
-            controller: audioPath,
-            decoration: const InputDecoration(
-              labelText: 'Private learning-audio Storage path (optional)',
               helperText: 'Upload a reviewed recording first, then paste its object path.',
             ),
           ),
@@ -281,6 +274,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Lesson title'), validator: _required),
           TextFormField(controller: summary, decoration: const InputDecoration(labelText: 'Summary')),
           TextFormField(controller: reading, decoration: const InputDecoration(labelText: 'Lesson reading/content'), maxLines: 5),
+          TextFormField(
+            controller: audioPath,
+            decoration: const InputDecoration(
+              labelText: 'Private learning-audio Storage path (optional)',
+              helperText: 'Use an approved object path from the learning-audio bucket.',
+            ),
+          ),
         ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
