@@ -17,13 +17,15 @@ void main() {
 
     expect(find.text('BAKENYE'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Learn'), findsOneWidget);
+    expect(find.text('Learn Lukenye'), findsOneWidget);
     expect(find.text('Explore'), findsOneWidget);
     expect(find.text('Videos'), findsOneWidget);
     expect(find.text('Community'), findsOneWidget);
     await tester.tap(find.byTooltip('More sections'));
     await tester.pumpAndSettle();
     expect(find.text('News'), findsOneWidget);
+    expect(find.text('Lukenye Music'), findsOneWidget);
+    expect(find.text('Files'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
 
@@ -97,7 +99,7 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(const BakenyeApp());
 
-    await tester.tap(find.text('Learn'));
+    await tester.tap(find.text('Learn Lukenye'));
     await tester.pumpAndSettle();
     expect(find.text('Lukenye foundations'), findsOneWidget);
 
@@ -115,7 +117,7 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(const BakenyeApp());
 
-    await tester.tap(find.text('Learn'));
+    await tester.tap(find.text('Learn Lukenye'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lukenye foundations'));
     await tester.pumpAndSettle();
