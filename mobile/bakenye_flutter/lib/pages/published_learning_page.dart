@@ -5,6 +5,7 @@ import '../services/learning_repository.dart';
 import '../services/pending_learning_attempt_store.dart';
 import 'learning_dashboard_page.dart';
 import 'demo_learning_page.dart';
+import 'vocabulary_page.dart';
 
 class PublishedLearningPage extends StatefulWidget {
   const PublishedLearningPage({super.key});
@@ -36,6 +37,18 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
           const SizedBox(height: 6),
           const Text('Courses published by the Bakenye learning team.',
               style: TextStyle(color: Color(0xFF667085))),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const VocabularyPage(supabaseConfigured: true),
+                ),
+              ),
+              icon: const Icon(Icons.record_voice_over_rounded),
+              label: const Text('Vocabulary & pronunciation'),
+            ),
+          ),
           const SizedBox(height: 16),
           StreamBuilder<AuthState>(
             stream: Supabase.instance.client.auth.onAuthStateChange,
