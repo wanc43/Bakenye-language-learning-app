@@ -168,7 +168,8 @@ class _SocialListState extends State<_SocialList> {
     if (kind == 'groups') {
       if (value.length < 3) return;
       await action(() async {
-        await db.from('community_groups').insert({'name': value, 'created_by': uid});
+        final group = await db.from('community_groups').insert({'name': value, 'created_by': uid}).select('id').single();
+        await db.from('community_group_members').insert({'group_id': group['id'], 'user_id': uid, 'role': 'owner'});
       });
     } else {
       await action(() async { await db.from('member_statuses').insert({'user_id': uid, 'body': value}); });
@@ -189,6 +190,41 @@ class _SocialListState extends State<_SocialList> {
     });
   }
 
+  Future<void> openChat(Map<String, dynamic> row) async {
+    final other = row['sender_id'] == uid ? row['recipient_id'] : row['sender_id'];
+    try {
+      final id = await db.rpc('open_direct_conversation', params: {'p_other': other});
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _ChatPage(
+        conversationId: id.toString(), isGroup: false,
+      )));
+      await refresh();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Conversation unavailable.')));
+    }
+  }
+
+  Future<void> openGroup(Map<String, dynamic> row) async {
+    final id = row['id'].toString();
+    try {
+      final member = await db.from('community_group_members').select('status').eq('group_id', id).eq('user_id', uid).maybeSingle();
+      if (member == null) {
+        await db.from('community_group_members').insert({
+          'group_id': id, 'user_id': uid, 'status': row['visibility'] == 'private' ? 'pending' : 'active',
+        });
+        if (row['visibility'] == 'private') return;
+      } else if (member['status'] != 'active') {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Membership is not active.')));
+        return;
+      }
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _ChatPage(conversationId: id, isGroup: true)));
+      await refresh();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open group.')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (loading) return const Center(child: CircularProgressIndicator());
@@ -203,6 +239,7 @@ class _SocialListState extends State<_SocialList> {
         Card(child: ListTile(
           title: Text((row['display_name'] ?? row['name'] ?? row['body'] ?? row['message'] ?? 'Message request').toString()),
           subtitle: Text((row['bio'] ?? row['status'] ?? row['username'] ?? '').toString()),
+          onTap: widget.kind == 'groups' ? () => openGroup(row) : widget.kind == 'messages' && row['status'] == 'accepted' ? () => openChat(row) : null,
           trailing: widget.kind == 'discover'
             ? IconButton(tooltip: 'Request message', icon: const Icon(Icons.mail_outline), onPressed: () => request(row))
             : widget.kind == 'messages' && row['recipient_id'] == uid && row['status'] == 'pending'
@@ -214,4 +251,72 @@ class _SocialListState extends State<_SocialList> {
         )),
     ]));
   }
+}
+
+class _ChatPage extends StatefulWidget {
+  const _ChatPage({required this.conversationId, required this.isGroup});
+  final String conversationId;
+  final bool isGroup;
+  @override
+  State<_ChatPage> createState() => _ChatPageState();
+}
+
+class _ChatPageState extends State<_ChatPage> {
+  final input = TextEditingController();
+  List<Map<String, dynamic>> messages = [];
+  bool loading = true;
+  bool sending = false;
+  String? error;
+  SupabaseClient get db => Supabase.instance.client;
+  String get table => widget.isGroup ? 'community_group_messages' : 'direct_messages';
+  String get column => widget.isGroup ? 'group_id' : 'conversation_id';
+  @override
+  void initState() { super.initState(); load(); }
+  @override
+  void dispose() { input.dispose(); super.dispose(); }
+
+  Future<void> load() async {
+    try {
+      final rows = await db.from(table).select('id,sender_id,body,created_at')
+        .eq(column, widget.conversationId).order('created_at', ascending: false).limit(100);
+      if (mounted) setState(() { messages = List<Map<String, dynamic>>.from(rows); loading = false; error = null; });
+    } catch (_) {
+      if (mounted) setState(() { loading = false; error = 'Could not load messages.'; });
+    }
+  }
+
+  Future<void> send() async {
+    final body = input.text.trim();
+    if (body.isEmpty || sending) return;
+    setState(() => sending = true);
+    try {
+      await db.from(table).insert({column: widget.conversationId, 'sender_id': db.auth.currentUser!.id, 'body': body});
+      input.clear();
+      await load();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Message could not be sent.')));
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.isGroup ? 'Group chat' : 'Direct messages'),
+      actions: [IconButton(onPressed: load, icon: const Icon(Icons.refresh))]),
+    body: Column(children: [
+      Expanded(child: loading ? const Center(child: CircularProgressIndicator())
+        : error != null ? Center(child: Text(error!))
+        : ListView.builder(reverse: true, itemCount: messages.length, itemBuilder: (context, i) {
+          final row = messages[i];
+          final mine = row['sender_id'] == db.auth.currentUser?.id;
+          return Align(alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+            child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(row['body'].toString()))));
+        })),
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.all(8), child: Row(children: [
+        Expanded(child: TextField(controller: input, maxLength: 2000, decoration: const InputDecoration(hintText: 'Write a message', counterText: ''))),
+        IconButton(onPressed: sending ? null : send, icon: const Icon(Icons.send)),
+      ]))),
+    ]),
+  );
 }
