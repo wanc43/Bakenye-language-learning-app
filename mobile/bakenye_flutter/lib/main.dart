@@ -212,6 +212,58 @@ class _BakenyeShellState extends State<BakenyeShell> {
     if (mounted) _showNotice(context, next ? 'Sound effects enabled.' : 'Sound effects muted.');
   }
 
+  void _showAppMenu() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ListTile(
+                leading: Icon(Icons.account_balance_rounded, size: 30),
+                title: Text('BAKENYE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                subtitle: Text('Language, heritage and community'),
+              ),
+              const Divider(),
+              for (var i = 0; i < _destinations.length; i++)
+                ListTile(
+                  leading: _destinations[i].icon,
+                  title: Text(_destinations[i].label),
+                  trailing: _selectedIndex == i ? const Icon(Icons.check_rounded) : null,
+                  selected: _selectedIndex == i,
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _selectTab(i);
+                  },
+                ),
+              const Divider(),
+              ListTile(
+                leading: Icon(widget.themeMode == ThemeMode.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+                title: Text(widget.themeMode == ThemeMode.dark ? 'Light appearance' : 'Dark appearance'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  widget.onThemeChanged(widget.themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
+                },
+              ),
+              ListTile(
+                leading: Icon(_soundsEnabled ? Icons.volume_off_rounded : Icons.volume_up_rounded),
+                title: Text(_soundsEnabled ? 'Mute sound effects' : 'Enable sound effects'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _toggleSounds();
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   static const _destinations = <NavigationDestination>[
     NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
     NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
@@ -235,6 +287,11 @@ class _BakenyeShellState extends State<BakenyeShell> {
     ];
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Open app menu',
+          icon: const Icon(Icons.menu_rounded),
+          onPressed: _showAppMenu,
+        ),
         title: const Text('BAKENYE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
         actions: [
           IconButton(tooltip: widget.themeMode == ThemeMode.dark ? 'Switch to light theme' : 'Switch to dark theme',
@@ -244,14 +301,6 @@ class _BakenyeShellState extends State<BakenyeShell> {
             onPressed: _toggleSounds, icon: Icon(_soundsEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded)),
           IconButton(tooltip: 'Notifications', onPressed: () => _showNotice(context, 'No new notifications.'),
             icon: const Icon(Icons.notifications_none_rounded)),
-          if (MediaQuery.sizeOf(context).width < 900) PopupMenuButton<int>(
-            tooltip: 'More sections',
-            onSelected: _selectTab,
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 5, child: ListTile(leading: Icon(Icons.newspaper_outlined), title: Text('News'))),
-              PopupMenuItem(value: 6, child: ListTile(leading: Icon(Icons.person_outline_rounded), title: Text('Profile'))),
-            ],
-          ),
         ],
       ),
       body: LayoutBuilder(builder: (context, constraints) {
