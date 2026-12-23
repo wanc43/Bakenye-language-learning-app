@@ -1,4 +1,8 @@
 name: Flutter Android MVP
+concurrency:
+  group: flutter-android-${{ github.ref }}
+  cancel-in-progress: true
+
 
 on:
   push:
