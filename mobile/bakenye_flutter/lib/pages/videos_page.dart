@@ -13,12 +13,103 @@ class VideosPage extends StatefulWidget {
 
 class _VideosPageState extends State<VideosPage> {
   late Future<List<Map<String, dynamic>>> _clips;
+  late Future<List<Map<String, dynamic>>> _myClips;
   int _activeIndex = 0;
 
   @override
   void initState() {
     super.initState();
     _clips = _loadClips();
+    _myClips = _loadMyClips();
+  }
+
+  @override
+  void didUpdateWidget(covariant VideosPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.supabaseConfigured && widget.supabaseConfigured) {
+      _refresh();
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _loadMyClips() async {
+    if (!widget.supabaseConfigured) return [];
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return [];
+    final rows = await Supabase.instance.client
+        .from('video_clips')
+        .select('id,title,caption,review_status,is_published,created_at')
+        .eq('created_by', user.id)
+        .order('created_at', ascending: false)
+        .limit(30);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList(growable: false);
+  }
+
+  Future<void> _showMySubmissions() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.72,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('My video submissions',
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                const Text('Track the moderation status of clips you have uploaded.'),
+                const SizedBox(height: 14),
+                Expanded(
+                  child: FutureBuilder<List<Map<String, dynamic>>>(
+                    future: _myClips,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (snapshot.hasError) {
+                        return const Center(child: Text('Your submissions could not be loaded.'));
+                      }
+                      final submissions = snapshot.data ?? [];
+                      if (submissions.isEmpty) {
+                        return const Center(child: Text('You have not submitted any videos yet.'));
+                      }
+                      return ListView.separated(
+                        itemCount: submissions.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final clip = submissions[index];
+                          final status = clip['review_status'] as String? ?? 'pending';
+                          final label = switch (status) {
+                            'approved' => 'Approved',
+                            'rejected' => 'Not approved',
+                            'in_review' => 'Under review',
+                            _ => 'Waiting approval',
+                          };
+                          final color = switch (status) {
+                            'approved' => Colors.green,
+                            'rejected' => Colors.redAccent,
+                            _ => const Color(0xFFB7791F),
+                          };
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const CircleAvatar(child: Icon(Icons.video_file_outlined)),
+                            title: Text(clip['title']?.toString() ?? 'Community video'),
+                            subtitle: Text(label),
+                            trailing: Icon(Icons.circle, size: 11, color: color),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<List<Map<String, dynamic>>> _loadClips() async {
@@ -105,8 +196,11 @@ class _VideosPageState extends State<VideosPage> {
         await db.storage.from('community-videos').remove([path]);
         rethrow;
       }
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Clip submitted. It will appear after moderator approval.')));
+      if (mounted) {
+        setState(() => _myClips = _loadMyClips());
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Clip submitted. Its status is available under My submissions.')));
+      }
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Video upload failed. Check your connection and try again.')));
@@ -118,6 +212,7 @@ class _VideosPageState extends State<VideosPage> {
   void _refresh() => setState(() {
     _activeIndex = 0;
     _clips = _loadClips();
+    _myClips = _loadMyClips();
   });
 
   @override
@@ -154,9 +249,12 @@ class _VideosPageState extends State<VideosPage> {
               const Text('Short videos approved by the Bakenye moderation team will appear here. The feed is ready for community clips.',
                 textAlign: TextAlign.center, style: TextStyle(height: 1.5)),
               const SizedBox(height: 14),
-              if (widget.supabaseConfigured && Supabase.instance.client.auth.currentUser != null)
+              if (widget.supabaseConfigured && Supabase.instance.client.auth.currentUser != null) ...[
                 FilledButton.icon(onPressed: _submitClip,
                   icon: const Icon(Icons.video_call_outlined), label: const Text('Submit a clip')),
+                TextButton.icon(onPressed: _showMySubmissions,
+                  icon: const Icon(Icons.video_library_outlined), label: const Text('My submissions & approval status')),
+              ],
               const SizedBox(height: 8),
               OutlinedButton.icon(onPressed: _refresh,
                 icon: const Icon(Icons.refresh_rounded), label: const Text('Refresh')),
@@ -186,9 +284,13 @@ class _VideosPageState extends State<VideosPage> {
           )),
           Positioned(right: 12, top: 12, child: SafeArea(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (widget.supabaseConfigured && Supabase.instance.client.auth.currentUser != null)
+              if (widget.supabaseConfigured && Supabase.instance.client.auth.currentUser != null) ...[
                 IconButton.filledTonal(tooltip: 'Submit a clip', onPressed: _submitClip,
                   icon: const Icon(Icons.video_call_outlined)),
+                IconButton.filledTonal(tooltip: 'My submissions and approval status',
+                  onPressed: _showMySubmissions,
+                  icon: const Icon(Icons.video_library_outlined)),
+              ],
               IconButton.filledTonal(tooltip: 'Refresh videos', onPressed: _refresh,
                 icon: const Icon(Icons.refresh_rounded)),
             ]),
