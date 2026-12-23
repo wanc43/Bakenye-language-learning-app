@@ -6,6 +6,7 @@ import '../services/pending_learning_attempt_store.dart';
 import 'learning_dashboard_page.dart';
 import 'demo_learning_page.dart';
 import 'vocabulary_page.dart';
+import 'listening_practice_page.dart';
 
 class PublishedLearningPage extends StatefulWidget {
   const PublishedLearningPage({super.key});
@@ -47,6 +48,16 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
               ),
               icon: const Icon(Icons.record_voice_over_rounded),
               label: const Text('Vocabulary & pronunciation'),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ListeningPracticePage()),
+              ),
+              icon: const Icon(Icons.headphones),
+              label: const Text('Listening practice'),
             ),
           ),
           const SizedBox(height: 16),
