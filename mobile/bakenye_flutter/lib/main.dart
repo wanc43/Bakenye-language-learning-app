@@ -233,7 +233,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
     NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
     NavigationDestination(icon: Icon(Icons.newspaper_outlined), selectedIcon: Icon(Icons.newspaper_rounded), label: 'News'),
     NavigationDestination(icon: Icon(Icons.library_music_outlined), selectedIcon: Icon(Icons.library_music_rounded), label: 'Music'),
-    NavigationDestination(icon: Icon(Icons.folder_copy_outlined), selectedIcon: Icon(Icons.folder_copy_rounded), label: 'Files'),
+    NavigationDestination(icon: Icon(Icons.folder_copy_outlined), selectedIcon: Icon(Icons.folder_copy_rounded), label: 'Library'),
     NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
   ];
 
@@ -267,7 +267,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
             itemBuilder: (context) => const [
               PopupMenuItem(value: 5, child: ListTile(leading: Icon(Icons.newspaper_outlined), title: Text('News'))),
               PopupMenuItem(value: 6, child: ListTile(leading: Icon(Icons.library_music_outlined), title: Text('Lukenye Music'))),
-              PopupMenuItem(value: 7, child: ListTile(leading: Icon(Icons.folder_copy_outlined), title: Text('Files'))),
+              PopupMenuItem(value: 7, child: ListTile(leading: Icon(Icons.folder_copy_outlined), title: Text('Community Library'))),
               PopupMenuItem(value: 8, child: ListTile(leading: Icon(Icons.person_outline_rounded), title: Text('Profile'))),
             ],
           ),
@@ -413,8 +413,8 @@ class HomePage extends StatelessWidget {
         const SizedBox(height: 10),
         _HomeDestinationCard(
           icon: Icons.folder_copy_rounded,
-          title: 'Documents & files',
-          subtitle: 'Read community PDFs and Word documents, and contribute resources.',
+          title: 'Community Library',
+          subtitle: 'Read approved community documents and contribute your own.',
           onTap: () => onNavigate(7),
         ),
         const SizedBox(height: 10),
