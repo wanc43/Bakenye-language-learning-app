@@ -146,6 +146,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           'title': title.text.trim(),
           'description': description.text.trim(),
           'level': level,
+          'status': 'draft',
+          'published_at': null,
+          'review_status': 'pending',
         }).eq('id', course['id']);
         _notice('Course updated.');
         _refresh();
