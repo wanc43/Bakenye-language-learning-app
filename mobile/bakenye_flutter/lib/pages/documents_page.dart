@@ -127,7 +127,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Remove document?'),
-        content: Text('" ${document.name}" will be removed from this device.'),
+        content: Text('"${document.name}" will be removed from this device.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Remove')),
@@ -221,7 +221,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                         final document = visible[index];
                         return _DocumentTile(
                           document: document,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DocumentReaderPage(document: document))),
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _DocumentReaderPage(document: document))),
                           onDelete: () => _deleteDocument(document),
                         );
                       },
@@ -233,22 +233,28 @@ class _DocumentsPageState extends State<DocumentsPage> {
   }
 }
 
-class DocumentReaderPage extends StatefulWidget {
-  const DocumentReaderPage({super.key, required this.document});
+class _DocumentReaderPage extends StatefulWidget {
+  const _DocumentReaderPage({super.key, required this.document});
   final _LocalDocument document;
   @override
-  State<DocumentReaderPage> createState() => _DocumentReaderPageState();
+  State<_DocumentReaderPage> createState() => _DocumentReaderPageState();
 }
 
 class _DocumentReaderPageState extends State<DocumentReaderPage> {
   PdfController? _pdfController;
+  PdfControllerPinch? _pdfPinchController;
   late final Future<Uint8List> _wordBytes;
 
   @override
   void initState() {
     super.initState();
     if (widget.document.extension == 'pdf') {
-      _pdfController = PdfController(document: PdfDocument.openFile(widget.document.path));
+      final document = PdfDocument.openFile(widget.document.path);
+      if (Platform.isWindows) {
+        _pdfController = PdfController(document: document);
+      } else {
+        _pdfPinchController = PdfControllerPinch(document: document);
+      }
     } else {
       _wordBytes = File(widget.document.path).readAsBytes();
     }
@@ -257,6 +263,7 @@ class _DocumentReaderPageState extends State<DocumentReaderPage> {
   @override
   void dispose() {
     _pdfController?.dispose();
+    _pdfPinchController?.dispose();
     super.dispose();
   }
 
@@ -276,18 +283,51 @@ class _DocumentReaderPageState extends State<DocumentReaderPage> {
       ),
       backgroundColor: isPdf ? const Color(0xFF5E6670) : Theme.of(context).scaffoldBackgroundColor,
       body: isPdf
-          ? PdfView(
-              controller: _pdfController!,
-              scrollDirection: Axis.vertical,
-              builders: PdfViewBuilders<DefaultBuilderOptions>(
-                options: const DefaultBuilderOptions(),
-                documentLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-                pageLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-                errorBuilder: (_, error) => Center(child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text('Could not open this PDF.\n$error', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
-                )),
-              ),
+          ? Column(
+              children: [
+                _PdfPageToolbar(
+                  pageListenable: Platform.isWindows
+                      ? _pdfController!.pageListenable
+                      : _pdfPinchController!.pageListenable,
+                  pageCount: Platform.isWindows
+                      ? _pdfController!.pagesCount
+                      : _pdfPinchController!.pagesCount,
+                  onPrevious: () => Platform.isWindows
+                      ? _pdfController!.previousPage(duration: const Duration(milliseconds: 180), curve: Curves.easeOut)
+                      : _pdfPinchController!.previousPage(duration: const Duration(milliseconds: 180), curve: Curves.easeOut),
+                  onNext: () => Platform.isWindows
+                      ? _pdfController!.nextPage(duration: const Duration(milliseconds: 180), curve: Curves.easeIn)
+                      : _pdfPinchController!.nextPage(duration: const Duration(milliseconds: 180), curve: Curves.easeIn),
+                ),
+                Expanded(
+                  child: Platform.isWindows
+                      ? PdfView(
+                          controller: _pdfController!,
+                          scrollDirection: Axis.vertical,
+                          builders: PdfViewBuilders<DefaultBuilderOptions>(
+                            options: const DefaultBuilderOptions(),
+                            documentLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
+                            pageLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
+                            errorBuilder: (_, error) => Center(child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text('Could not open this PDF.\\n$error', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+                            )),
+                          ),
+                        )
+                      : PdfViewPinch(
+                          controller: _pdfPinchController!,
+                          builders: PdfViewPinchBuilders<DefaultBuilderOptions>(
+                            options: const DefaultBuilderOptions(),
+                            documentLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
+                            pageLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
+                            errorBuilder: (_, error) => Center(child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text('Could not open this PDF.\\n$error', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+                            )),
+                          ),
+                        ),
+                ),
+              ],
             )
           : FutureBuilder<Uint8List>(
               future: _wordBytes,
@@ -305,6 +345,53 @@ class _DocumentReaderPageState extends State<DocumentReaderPage> {
             ),
     );
   }
+}
+
+
+class _PdfPageToolbar extends StatelessWidget {
+  const _PdfPageToolbar({
+    required this.pageListenable,
+    required this.pageCount,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final ValueListenable<int> pageListenable;
+  final int? pageCount;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        color: const Color(0xFF142B45),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        child: ValueListenableBuilder<int>(
+          valueListenable: pageListenable,
+          builder: (context, page, _) => Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Previous page',
+                onPressed: page <= 1 ? null : onPrevious,
+                color: Colors.white,
+                disabledColor: Colors.white30,
+                icon: const Icon(Icons.chevron_left_rounded),
+              ),
+              Text(
+                '$page / ${pageCount ?? '…'}',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+              ),
+              IconButton(
+                tooltip: 'Next page',
+                onPressed: pageCount != null && page >= pageCount! ? null : onNext,
+                color: Colors.white,
+                disabledColor: Colors.white30,
+                icon: const Icon(Icons.chevron_right_rounded),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _DocumentTile extends StatelessWidget {
