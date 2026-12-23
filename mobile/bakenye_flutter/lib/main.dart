@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pages/account_page.dart';
@@ -10,6 +13,7 @@ import 'pages/videos_page.dart';
 import 'pages/lukenye_music_page.dart';
 import 'pages/vocabulary_page.dart';
 import 'services/sound_preferences.dart';
+import 'services/learning_sync_service.dart';
 import 'services/theme_preferences.dart';
 
 const _supabaseUrl = String.fromEnvironment(
@@ -96,6 +100,22 @@ class BakenyeApp extends StatefulWidget {
 
 class _BakenyeAppState extends State<BakenyeApp> {
   ThemeMode _themeMode = ThemePreferences.mode;
+  LearningSyncService? _learningSyncService;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.supabaseConfigured) {
+      _learningSyncService = LearningSyncService(Supabase.instance.client);
+      unawaited(_learningSyncService!.start());
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_learningSyncService?.dispose());
+    super.dispose();
+  }
 
   @override
   void initState() {
