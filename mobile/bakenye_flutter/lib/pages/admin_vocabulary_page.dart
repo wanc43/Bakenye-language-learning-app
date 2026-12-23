@@ -1,0 +1,226 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class AdminVocabularyPage extends StatefulWidget {
+  const AdminVocabularyPage({super.key});
+
+  @override
+  State<AdminVocabularyPage> createState() => _AdminVocabularyPageState();
+}
+
+class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
+  SupabaseClient get db => Supabase.instance.client;
+  late Future<_VocabularyAdminData> _data = _load();
+
+  Future<_VocabularyAdminData> _load() async {
+    final user = db.auth.currentUser;
+    if (user == null) return const _VocabularyAdminData(allowed: false);
+    final profile = await db.from('profiles').select('role,status')
+        .eq('id', user.id).maybeSingle();
+    final allowed = profile != null &&
+        ['admin', 'super_admin', 'historian'].contains(profile['role']) &&
+        profile['status'] == 'active';
+    if (!allowed) return const _VocabularyAdminData(allowed: false);
+    final rows = await db.from('learning_pronunciation_entries')
+        .select('id,lukenye_text,english_gloss,pronunciation_guide,audio_url,sample_sentence,speaker_name,dialect_note,review_status,is_demo,sort_order')
+        .order('sort_order');
+    return _VocabularyAdminData(
+      allowed: true,
+      entries: rows.map((row) => Map<String, dynamic>.from(row)).toList(),
+    );
+  }
+
+  void _refresh() {
+    if (mounted) setState(() => _data = _load());
+  }
+
+  void _notice(String message) {
+    if (mounted) ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String? _required(String? value) =>
+      value == null || value.trim().isEmpty ? 'Required' : null;
+
+  String? _audioUrlValidator(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return null;
+    final uri = Uri.tryParse(text);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      return 'Use a valid HTTPS recording URL';
+    }
+    return null;
+  }
+
+  Future<void> _editEntry({Map<String, dynamic>? entry}) async {
+    final lukenye = TextEditingController(text: entry?['lukenye_text']?.toString() ?? '');
+    final gloss = TextEditingController(text: entry?['english_gloss']?.toString() ?? '');
+    final guide = TextEditingController(text: entry?['pronunciation_guide']?.toString() ?? '');
+    final audio = TextEditingController(text: entry?['audio_url']?.toString() ?? '');
+    final sentence = TextEditingController(text: entry?['sample_sentence']?.toString() ?? '');
+    final speaker = TextEditingController(text: entry?['speaker_name']?.toString() ?? '');
+    final dialect = TextEditingController(text: entry?['dialect_note']?.toString() ?? '');
+    final form = GlobalKey<FormState>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(entry == null ? 'Add vocabulary entry' : 'Edit vocabulary entry'),
+        content: SizedBox(
+          width: 480,
+          child: Form(
+            key: form,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextFormField(controller: lukenye, decoration: const InputDecoration(labelText: 'Lukenye word or phrase'), validator: _required),
+                TextFormField(controller: gloss, decoration: const InputDecoration(labelText: 'English meaning'), validator: _required),
+                TextFormField(controller: guide, decoration: const InputDecoration(labelText: 'Pronunciation guide'), maxLines: 2),
+                TextFormField(controller: audio, decoration: const InputDecoration(labelText: 'HTTPS audio recording URL', helperText: 'Use a stable link to a recording shared with the speaker’s permission.'), validator: _audioUrlValidator),
+                TextFormField(controller: sentence, decoration: const InputDecoration(labelText: 'Example sentence'), maxLines: 2),
+                TextFormField(controller: speaker, decoration: const InputDecoration(labelText: 'Speaker / reviewer name'), validator: _required),
+                TextFormField(controller: dialect, decoration: const InputDecoration(labelText: 'Dialect or usage note'), maxLines: 2),
+                const SizedBox(height: 8),
+                const Text('New and edited entries remain pending until a knowledgeable Lukenye speaker checks the exact wording, meaning and recording.', style: TextStyle(fontSize: 12)),
+              ]),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () {
+            if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
+          }, child: const Text('Save pending entry')),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      try {
+        final payload = <String, dynamic>{
+          'lukenye_text': lukenye.text.trim(),
+          'english_gloss': gloss.text.trim(),
+          'pronunciation_guide': guide.text.trim().isEmpty ? null : guide.text.trim(),
+          'audio_url': audio.text.trim().isEmpty ? null : audio.text.trim(),
+          'sample_sentence': sentence.text.trim().isEmpty ? null : sentence.text.trim(),
+          'speaker_name': speaker.text.trim(),
+          'dialect_note': dialect.text.trim().isEmpty ? null : dialect.text.trim(),
+          'review_status': 'pending',
+          'is_demo': false,
+        };
+        if (entry == null) {
+          final prior = await db.from('learning_pronunciation_entries')
+              .select('sort_order').order('sort_order', ascending: false).limit(1);
+          payload['sort_order'] = prior.isEmpty ? 1 : (prior.first['sort_order'] as num).toInt() + 1;
+          await db.from('learning_pronunciation_entries').insert(payload);
+        } else {
+          await db.from('learning_pronunciation_entries').update(payload)
+              .eq('id', entry['id']);
+        }
+        _notice('Vocabulary entry saved as pending review.');
+        _refresh();
+      } on PostgrestException catch (error) {
+        _notice('Could not save vocabulary entry: ${error.message}');
+      }
+    }
+    for (final controller in [lukenye, gloss, guide, audio, sentence, speaker, dialect]) {
+      controller.dispose();
+    }
+  }
+
+  Future<void> _setReviewStatus(Map<String, dynamic> entry, String status) async {
+    if (status == 'approved') {
+      final audioUrl = entry['audio_url']?.toString() ?? '';
+      if (!audioUrl.startsWith('https://') ||
+          (entry['lukenye_text']?.toString().trim().isEmpty ?? true) ||
+          (entry['english_gloss']?.toString().trim().isEmpty ?? true) ||
+          (entry['speaker_name']?.toString().trim().isEmpty ?? true)) {
+        _notice('Add the verified word, meaning, speaker name and HTTPS recording before approval.');
+        return;
+      }
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Approve vocabulary and audio?'),
+          content: const Text('Confirm that a fluent Lukenye speaker verified the exact spelling, meaning, natural pronunciation and sample sentence, and gave permission for this recording to be published.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Confirm approval')),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+    try {
+      await db.from('learning_pronunciation_entries').update({
+        'review_status': status,
+        'is_demo': false,
+      }).eq('id', entry['id']);
+      _notice(status == 'approved' ? 'Vocabulary and recording approved.' : 'Review status updated.');
+      _refresh();
+    } on PostgrestException catch (error) {
+      _notice('Could not update review status: ${error.message}');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Vocabulary & pronunciation'),
+      actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh))],
+    ),
+    body: FutureBuilder<_VocabularyAdminData>(
+      future: _data,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) return Center(child: Text('Could not load vocabulary: ${snapshot.error}'));
+        final data = snapshot.data;
+        if (data == null || !data.allowed) return const Center(child: Text('Learning editor access is restricted.'));
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          const Text('Speaker-reviewed Lukenye', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          const Text('Add words and phrases supplied by fluent speakers. Entries remain hidden from learners until their text and permission-cleared recording are approved.'),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => _editEntry(),
+            icon: const Icon(Icons.add),
+            label: const Text('Add vocabulary entry'),
+          ),
+          for (final entry in data.entries)
+            Card(
+              child: ListTile(
+                title: Text(entry['lukenye_text']?.toString() ?? 'Untitled entry'),
+                subtitle: Text('${entry['english_gloss'] ?? ''}\nSpeaker: ${entry['speaker_name'] ?? 'Not supplied'} · ${entry['review_status']} · ${entry['audio_url'] == null ? 'No audio' : 'Audio linked'}'),
+                isThreeLine: true,
+                trailing: PopupMenuButton<String>(
+                  onSelected: (value) {
+                    if (value == 'edit') _editEntry(entry: entry);
+                    if (value == 'review') _setReviewStatus(entry, 'in_review');
+                    if (value == 'approve') _setReviewStatus(entry, 'approved');
+                    if (value == 'reopen') _setReviewStatus(entry, 'pending');
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'edit', child: Text('Edit entry')),
+                    if (entry['review_status'] != 'in_review')
+                      const PopupMenuItem(value: 'review', child: Text('Mark in review')),
+                    if (entry['review_status'] != 'approved')
+                      const PopupMenuItem(value: 'approve', child: Text('Approve text and audio')),
+                    if (entry['review_status'] == 'approved')
+                      const PopupMenuItem(value: 'reopen', child: Text('Reopen review')),
+                  ],
+                ),
+              ),
+            ),
+          if (data.entries.isEmpty) const Padding(
+            padding: EdgeInsets.all(20),
+            child: Text('No vocabulary entries yet. Add a speaker-supplied entry to begin the review process.'),
+          ),
+        ]);
+      },
+    ),
+  );
+}
+
+class _VocabularyAdminData {
+  const _VocabularyAdminData({required this.allowed, this.entries = const []});
+  final bool allowed;
+  final List<Map<String, dynamic>> entries;
+}
