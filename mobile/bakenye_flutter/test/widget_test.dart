@@ -25,7 +25,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('News'), findsOneWidget);
     expect(find.text('Lukenye Music'), findsOneWidget);
-    expect(find.text('Files'), findsOneWidget);
+    expect(find.text('Community Library'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
 
