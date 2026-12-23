@@ -1,148 +1,218 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:xml/xml.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfx/pdfx.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:xml/xml.dart';
 
 class DocumentsPage extends StatefulWidget {
-  const DocumentsPage({super.key});
+  const DocumentsPage({super.key, required this.supabaseConfigured});
+  final bool supabaseConfigured;
+
   @override
   State<DocumentsPage> createState() => _DocumentsPageState();
 }
 
 class _DocumentsPageState extends State<DocumentsPage> {
-  static const _storageKey = 'bakenye.local_documents.v1';
-  static const _maxFileBytes = 60 * 1024 * 1024;
-  final _searchController = TextEditingController();
-  List<_LocalDocument> _documents = [];
-  bool _loading = true;
-  bool _importing = false;
-  String _query = '';
+  static const _bucket = 'community-documents';
+  static const _maxBytes = 25 * 1024 * 1024;
+  late Future<List<List<Map<String, dynamic>>>> _library;
+  bool _uploading = false;
 
   @override
   void initState() {
     super.initState();
-    _loadDocuments();
-    _searchController.addListener(() {
-      if (mounted) setState(() => _query = _searchController.text.trim().toLowerCase());
-    });
+    _library = _loadLibrary();
   }
 
   @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  Future<Directory> _documentsDirectory() async {
-    final root = await getApplicationDocumentsDirectory();
-    final directory = Directory('${root.path}${Platform.pathSeparator}BakenyeDocuments');
-    if (!await directory.exists()) await directory.create(recursive: true);
-    return directory;
-  }
-
-  Future<void> _loadDocuments() async {
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      final raw = preferences.getString(_storageKey);
-      final decoded = raw == null ? <dynamic>[] : jsonDecode(raw) as List<dynamic>;
-      final records = decoded.whereType<Map<String, dynamic>>()
-          .map(_LocalDocument.fromJson).toList()
-        ..removeWhere((document) => !File(document.path).existsSync());
-      if (!mounted) return;
-      setState(() {
-        _documents = records..sort((a, b) => b.addedAt.compareTo(a.addedAt));
-        _loading = false;
-      });
-      await _saveDocuments();
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+  void didUpdateWidget(covariant DocumentsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.supabaseConfigured && widget.supabaseConfigured) {
+      setState(() => _library = _loadLibrary());
     }
   }
 
-  Future<void> _saveDocuments() async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(_storageKey,
-        jsonEncode(_documents.map((document) => document.toJson()).toList()));
+  Future<List<List<Map<String, dynamic>>>> _loadLibrary() async {
+    if (!widget.supabaseConfigured) return [[], []];
+    final results = await Future.wait([
+      _loadCommunity(),
+      _loadMine(),
+    ]);
+    return results;
   }
 
-  Future<void> _importDocument() async {
-    if (_importing) return;
-    setState(() => _importing = true);
+  Future<List<Map<String, dynamic>>> _loadCommunity() async {
+    final rows = await Supabase.instance.client
+        .from('community_documents')
+        .select('id,title,description,file_name,storage_path,mime_type,file_size,contributor_display_name,review_status,created_at')
+        .eq('review_status', 'approved')
+        .eq('is_published', true)
+        .order('created_at', ascending: false)
+        .limit(60);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadMine() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return [];
+    final rows = await Supabase.instance.client
+        .from('community_documents')
+        .select('id,title,description,file_name,storage_path,mime_type,file_size,contributor_display_name,review_status,created_at,reviewer_note')
+        .eq('uploaded_by', user.id)
+        .order('created_at', ascending: false)
+        .limit(40);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> _refresh() async {
+    final next = _loadLibrary();
+    setState(() => _library = next);
+    await next;
+  }
+
+  Future<void> _uploadDocument() async {
+    if (_uploading) return;
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null) {
+      _notice('Sign in before contributing a document.');
+      return;
+    }
+    setState(() => _uploading = true);
+    final title = TextEditingController();
+    final description = TextEditingController();
     try {
-      final result = await FilePicker.pickFiles(
+      final picked = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['pdf', 'docx'],
       );
-      if (result.isEmpty) return;
-      final directory = await _documentsDirectory();
-      var imported = 0;
-      for (final picked in result) {
-        final extension = (picked.extension ?? '').toLowerCase();
-        if (!['pdf', 'docx'].contains(extension)) continue;
-        final pickedSize = picked.lengthSync() ?? await picked.length();
-        if (pickedSize > _maxFileBytes) {
-          _notice('${picked.name} is larger than the 60 MB limit.');
-          continue;
-        }
-        Uint8List bytes;
-        try {
-          bytes = await picked.readAsBytes();
-        } catch (_) {
-          _notice('Could not read ${picked.name}. Try selecting it again.');
-          continue;
-        }
-        final originalName = picked.name.split(RegExp(r'[/\\]')).last;
-        final storedName = '${DateTime.now().microsecondsSinceEpoch}_$originalName';
-        final destination = File('${directory.path}${Platform.pathSeparator}$storedName');
-        await destination.writeAsBytes(bytes, flush: true);
-        _documents.insert(0, _LocalDocument(
-          name: originalName,
-          path: destination.path,
-          extension: extension,
-          size: bytes.length,
-          addedAt: DateTime.now(),
-        ));
-        imported++;
+      if (picked == null || picked.files.isEmpty) return;
+      final file = picked.files.first;
+      final extension = (file.extension ?? '').toLowerCase();
+      if (!['pdf', 'docx'].contains(extension)) {
+        _notice('Choose a PDF or Word (.docx) document.');
+        return;
       }
-      await _saveDocuments();
-      if (mounted) setState(() {});
-      if (imported > 0) _notice('$imported document${imported == 1 ? '' : 's'} added.');
-    } catch (error) {
-      _notice('Import failed: $error');
+      if (file.size > _maxBytes) {
+        _notice('The maximum upload size is 25 MB.');
+        return;
+      }
+
+      title.text = file.name.replaceFirst(RegExp(r'\.[^.]+$'), '');
+      var permissionConfirmed = false;
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Contribute a document'),
+            content: SizedBox(
+              width: 460,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: title,
+                    maxLength: 180,
+                    decoration: const InputDecoration(labelText: 'Document title'),
+                  ),
+                  TextField(
+                    controller: description,
+                    maxLength: 2000,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Description (optional)',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: permissionConfirmed,
+                    onChanged: (value) => setDialogState(
+                      () => permissionConfirmed = value ?? false,
+                    ),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: const Text(
+                      'I have permission to share this document and it contains no private information.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  const Text(
+                    'Your contributor name is attached automatically from your Bakenye profile. The document stays private until approved.',
+                    style: TextStyle(fontSize: 12, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: title.text.trim().length < 3 || !permissionConfirmed
+                    ? null
+                    : () => Navigator.pop(dialogContext, true),
+                child: const Text('Submit for approval'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (accepted != true) return;
+
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty || bytes.length > _maxBytes) {
+        _notice('The selected file is empty or exceeds the 25 MB limit.');
+        return;
+      }
+      final mimeType = extension == 'pdf'
+          ? 'application/pdf'
+          : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      final storagePath = user.id + '/' +
+          DateTime.now().microsecondsSinceEpoch.toString() + '.' + extension;
+
+      await client.storage.from(_bucket).uploadBinary(
+        storagePath,
+        bytes,
+        fileOptions: FileOptions(contentType: mimeType, upsert: false),
+      );
+      try {
+        await client.from('community_documents').insert({
+          'title': title.text.trim(),
+          'description': description.text.trim(),
+          'file_name': file.name,
+          'storage_path': storagePath,
+          'mime_type': mimeType,
+          'file_size': bytes.length,
+          'review_status': 'pending',
+          'is_published': false,
+        });
+      } catch (_) {
+        await client.storage.from(_bucket).remove([storagePath]);
+        rethrow;
+      }
+      await _refresh();
+      _notice('Document submitted. It will appear in the community library after approval.');
+    } catch (_) {
+      _notice('Document upload failed. Check your connection and try again.');
     } finally {
-      if (mounted) setState(() => _importing = false);
+      title.dispose();
+      description.dispose();
+      if (mounted) setState(() => _uploading = false);
     }
   }
 
-  Future<void> _deleteDocument(_LocalDocument document) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Remove document?'),
-        content: Text('"${document.name}" will be removed from this device.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Remove')),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    try {
-      final file = File(document.path);
-      if (await file.exists()) await file.delete();
-      _documents.removeWhere((item) => item.path == document.path);
-      await _saveDocuments();
-      if (mounted) setState(() {});
-    } catch (error) {
-      _notice('Could not remove this document: $error');
-    }
+  void _open(Map<String, dynamic> document) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => _CommunityDocumentReader(document: document),
+    ));
   }
 
   void _notice(String message) {
@@ -151,111 +221,286 @@ class _DocumentsPageState extends State<DocumentsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final visible = _documents.where((document) => document.name.toLowerCase().contains(_query)).toList();
-    return Scaffold(
-      body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : CustomScrollView(slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
-                  sliver: SliverToBoxAdapter(
-                    child: Container(
-                      padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(color: const Color(0xFF142B45), borderRadius: BorderRadius.circular(24)),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Row(children: [
-                          Icon(Icons.folder_copy_rounded, color: Color(0xFFD6A84F), size: 22),
-                          SizedBox(width: 9),
-                          Text('BAKENYE DOCUMENTS', style: TextStyle(color: Color(0xFFD6A84F), fontWeight: FontWeight.w800, letterSpacing: 1.2, fontSize: 11)),
-                        ]),
-                        const SizedBox(height: 14),
-                        const Text('Your reading space.', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 7),
-                        const Text('Keep your PDFs and Word documents together, ready to read.', style: TextStyle(color: Colors.white70, height: 1.45)),
-                        const SizedBox(height: 18),
-                        SizedBox(width: double.infinity, child: FilledButton.icon(
-                          onPressed: _importing ? null : _importDocument,
-                          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD6A84F), foregroundColor: const Color(0xFF142B45), padding: const EdgeInsets.symmetric(vertical: 14)),
-                          icon: _importing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add_rounded),
-                          label: Text(_importing ? 'Importing…' : 'Import documents'),
-                        )),
+  Widget build(BuildContext context) => FutureBuilder<List<List<Map<String, dynamic>>>>(
+        future: _library,
+        builder: (context, snapshot) {
+          final mine = snapshot.data == null ? <Map<String, dynamic>>[] : snapshot.data![1];
+          final community = snapshot.data == null ? <Map<String, dynamic>>[] : snapshot.data![0];
+          return RefreshIndicator(
+            onRefresh: _refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF142B45),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(children: [
+                        Icon(Icons.menu_book_rounded, color: Color(0xFFD6A84F), size: 22),
+                        SizedBox(width: 9),
+                        Text('BAKENYE COMMUNITY LIBRARY',
+                          style: TextStyle(color: Color(0xFFD6A84F), fontWeight: FontWeight.w800, letterSpacing: 1.1, fontSize: 10)),
                       ]),
-                    ),
+                      const SizedBox(height: 14),
+                      const Text('Read. Share. Preserve.',
+                        style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 7),
+                      const Text('Discover community documents and contribute resources for others to read.',
+                        style: TextStyle(color: Colors.white70, height: 1.45)),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: !widget.supabaseConfigured || _uploading ? null : _uploadDocument,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFFD6A84F),
+                            foregroundColor: const Color(0xFF142B45),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          icon: _uploading
+                              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.cloud_upload_outlined),
+                          label: Text(_uploading ? 'Uploading…' : 'Contribute a document'),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                  sliver: SliverToBoxAdapter(child: TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: 'Search your documents',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _query.isEmpty ? null : IconButton(onPressed: _searchController.clear, icon: const Icon(Icons.close_rounded)),
-                      filled: true,
-                      fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.45),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                    ),
-                  )),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-                  sliver: SliverToBoxAdapter(child: Row(children: [
-                    Text('My library', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: colors.primary)),
-                    const Spacer(),
-                    Text('${_documents.length} files', style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
-                  ])),
-                ),
-                if (visible.isEmpty)
-                  SliverFillRemaining(hasScrollBody: false, child: _EmptyLibrary(searching: _query.isNotEmpty, onImport: _importDocument))
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                    sliver: SliverList.separated(
-                      itemCount: visible.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final document = visible[index];
-                        return _DocumentTile(
-                          document: document,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _DocumentReaderPage(document: document))),
-                          onDelete: () => _deleteDocument(document),
-                        );
-                      },
-                    ),
+                if (!widget.supabaseConfigured)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 16),
+                    child: _LibraryNotice(text: 'Connecting to the community library. Sign in to contribute documents.'),
                   ),
+                if (snapshot.connectionState == ConnectionState.waiting)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (snapshot.hasError)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child: _LibraryNotice(text: 'The library could not be loaded. Pull down to retry.'),
+                  )
+                else ...[
+                  const SizedBox(height: 24),
+                  const _LibraryHeading(title: 'My contributions', subtitle: 'Your uploads and their moderation status'),
+                  const SizedBox(height: 10),
+                  if (mine.isEmpty)
+                    const _LibraryNotice(text: 'You have not uploaded any documents yet.')
+                  else
+                    for (final document in mine)
+                      _CommunityDocumentCard(document: document, onTap: () => _open(document), showStatus: true),
+                  const SizedBox(height: 24),
+                  const _LibraryHeading(title: 'Community library', subtitle: 'Documents approved for everyone to read'),
+                  const SizedBox(height: 10),
+                  if (community.isEmpty)
+                    const _LibraryNotice(text: 'No documents have been approved for publication yet. Contributed files will appear here after review.')
+                  else
+                    for (final document in community)
+                      _CommunityDocumentCard(document: document, onTap: () => _open(document), showStatus: false),
+                ],
+              ],
+            ),
+          );
+        },
+      );
+}
+
+class _CommunityDocumentCard extends StatelessWidget {
+  const _CommunityDocumentCard({
+    required this.document,
+    required this.onTap,
+    required this.showStatus,
+  });
+
+  final Map<String, dynamic> document;
+  final VoidCallback onTap;
+  final bool showStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = document['contributor_display_name']?.toString() ?? 'Bakenye member';
+    final title = document['title']?.toString() ?? 'Community document';
+    final description = document['description']?.toString() ?? '';
+    final extension = document['mime_type'] == 'application/pdf' ? 'PDF' : 'WORD';
+    final status = document['review_status']?.toString() ?? 'pending';
+    final date = DateTime.tryParse(document['created_at']?.toString() ?? '');
+    final statusLabel = status == 'approved' ? 'Approved' : status == 'rejected' ? 'Not approved' : 'Waiting approval';
+    final statusColor = status == 'approved' ? Colors.green : status == 'rejected' ? Colors.redAccent : const Color(0xFFB7791F);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: status == 'rejected' ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                CircleAvatar(
+                  radius: 19,
+                  backgroundColor: const Color(0xFFE8EDF3),
+                  foregroundColor: const Color(0xFF142B45),
+                  child: Text(name.trim().isEmpty ? 'B' : name.trim()[0].toUpperCase(),
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text(
+                      date == null ? 'Community contributor' : date.day.toString().padLeft(2, '0') + '/' + date.month.toString().padLeft(2, '0') + '/' + date.year.toString() + ' · Contributor',
+                      style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                )),
+                if (showStatus) _DocumentStatus(label: statusLabel, color: statusColor),
               ]),
+              const SizedBox(height: 14),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 48,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    color: extension == 'PDF' ? const Color(0xFFFFEFED) : const Color(0xFFEDF3FF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    extension == 'PDF' ? Icons.picture_as_pdf_rounded : Icons.description_rounded,
+                    color: extension == 'PDF' ? const Color(0xFFCC4438) : const Color(0xFF315DA8),
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    if (description.isNotEmpty) ...[
+                      const SizedBox(height: 5),
+                      Text(description, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(height: 1.4)),
+                    ],
+                    const SizedBox(height: 6),
+                    Text(extension + ' · ' + _formatBytes((document['file_size'] as num?)?.toInt() ?? 0),
+                      style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  ],
+                )),
+                const Icon(Icons.menu_book_outlined),
+              ]),
+              if (showStatus && status == 'rejected' && (document['reviewer_note']?.toString().isNotEmpty ?? false))
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text('Review note: ' + document['reviewer_note'].toString(),
+                    style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                ),
+              if (!showStatus)
+                const Padding(
+                  padding: EdgeInsets.only(top: 10),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text('OPEN DOCUMENT  ›',
+                      style: TextStyle(color: Color(0xFF142B45), fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: .7)),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _DocumentReaderPage extends StatefulWidget {
-  const _DocumentReaderPage({required this.document});
-  final _LocalDocument document;
+class _DocumentStatus extends StatelessWidget {
+  const _DocumentStatus({required this.label, required this.color});
+  final String label;
+  final Color color;
+
   @override
-  State<_DocumentReaderPage> createState() => _DocumentReaderPageState();
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(color: color.withValues(alpha: .10), borderRadius: BorderRadius.circular(30)),
+    child: Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800)),
+  );
 }
 
-class _DocumentReaderPageState extends State<_DocumentReaderPage> {
+class _LibraryHeading extends StatelessWidget {
+  const _LibraryHeading({required this.title, required this.subtitle});
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 20, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 3),
+      Text(subtitle, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
+    ],
+  );
+}
+
+class _LibraryNotice extends StatelessWidget {
+  const _LibraryNotice({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(color: const Color(0xFFFFF7E8), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFF1E2C4))),
+    child: Text(text, style: const TextStyle(color: Color(0xFF604B2B), height: 1.45)),
+  );
+}
+
+class _CommunityDocumentReader extends StatefulWidget {
+  const _CommunityDocumentReader({required this.document});
+  final Map<String, dynamic> document;
+
+  @override
+  State<_CommunityDocumentReader> createState() => _CommunityDocumentReaderState();
+}
+
+class _CommunityDocumentReaderState extends State<_CommunityDocumentReader> {
   PdfController? _pdfController;
   PdfControllerPinch? _pdfPinchController;
-  late final Future<String> _wordText;
+  File? _temporaryPdf;
+  String? _wordText;
+  late final Future<void> _ready;
+
+  bool get _isPdf => widget.document['mime_type'] == 'application/pdf';
 
   @override
   void initState() {
     super.initState();
-    if (widget.document.extension == 'pdf') {
-      final document = PdfDocument.openFile(widget.document.path);
+    _ready = _prepareDocument();
+  }
+
+  Future<void> _prepareDocument() async {
+    final bytes = await Supabase.instance.client.storage
+        .from('community-documents')
+        .download(widget.document['storage_path'] as String);
+    if (_isPdf) {
+      final temporaryDirectory = await getTemporaryDirectory();
+      final id = widget.document['id'].toString().replaceAll('-', '');
+      _temporaryPdf = File(temporaryDirectory.path + Platform.pathSeparator + 'bakenye_' + id + '.pdf');
+      await _temporaryPdf!.writeAsBytes(bytes, flush: true);
+      final pdf = PdfDocument.openFile(_temporaryPdf!.path);
       if (Platform.isWindows) {
-        _pdfController = PdfController(document: document);
+        _pdfController = PdfController(document: pdf);
       } else {
-        _pdfPinchController = PdfControllerPinch(document: document);
+        _pdfPinchController = PdfControllerPinch(document: pdf);
       }
     } else {
-      _wordText = File(widget.document.path).readAsBytes().then(_extractDocxText);
+      _wordText = _extractDocxText(bytes);
     }
   }
 
@@ -263,112 +508,73 @@ class _DocumentReaderPageState extends State<_DocumentReaderPage> {
   void dispose() {
     _pdfController?.dispose();
     _pdfPinchController?.dispose();
+    final file = _temporaryPdf;
+    if (file != null) unawaited(file.delete());
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final isPdf = widget.document.extension == 'pdf';
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.document.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          Padding(padding: const EdgeInsets.only(right: 12), child: Center(child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(color: isPdf ? const Color(0xFFFFE9E7) : const Color(0xFFE8F0FF), borderRadius: BorderRadius.circular(20)),
-            child: Text(isPdf ? 'PDF' : 'WORD', style: TextStyle(color: isPdf ? const Color(0xFFB42318) : const Color(0xFF2456A6), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .6)),
-          ))),
-        ],
-      ),
-      backgroundColor: isPdf ? const Color(0xFF5E6670) : Theme.of(context).scaffoldBackgroundColor,
-      body: isPdf
-          ? Column(
-              children: [
-                _PdfPageToolbar(
-                  pageListenable: Platform.isWindows
-                      ? _pdfController!.pageListenable
-                      : _pdfPinchController!.pageListenable,
-                  pageCount: Platform.isWindows
-                      ? _pdfController!.pagesCount
-                      : _pdfPinchController!.pagesCount,
-                  onPrevious: () => Platform.isWindows
-                      ? _pdfController!.previousPage(duration: const Duration(milliseconds: 180), curve: Curves.easeOut)
-                      : _pdfPinchController!.previousPage(duration: const Duration(milliseconds: 180), curve: Curves.easeOut),
-                  onNext: () => Platform.isWindows
-                      ? _pdfController!.nextPage(duration: const Duration(milliseconds: 180), curve: Curves.easeIn)
-                      : _pdfPinchController!.nextPage(duration: const Duration(milliseconds: 180), curve: Curves.easeIn),
-                ),
-                Expanded(
-                  child: Platform.isWindows
-                      ? PdfView(
-                          controller: _pdfController!,
-                          scrollDirection: Axis.vertical,
-                          builders: PdfViewBuilders<DefaultBuilderOptions>(
-                            options: const DefaultBuilderOptions(),
-                            documentLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-                            pageLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-                            errorBuilder: (_, error) => Center(child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text('Could not open this PDF.\\n$error', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
-                            )),
-                          ),
-                        )
-                      : PdfViewPinch(
-                          controller: _pdfPinchController!,
-                          builders: PdfViewPinchBuilders<DefaultBuilderOptions>(
-                            options: const DefaultBuilderOptions(),
-                            documentLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-                            pageLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-                            errorBuilder: (_, error) => Center(child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text('Could not open this PDF.\\n$error', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
-                            )),
-                          ),
-                        ),
-                ),
-              ],
-            )
-          : FutureBuilder<String>(
-              future: _wordText,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-                if (snapshot.hasError || !snapshot.hasData) return const Center(child: Text('Could not read this Word document.'));
-                return ColoredBox(
-                  color: const Color(0xFFE9EDF2),
-                  child: Center(child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 980),
-                    child: Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.all(12),
-                      padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
-                      color: Colors.white,
-                      child: SelectableText(
-                        snapshot.data!,
-                        style: const TextStyle(color: Color(0xFF202124), fontSize: 16, height: 1.65),
-                      ),
-                    ),
-                  )),
-                );
-              },
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(documentTitle, maxLines: 1, overflow: TextOverflow.ellipsis)),
+    backgroundColor: _isPdf ? const Color(0xFF5E6670) : Theme.of(context).scaffoldBackgroundColor,
+    body: FutureBuilder<void>(
+      future: _ready,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) return const Center(child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('This document could not be opened. Check your connection and try again.', textAlign: TextAlign.center),
+        ));
+        if (_isPdf) {
+          return Column(children: [
+            _PdfPageToolbar(
+              pageListenable: Platform.isWindows ? _pdfController!.pageListenable : _pdfPinchController!.pageListenable,
+              pageCount: Platform.isWindows ? _pdfController!.pagesCount : _pdfPinchController!.pagesCount,
+              onPrevious: () => Platform.isWindows
+                  ? _pdfController!.previousPage(duration: const Duration(milliseconds: 180), curve: Curves.easeOut)
+                  : _pdfPinchController!.previousPage(duration: const Duration(milliseconds: 180), curve: Curves.easeOut),
+              onNext: () => Platform.isWindows
+                  ? _pdfController!.nextPage(duration: const Duration(milliseconds: 180), curve: Curves.easeIn)
+                  : _pdfPinchController!.nextPage(duration: const Duration(milliseconds: 180), curve: Curves.easeIn),
             ),
-    );
-  }
-}
+            Expanded(
+              child: Platform.isWindows
+                  ? PdfView(controller: _pdfController!, builders: PdfViewBuilders<DefaultBuilderOptions>(
+                      options: const DefaultBuilderOptions(),
+                      documentLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
+                      pageLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
+                      errorBuilder: (_, error) => Center(child: Text('Could not open this PDF: $error', style: const TextStyle(color: Colors.white))),
+                    ))
+                  : PdfViewPinch(controller: _pdfPinchController!, builders: PdfViewPinchBuilders<DefaultBuilderOptions>(
+                      options: const DefaultBuilderOptions(),
+                      documentLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
+                      pageLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
+                      errorBuilder: (_, error) => Center(child: Text('Could not open this PDF: $error', style: const TextStyle(color: Colors.white))),
+                    )),
+            ),
+          ]);
+        }
+        return ColoredBox(
+          color: const Color(0xFFE9EDF2),
+          child: Center(child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 980),
+            child: Container(
+              width: double.infinity,
+              margin: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
+              color: Colors.white,
+              child: SingleChildScrollView(
+                child: SelectableText(_wordText ?? '',
+                  style: const TextStyle(color: Color(0xFF202124), fontSize: 16, height: 1.65)),
+              ),
+            ),
+          )),
+        );
+      },
+    ),
+  );
 
-
-
-String _extractDocxText(Uint8List bytes) {
-  final archive = ZipDecoder().decodeBytes(bytes);
-  final documentFiles = archive.files.where((file) => file.name == 'word/document.xml').toList();
-  if (documentFiles.isEmpty) {
-    throw const FormatException('This Word file does not contain a readable document body.');
-  }
-  final xmlBytes = documentFiles.first.content as List<int>;
-  final xml = XmlDocument.parse(utf8.decode(xmlBytes));
-  final paragraphs = xml.findAllElements('w:p').map((paragraph) {
-    return paragraph.findAllElements('w:t').map((node) => node.innerText).join();
-  }).where((text) => text.isNotEmpty);
-  return paragraphs.join('\\n\\n');
+  String get documentTitle => widget.document['title']?.toString() ?? 'Community document';
 }
 
 class _PdfPageToolbar extends StatelessWidget {
@@ -378,7 +584,6 @@ class _PdfPageToolbar extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
   });
-
   final ValueListenable<int> pageListenable;
   final int? pageCount;
   final VoidCallback onPrevious;
@@ -386,123 +591,39 @@ class _PdfPageToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        color: const Color(0xFF142B45),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        child: ValueListenableBuilder<int>(
-          valueListenable: pageListenable,
-          builder: (context, page, _) => Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                tooltip: 'Previous page',
-                onPressed: page <= 1 ? null : onPrevious,
-                color: Colors.white,
-                disabledColor: Colors.white30,
-                icon: const Icon(Icons.chevron_left_rounded),
-              ),
-              Text(
-                '$page / ${pageCount ?? '…'}',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-              ),
-              IconButton(
-                tooltip: 'Next page',
-                onPressed: pageCount != null && page >= pageCount! ? null : onNext,
-                color: Colors.white,
-                disabledColor: Colors.white30,
-                icon: const Icon(Icons.chevron_right_rounded),
-              ),
-            ],
-          ),
-        ),
-      );
-}
-
-class _DocumentTile extends StatelessWidget {
-  const _DocumentTile({required this.document, required this.onTap, required this.onDelete});
-  final _LocalDocument document;
-  final VoidCallback onTap;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final isPdf = document.extension == 'pdf';
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        leading: Container(
-          width: 48, height: 52,
-          decoration: BoxDecoration(color: isPdf ? const Color(0xFFFFF0EE) : const Color(0xFFEDF3FF), borderRadius: BorderRadius.circular(13)),
-          child: Icon(isPdf ? Icons.picture_as_pdf_rounded : Icons.description_rounded, color: isPdf ? const Color(0xFFCC4438) : const Color(0xFF315DA8), size: 27),
-        ),
-        title: Text(document.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Padding(padding: const EdgeInsets.only(top: 5), child: Text(
-          '${isPdf ? 'PDF document' : 'Word document'}  •  ${_formatBytes(document.size)}  •  ${_formatDate(document.addedAt)}',
-          maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11),
-        )),
-        trailing: PopupMenuButton<String>(
-          tooltip: 'Document actions',
-          onSelected: (value) { if (value == 'open') onTap(); if (value == 'remove') onDelete(); },
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'open', child: ListTile(leading: Icon(Icons.open_in_new_rounded), title: Text('Open'))),
-            PopupMenuItem(value: 'remove', child: ListTile(leading: Icon(Icons.delete_outline_rounded), title: Text('Remove'))),
-          ],
-        ),
-        onTap: onTap,
+    color: const Color(0xFF142B45),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+    child: ValueListenableBuilder<int>(
+      valueListenable: pageListenable,
+      builder: (context, page, _) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(tooltip: 'Previous page', onPressed: page <= 1 ? null : onPrevious,
+            color: Colors.white, disabledColor: Colors.white30, icon: const Icon(Icons.chevron_left_rounded)),
+          Text('$page / ' + (pageCount?.toString() ?? '…'),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          IconButton(tooltip: 'Next page', onPressed: pageCount != null && page >= pageCount! ? null : onNext,
+            color: Colors.white, disabledColor: Colors.white30, icon: const Icon(Icons.chevron_right_rounded)),
+        ],
       ),
-    );
-  }
-}
-
-class _EmptyLibrary extends StatelessWidget {
-  const _EmptyLibrary({required this.searching, required this.onImport});
-  final bool searching;
-  final VoidCallback onImport;
-
-  @override
-  Widget build(BuildContext context) => Center(child: Padding(
-    padding: const EdgeInsets.all(28),
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Container(width: 76, height: 76, decoration: BoxDecoration(color: const Color(0xFFECEFF3), borderRadius: BorderRadius.circular(24)), child: const Icon(Icons.folder_open_rounded, size: 38, color: Color(0xFF142B45))),
-      const SizedBox(height: 18),
-      Text(searching ? 'No matching files' : 'Your library is empty', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 7),
-      Text(searching ? 'Try another search term.' : 'Import a PDF or Word document to start building your reading library.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.45)),
-      if (!searching) ...[
-        const SizedBox(height: 16),
-        OutlinedButton.icon(onPressed: onImport, icon: const Icon(Icons.add_rounded), label: const Text('Import a file')),
-      ],
-    ]),
-  ));
-}
-
-class _LocalDocument {
-  const _LocalDocument({required this.name, required this.path, required this.extension, required this.size, required this.addedAt});
-  final String name;
-  final String path;
-  final String extension;
-  final int size;
-  final DateTime addedAt;
-
-  Map<String, Object> toJson() => {'name': name, 'path': path, 'extension': extension, 'size': size, 'addedAt': addedAt.toIso8601String()};
-
-  factory _LocalDocument.fromJson(Map<String, dynamic> json) => _LocalDocument(
-    name: json['name'] as String,
-    path: json['path'] as String,
-    extension: json['extension'] as String,
-    size: json['size'] as int,
-    addedAt: DateTime.parse(json['addedAt'] as String),
+    ),
   );
+}
+
+String _extractDocxText(Uint8List bytes) {
+  final archive = ZipDecoder().decodeBytes(bytes);
+  final files = archive.files.where((file) => file.name == 'word/document.xml').toList();
+  if (files.isEmpty) throw const FormatException('This Word file has no readable document body.');
+  final xmlBytes = files.first.content as List<int>;
+  final xml = XmlDocument.parse(utf8.decode(xmlBytes));
+  final paragraphs = xml.findAllElements('w:p').map((paragraph) {
+    return paragraph.findAllElements('w:t').map((node) => node.innerText).join();
+  }).where((text) => text.isNotEmpty);
+  return paragraphs.join('\n\n');
 }
 
 String _formatBytes(int bytes) {
   if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
-  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-}
-
-String _formatDate(DateTime date) {
-  final local = date.toLocal();
-  return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toStringAsFixed(0) + ' KB';
+  return (bytes / (1024 * 1024)).toStringAsFixed(1) + ' MB';
 }
