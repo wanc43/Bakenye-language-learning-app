@@ -84,7 +84,7 @@ class _SocialHubPageState extends State<SocialHubPage> {
   @override
   Widget build(BuildContext context) {
     if (!signedIn) return const Center(child: Text('Sign in to access the adult community.'));
-    return DefaultTabController(length: 4, child: Column(children: [
+    return DefaultTabController(length: 3, child: Column(children: [
       ListTile(
         leading: const CircleAvatar(child: Icon(Icons.person_outline)),
         title: Text(profile?['display_name']?.toString() ?? 'Member profile'),
@@ -92,11 +92,11 @@ class _SocialHubPageState extends State<SocialHubPage> {
         trailing: IconButton(onPressed: editProfile, icon: const Icon(Icons.edit_outlined)),
       ),
       const TabBar(isScrollable: true, tabs: [
-        Tab(text: 'Discover'), Tab(text: 'Messages'), Tab(text: 'Groups'), Tab(text: 'Status'),
+        Tab(text: 'Discover'), Tab(text: 'Messages'), Tab(text: 'Groups'),
       ]),
       Expanded(child: TabBarView(children: [
         _SocialList(kind: 'discover'), _SocialList(kind: 'messages'),
-        _SocialList(kind: 'groups'), _SocialList(kind: 'status'),
+        _SocialList(kind: 'groups'),
       ])),
     ]));
   }
@@ -193,7 +193,10 @@ class _SocialListState extends State<_SocialList> {
   Future<void> openChat(Map<String, dynamic> row) async {
     final other = row['sender_id'] == uid ? row['recipient_id'] : row['sender_id'];
     try {
-      final id = await db.rpc('open_direct_conversation', params: {'p_other': other});
+      final conversation = await db.from('direct_conversations').select('id')
+        .or('and(user_one.eq.$uid,user_two.eq.$other),and(user_one.eq.$other,user_two.eq.$uid)').maybeSingle();
+      if (conversation == null) throw StateError('Conversation not ready');
+      final id = conversation['id'];
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _ChatPage(
         conversationId: id.toString(), isGroup: false,
@@ -207,14 +210,9 @@ class _SocialListState extends State<_SocialList> {
   Future<void> openGroup(Map<String, dynamic> row) async {
     final id = row['id'].toString();
     try {
-      final member = await db.from('community_group_members').select('status').eq('group_id', id).eq('user_id', uid).maybeSingle();
+      final member = await db.from('community_group_members').select('member_role').eq('group_id', id).eq('user_id', uid).maybeSingle();
       if (member == null) {
-        await db.from('community_group_members').insert({
-          'group_id': id, 'user_id': uid, 'status': row['visibility'] == 'private' ? 'pending' : 'active',
-        });
-        if (row['visibility'] == 'private') return;
-      } else if (member['status'] != 'active') {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Membership is not active.')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ask an administrator to add you to this group.')));
         return;
       }
       if (!mounted) return;
@@ -232,7 +230,7 @@ class _SocialListState extends State<_SocialList> {
       Text(error!), TextButton(onPressed: refresh, child: const Text('Retry')),
     ]));
     return RefreshIndicator(onRefresh: refresh, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
-      if (widget.kind == 'groups' || widget.kind == 'status')
+      if (widget.kind == 'status')
         FilledButton.icon(onPressed: create, icon: const Icon(Icons.add), label: Text(widget.kind == 'groups' ? 'Create public group' : 'Post status')),
       if (rows.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('Nothing here yet.')),
       for (final row in rows)
