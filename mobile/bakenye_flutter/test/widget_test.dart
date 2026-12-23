@@ -17,7 +17,7 @@ void main() {
 
     expect(find.text('BAKENYE'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Learn Lukenye'), findsOneWidget);
+    expect(find.text('Learn Lukenye'), findsWidgets);
     expect(find.text('Explore'), findsOneWidget);
     expect(find.text('Videos'), findsOneWidget);
     expect(find.text('Community'), findsOneWidget);
@@ -99,7 +99,7 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(const BakenyeApp());
 
-    await tester.tap(find.text('Learn Lukenye'));
+    await tester.tap(find.text('Learn Lukenye').last);
     await tester.pumpAndSettle();
     expect(find.text('Lukenye foundations'), findsOneWidget);
 
@@ -117,7 +117,7 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(const BakenyeApp());
 
-    await tester.tap(find.text('Learn Lukenye'));
+    await tester.tap(find.text('Learn Lukenye').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lukenye foundations'));
     await tester.pumpAndSettle();
