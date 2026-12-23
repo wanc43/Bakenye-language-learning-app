@@ -4,7 +4,7 @@ This is a native Flutter Android application, kept separate from the existing Re
 
 ## Current mobile scope
 
-- Home, Learn, Explore, Videos, Community, News, Documents and Profile sections.
+- Home, Learn Lukenye, Explore, Videos, Community, News, Music, Community Library and Profile sections.
 - Responsive navigation: bottom destinations on mobile and a persistent navigation rail on Windows/desktop.
 - Navy, ivory and gold visual theme with light/dark modes.
 - A moderated vertical video feed with private clip uploads, admin preview/review and approved playback.
@@ -29,15 +29,23 @@ The client reads from `learning_courses`, `learning_lessons`, `learning_exercise
 
 The video feed reads only approved, published rows from `video_clips`. Signed-in members can submit MP4, WebM or MOV clips (up to 6 MB) to the private `community-videos` bucket, with a recorded consent confirmation. Submissions remain private until an administrator previews and approves them in the Admin Console. Approved clips play in a vertical swipe feed; signed URLs are short-lived and are not stored in the database. Windows playback uses `video_player_win` and depends on the codecs available through Windows Media Foundation. Apply `20261222162539_moderated_video_clips.sql` and `20261222162740_video_clip_consent.sql` before enabling this feature in a fresh Supabase environment.
 
-The shell keeps visited tabs mounted so switching destinations does not repeatedly recreate pages and re-run their initial data loads. Preferences initialize in parallel, and the app shows its startup screen immediately while local preferences and Supabase initialize.
+The shell keeps visited tabs mounted so switching destinations does not repeatedly recreate pages and re-run their initial data loads. Local preferences load before the shell appears; Supabase initializes in parallel so backend startup does not hold the home screen behind a network wait. Video players initialize only for the active feed clip, and independent catalogue/dashboard requests run concurrently.
 
-## Documents library
+## Community document library
 
-The Documents section imports PDF (`.pdf`) and modern Word (`.docx`) files into the app's private local documents directory. The library remembers imported files between app launches, supports search and removal, and opens PDFs with page navigation and mobile pinch-to-zoom. DOCX files are rendered in read-only mode. Legacy `.doc` files, document editing, annotations, OCR, cloud sync and cross-device backup are not included in this first version. Imported documents are stored on the device and are not uploaded to Supabase.
+The Community Library is a shared, moderated resource feed—not a local file picker. Signed-in contributors can upload PDF and modern Word (`.docx`) files up to 25 MB, add a title and description, and submit them for review. The contributor's display name is attached automatically from their Bakenye profile. Contributors can see their own pending, approved and rejected submissions; everyone can read only documents that moderators have approved and published. Files are stored in the private Supabase `community-documents` bucket with RLS-protected access.
+
+PDFs open in the in-app reader with page navigation and pinch-to-zoom on mobile. DOCX files display extracted text in read-only form; this is not a full Word editor and does not preserve advanced formatting. Legacy `.doc` files, annotations and OCR are not supported. Apply the `20261223223600_community_document_library.sql` and `20261223223614_community_document_policy_hardening.sql` migrations in a fresh Supabase environment.
 
 ## Offline behaviour
 
 This is not full offline learning. Published lessons and exercises are fetched from Supabase, and submissions require connectivity. The app only stores an unconfirmed submission locally so it can be retried safely when connectivity returns. It does not score or complete lessons offline.
+
+## Windows installer and updates
+
+The Windows CI workflow builds a 64-bit Flutter release and packages it as `Bakenye-Setup.exe` using Inno Setup. The installer uses a stable application ID and installation directory, so a later setup build upgrades the existing installation instead of requiring manual deletion. It offers to create Start Menu and Desktop shortcuts. User data is kept outside the installation directory; do not manually delete the Bakenye app-data folders when updating.
+
+For local Windows packaging, install Inno Setup 6, build with `flutter build windows --release`, then compile `installer/Bakenye.iss` with `ISCC.exe` and pass the app version as `MyAppVersion`.
 
 ## Build locally
 
