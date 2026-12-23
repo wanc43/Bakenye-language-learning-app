@@ -230,7 +230,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
 
   void _open(Map<String, dynamic> document) {
     Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => _CommunityDocumentReader(document: document),
+      builder: (_) => CommunityDocumentReaderPage(document: document),
     ));
   }
 
@@ -480,15 +480,15 @@ class _LibraryNotice extends StatelessWidget {
   );
 }
 
-class _CommunityDocumentReader extends StatefulWidget {
-  const _CommunityDocumentReader({required this.document});
+class CommunityDocumentReaderPage extends StatefulWidget {
+  const CommunityDocumentReaderPage({super.key, required this.document});
   final Map<String, dynamic> document;
 
   @override
-  State<_CommunityDocumentReader> createState() => _CommunityDocumentReaderState();
+  State<CommunityDocumentReaderPage> createState() => _CommunityDocumentReaderPageState();
 }
 
-class _CommunityDocumentReaderState extends State<_CommunityDocumentReader> {
+class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPage> {
   PdfController? _pdfController;
   PdfControllerPinch? _pdfPinchController;
   File? _temporaryPdf;
