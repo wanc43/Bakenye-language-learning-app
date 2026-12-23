@@ -288,11 +288,13 @@ class _BakenyeShellState extends State<BakenyeShell> {
           Expanded(child: content),
         ]);
       }),
-      bottomNavigationBar: MediaQuery.sizeOf(context).width >= 900
+      bottomNavigationBar: MediaQuery.sizeOf(context).width >= 900 || _selectedIndex >= 5
           ? null
-           : NavigationBar(selectedIndex: _selectedIndex < 5 ? _selectedIndex : 0,
+          : NavigationBar(
+              selectedIndex: _selectedIndex,
               onDestinationSelected: _selectTab,
-              destinations: _destinations.take(5).toList()),
+              destinations: _destinations.take(5).toList(),
+            ),
     );
   }
 }
