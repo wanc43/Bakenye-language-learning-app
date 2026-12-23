@@ -319,44 +319,21 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       ),
     );
     if (confirmed == true) {
-      String? exerciseId;
       try {
-        final prior = await db.from('learning_exercises').select('exercise_order')
-            .eq('lesson_id', lesson['id']).order('exercise_order', ascending: false).limit(1);
-        final order = prior.isEmpty ? 1 : (prior.first['exercise_order'] as num).toInt() + 1;
-        final row = await db.from('learning_exercises').insert({
-          'lesson_id': lesson['id'],
-          'exercise_order': order,
-          'exercise_type': 'multiple_choice',
-          'prompt': prompt.text.trim(),
-          'options': [
+        await db.rpc('admin_create_learning_exercise', params: {
+          'p_lesson_id': lesson['id'],
+          'p_prompt': prompt.text.trim(),
+          'p_options': [
             for (var i = 0; i < options.length; i++)
               {'id': String.fromCharCode(97 + i), 'label': options[i].text.trim()},
           ],
-          'explanation': explanation.text.trim(),
-          'points': 1,
-          'is_demo': false,
-        }).select('id').single();
-        exerciseId = row['id'] as String;
-        await db.from('learning_answer_keys').insert({
-          'exercise_id': exerciseId,
-          'correct_answer': correct,
+          'p_correct_answer': correct,
+          'p_explanation': explanation.text.trim(),
+          'p_points': 1,
         });
-        await db.from('learning_lessons').update({
-          'status': 'draft',
-          'published_at': null,
-          'review_status': 'pending',
-        }).eq('id', lesson['id']);
-        _notice('Exercise and protected answer key saved. Lesson returned to review.');
+        _notice('Exercise and protected answer key saved atomically. Lesson returned to review.');
         _refresh();
       } on PostgrestException catch (error) {
-        if (exerciseId != null) {
-          try {
-            await db.from('learning_exercises').delete().eq('id', exerciseId);
-          } catch (_) {
-            // A failed cleanup remains visible as an unpublished draft exercise.
-          }
-        }
         _notice('Could not save exercise: ${error.message}');
       }
     }
