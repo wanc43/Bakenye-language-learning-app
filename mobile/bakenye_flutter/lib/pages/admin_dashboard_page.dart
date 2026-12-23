@@ -264,10 +264,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         .map((block) => block['text']?.toString() ?? '')
         .where((text) => text.isNotEmpty)
         .join('\n\n');
-    final audioBlock = existingBlocks.cast<Map?>().firstWhere(
-      (block) => block?['type'] == 'audio',
-      orElse: () => null,
-    );
+    final audioBlocks = existingBlocks
+        .where((block) => block['type'] == 'audio')
+        .toList(growable: false);
+    final audioBlock = audioBlocks.isEmpty ? null : audioBlocks.first;
     final reading = TextEditingController(text: content);
     final audioPath = TextEditingController(
       text: audioBlock?['storage_path']?.toString() ?? '',
