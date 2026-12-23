@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:microsoft_viewer/microsoft_viewer.dart';
 import 'package:path_provider/path_provider.dart';
@@ -75,27 +76,25 @@ class _DocumentsPageState extends State<DocumentsPage> {
     if (_importing) return;
     setState(() => _importing = true);
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['pdf', 'docx'],
-        allowMultiple: true,
-        withData: true,
       );
-      if (result == null) return;
+      if (result.isEmpty) return;
       final directory = await _documentsDirectory();
       var imported = 0;
-      for (final picked in result.files) {
+      for (final picked in result) {
         final extension = (picked.extension ?? '').toLowerCase();
         if (!['pdf', 'docx'].contains(extension)) continue;
-        if (picked.size > _maxFileBytes) {
+        final pickedSize = picked.lengthSync() ?? await picked.length();
+        if (pickedSize > _maxFileBytes) {
           _notice('${picked.name} is larger than the 60 MB limit.');
           continue;
         }
-        Uint8List? bytes = picked.bytes;
-        if (bytes == null && picked.path != null) {
-          bytes = await File(picked.path!).readAsBytes();
-        }
-        if (bytes == null) {
+        Uint8List bytes;
+        try {
+          bytes = await picked.readAsBytes();
+        } catch (_) {
           _notice('Could not read ${picked.name}. Try selecting it again.');
           continue;
         }
