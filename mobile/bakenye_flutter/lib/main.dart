@@ -401,7 +401,7 @@ class HomePage extends StatelessWidget {
                     ),
                     onPressed: () => onNavigate(1),
                     icon: const Icon(Icons.school_rounded),
-                    label: const Text('Start learning'),
+                    label: const Text('Explore lessons'),
                   ),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
