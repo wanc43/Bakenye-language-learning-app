@@ -182,7 +182,7 @@ class _AccountPageState extends State<AccountPage> {
     showAboutDialog(
       context: context,
       applicationName: 'Bakenye',
-      applicationVersion: '0.1.0',
+      applicationVersion: '0.2.0',
       applicationLegalese:
           'An independent project to preserve Lukenye language and Bakenye heritage.',
       children: const [
