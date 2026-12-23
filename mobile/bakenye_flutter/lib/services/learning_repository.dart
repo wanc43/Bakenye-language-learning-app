@@ -288,6 +288,26 @@ class LearningRepository {
     }
   }
 
+  Future<List<Map<String, dynamic>>> getPublishedGameChallenges(
+      String lessonId) async {
+    final key = 'games.$lessonId';
+    try {
+      final rows = await _client
+          .from('learning_game_challenges')
+          .select('id, title, game_type, instructions')
+          .eq('lesson_id', lessonId)
+          .eq('is_published', true)
+          .order('sort_order');
+      final maps = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+      await LearningContentCache.save(key, maps);
+      return maps;
+    } catch (_) {
+      final cached = await LearningContentCache.read(key);
+      if (cached != null) return cached;
+      rethrow;
+    }
+  }
+
   /// Downloads every published lesson and its learner-visible exercises.
   /// Answer keys are never requested or stored on the device.
   Future<int> downloadCourseForOffline(String courseId) async {
@@ -295,7 +315,8 @@ class LearningRepository {
     var exerciseCount = 0;
     for (final lesson in lessons) {
       final exercises = await getPublishedExercises(lesson.id);
-      exerciseCount += exercises.length;
+      final games = await getPublishedGameChallenges(lesson.id);
+      exerciseCount += exercises.length + games.length;
     }
     return lessons.length + exerciseCount;
   }
