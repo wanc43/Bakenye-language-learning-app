@@ -108,6 +108,34 @@ create index if not exists group_messages_feed_idx
 create index if not exists member_statuses_expiry_idx
   on public.member_statuses (expires_at desc);
 
+create or replace function private.is_member_blocked(p_one uuid, p_two uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $
+  select exists (
+    select 1 from public.member_blocks b
+    where (b.blocker_id = p_one and b.blocked_id = p_two)
+       or (b.blocker_id = p_two and b.blocked_id = p_one)
+  );
+$;
+create or replace function private.is_group_member(p_group_id uuid, p_user_id uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $
+  select exists (select 1 from public.community_group_members m
+    where m.group_id = p_group_id and m.user_id = p_user_id and m.status = 'active');
+$;
+create or replace function private.is_group_owner(p_group_id uuid, p_user_id uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $
+  select exists (select 1 from public.community_groups g
+    where g.id = p_group_id and g.created_by = p_user_id);
+$;
+revoke all on function private.is_member_blocked(uuid, uuid) from public;
+revoke all on function private.is_group_member(uuid, uuid) from public;
+revoke all on function private.is_group_owner(uuid, uuid) from public;
+grant execute on function private.is_member_blocked(uuid, uuid) to authenticated;
+grant execute on function private.is_group_member(uuid, uuid) to authenticated;
+grant execute on function private.is_group_owner(uuid, uuid) to authenticated;
+
 alter table public.member_profiles enable row level security;
 alter table public.member_blocks enable row level security;
 alter table public.direct_message_requests enable row level security;
@@ -132,11 +160,7 @@ create policy member_profiles_read_self_or_discoverable
   on public.member_profiles for select to authenticated
   using (
     user_id = (select auth.uid())
-    or (is_discoverable and not exists (
-      select 1 from public.member_blocks b
-      where (b.blocker_id = user_id and b.blocked_id = (select auth.uid()))
-         or (b.blocker_id = (select auth.uid()) and b.blocked_id = user_id)
-    ))
+    or (is_discoverable and not (select private.is_member_blocked(user_id, (select auth.uid()))))
     or (select private.is_admin())
   );
 create policy member_profiles_insert_own
@@ -165,9 +189,7 @@ create policy dm_requests_insert_sender
   with check (
     sender_id = (select auth.uid())
     and exists (select 1 from public.member_profiles p where p.user_id = recipient_id and p.is_discoverable)
-    and not exists (select 1 from public.member_blocks b
-      where (b.blocker_id = sender_id and b.blocked_id = recipient_id)
-         or (b.blocker_id = recipient_id and b.blocked_id = sender_id))
+    and not (select private.is_member_blocked(sender_id, recipient_id))
   );
 create policy dm_requests_update_recipient_or_sender
   on public.direct_message_requests for update to authenticated
@@ -206,16 +228,11 @@ create policy direct_messages_insert_participant
     and exists (select 1 from public.direct_conversations c
       where c.id = conversation_id
         and (c.user_one = sender_id or c.user_two = sender_id)
-        and not exists (select 1 from public.member_blocks b
-          where (b.blocker_id = c.user_one and b.blocked_id = c.user_two)
-             or (b.blocker_id = c.user_two and b.blocked_id = c.user_one)))
+        and not (select private.is_member_blocked(c.user_one, c.user_two)))
   );
 create policy groups_read_active_public_or_member
   on public.community_groups for select to authenticated
-  using (is_active and (visibility = 'public' or exists (
-    select 1 from public.community_group_members m
-    where m.group_id = id and m.user_id = (select auth.uid()) and m.status = 'active'
-  )));
+  using (is_active and (visibility = 'public' or (select private.is_group_member(id, (select auth.uid())))));
 create policy groups_insert_own
   on public.community_groups for insert to authenticated
   with check (created_by = (select auth.uid()) and (select private.is_age_assured((select auth.uid()))));
@@ -240,22 +257,15 @@ create policy group_members_insert_self
   );
 create policy group_members_update_self_or_owner
   on public.community_group_members for update to authenticated
-  using (user_id = (select auth.uid()) or exists (
-    select 1 from public.community_groups g where g.id = group_id and g.created_by = (select auth.uid())
-  ))
-  with check ((user_id = (select auth.uid()) and role = 'member' and status = 'left') or exists (
-    select 1 from public.community_groups g where g.id = group_id and g.created_by = (select auth.uid())
-  ));
+  using (user_id = (select auth.uid()) or (select private.is_group_owner(group_id, (select auth.uid()))))
+  with check ((user_id = (select auth.uid()) and role = 'member' and status = 'left') or (select private.is_group_owner(group_id, (select auth.uid()))));
 create policy group_members_delete_self_or_owner
   on public.community_group_members for delete to authenticated
-  using (user_id = (select auth.uid()) or exists (
-    select 1 from public.community_groups g where g.id = group_id and g.created_by = (select auth.uid())
-  ));
+  using (user_id = (select auth.uid()) or (select private.is_group_owner(group_id, (select auth.uid()))));
 
 create policy group_messages_read_members
   on public.community_group_messages for select to authenticated
-  using (exists (select 1 from public.community_group_members m
-    where m.group_id = group_id and m.user_id = (select auth.uid()) and m.status = 'active'));
+  using ((select private.is_group_member(group_id, (select auth.uid()))));
 create policy group_messages_insert_members
   on public.community_group_messages for insert to authenticated
   with check (sender_id = (select auth.uid()) and exists (
@@ -269,9 +279,7 @@ create policy member_statuses_read_discoverable
     user_id = (select auth.uid())
     or (expires_at > now() and exists (select 1 from public.member_profiles p
       where p.user_id = user_id and p.is_discoverable)
-      and not exists (select 1 from public.member_blocks b
-        where (b.blocker_id = user_id and b.blocked_id = (select auth.uid()))
-           or (b.blocker_id = (select auth.uid()) and b.blocked_id = user_id)))
+      and not (select private.is_member_blocked(user_id, (select auth.uid()))))
   );
 create policy member_statuses_insert_own
   on public.member_statuses for insert to authenticated
