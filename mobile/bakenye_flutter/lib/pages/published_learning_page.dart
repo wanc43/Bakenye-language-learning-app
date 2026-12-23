@@ -570,6 +570,12 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
 
   Future<void> _play() async {
     if (_playing) return;
+    if (Supabase.instance.client.auth.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in to play approved lesson recordings.')),
+      );
+      return;
+    }
     setState(() => _playing = true);
     try {
       final path = widget.storagePath.trim();
