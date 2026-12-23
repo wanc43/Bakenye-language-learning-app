@@ -47,7 +47,7 @@ class _VideosPageState extends State<VideosPage> {
     final accepted = await showDialog<bool>(context: context, builder: (dialogContext) =>
       StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         title: const Text('Submit a community clip'),
-        content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: title, maxLength: 120, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Clip title')),
           TextField(controller: caption, maxLength: 1200, maxLines: 3, decoration: const InputDecoration(labelText: 'Caption (optional)')),
           const SizedBox(height: 8),
@@ -74,7 +74,7 @@ class _VideosPageState extends State<VideosPage> {
             onChanged: (value) => setDialogState(() => permissionConfirmed = value ?? false),
             controlAffinity: ListTileControlAffinity.leading,
             title: const Text('I have permission to share this clip and confirm it respects other people’s privacy.')),
-        ])),
+        ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
           FilledButton(onPressed: title.text.trim().length < 3 || selectedFile == null || !permissionConfirmed
@@ -273,7 +273,12 @@ class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
         FutureBuilder<void>(
           future: _initialization,
           builder: (context, snapshot) {
-            if (snapshot.hasError) return const Center(child: Icon(Icons.broken_image_outlined, color: Colors.white, size: 48));
+            if (snapshot.hasError) return const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.broken_image_outlined, color: Colors.white, size: 48),
+              SizedBox(height: 8),
+              Text('Clip unavailable. Swipe to the next clip or refresh the feed.', textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white)),
+            ]));
             if (controller == null || !controller.value.isInitialized) {
               return const Center(child: CircularProgressIndicator());
             }
