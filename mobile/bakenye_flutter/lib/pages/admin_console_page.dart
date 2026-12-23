@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
+import 'documents_page.dart';
+
 class AdminConsolePage extends StatefulWidget {
   const AdminConsolePage({super.key});
 
@@ -476,6 +478,19 @@ class _AdminConsolePageState extends State<AdminConsolePage>
                   const SizedBox(height: 8),
                   Text(document['description'].toString()),
                 ],
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CommunityDocumentReaderPage(document: document),
+                      ),
+                    ),
+                    icon: const Icon(Icons.visibility_outlined),
+                    label: const Text('Preview document'),
+                  ),
+                ),
                 const SizedBox(height: 10),
                 Row(children: [
                   Expanded(child: OutlinedButton.icon(
