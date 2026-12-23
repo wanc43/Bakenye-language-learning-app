@@ -3,7 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class LukenyeMusicPage extends StatefulWidget {
-  const LukenyeMusicPage({super.key});
+  const LukenyeMusicPage({
+    super.key,
+    required this.supabaseConfigured,
+  });
+
+  final bool supabaseConfigured;
 
   @override
   State<LukenyeMusicPage> createState() => _LukenyeMusicPageState();
@@ -19,7 +24,9 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
   @override
   void initState() {
     super.initState();
-    _tracks = _loadTracks();
+    _tracks = widget.supabaseConfigured
+        ? _loadTracks()
+        : Future.value(const <Map<String, dynamic>>[]);
     _player.onPlayerStateChanged.listen((state) {
       if (mounted) setState(() => _playerState = state);
     });
@@ -31,20 +38,33 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
     });
   }
 
+  @override
+  void didUpdateWidget(covariant LukenyeMusicPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.supabaseConfigured && widget.supabaseConfigured) {
+      setState(() => _tracks = _loadTracks());
+    }
+  }
+
   Future<List<Map<String, dynamic>>> _loadTracks() async {
     final client = Supabase.instance.client;
-    final rows = await client
-        .from('lukenye_music_tracks')
-        .select('id, title, artist, cultural_context, audio_url, duration_seconds')
-        .eq('is_published', true)
-        .order('created_at', ascending: false);
+    // These independent catalogue requests run concurrently.
+    final results = await Future.wait([
+      client
+          .from('lukenye_music_tracks')
+          .select('id, title, artist, cultural_context, audio_url, duration_seconds')
+          .eq('is_published', true)
+          .order('created_at', ascending: false),
+      client
+          .from('learning_media_assets')
+          .select('id, title, description, media_url, duration_seconds')
+          .eq('collection_key', 'music')
+          .eq('is_published', true)
+          .eq('is_demo', true),
+    ]);
+    final rows = results[0];
+    final placeholders = results[1];
     final tracks = rows.map((row) => Map<String, dynamic>.from(row)).toList();
-    final placeholders = await client
-        .from('learning_media_assets')
-        .select('id, title, description, media_url, duration_seconds')
-        .eq('collection_key', 'music')
-        .eq('is_published', true)
-        .eq('is_demo', true);
     for (final row in placeholders) {
       tracks.add({
         'id': row['id'],
