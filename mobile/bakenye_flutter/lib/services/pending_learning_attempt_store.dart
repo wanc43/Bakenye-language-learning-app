@@ -4,10 +4,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class PendingLearningAttempt {
   const PendingLearningAttempt({
+    required this.lessonId,
     required this.requestId,
     required this.answers,
   });
 
+  final String lessonId;
   final String requestId;
   final Map<String, String> answers;
 }
@@ -34,6 +36,7 @@ class PendingLearningAttemptStore {
         ),
       );
       return PendingLearningAttempt(
+        lessonId: lessonId,
         requestId: decoded['request_id'] as String,
         answers: answers,
       );
@@ -41,6 +44,18 @@ class PendingLearningAttemptStore {
       await preferences.remove(_key(userId, lessonId));
       return null;
     }
+  }
+
+  static Future<List<PendingLearningAttempt>> listForUser(String userId) async {
+    final preferences = await SharedPreferences.getInstance();
+    final prefix = 'bakenye.pending_attempt.$userId.';
+    final pending = <PendingLearningAttempt>[];
+    for (final key in preferences.getKeys().where((key) => key.startsWith(prefix))) {
+      final lessonId = key.substring(prefix.length);
+      final item = await load(userId: userId, lessonId: lessonId);
+      if (item != null) pending.add(item);
+    }
+    return pending;
   }
 
   static Future<void> save({
