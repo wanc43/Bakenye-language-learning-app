@@ -21,6 +21,14 @@ class _ExplorePageState extends State<ExplorePage> {
   @override
   void initState() { super.initState(); _records = _load(); }
 
+  @override
+  void didUpdateWidget(covariant ExplorePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.supabaseConfigured && widget.supabaseConfigured) {
+      setState(() => _records = _load());
+    }
+  }
+
   Future<List<Map<String, dynamic>>> _load() async {
     if (!widget.supabaseConfigured) return [];
     final rows = await Supabase.instance.client.from('cultural_records')
