@@ -32,12 +32,42 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
-          const Text('Learn Lukenye',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold,
-                  color: Color(0xFF142B45))),
-          const SizedBox(height: 6),
-          const Text('Courses published by the Bakenye learning team.',
-              style: TextStyle(color: Color(0xFF667085))),
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: const Color(0xFF142B45),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(Icons.translate_rounded, color: Color(0xFFD6A84F)),
+                  SizedBox(width: 9),
+                  Text('LUKENYE LEARNING PATH',
+                    style: TextStyle(
+                      color: Color(0xFFD6A84F),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                    )),
+                ]),
+                SizedBox(height: 14),
+                Text('Learn Lukenye',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 27,
+                    fontWeight: FontWeight.w900,
+                  )),
+                SizedBox(height: 7),
+                Text(
+                  'Build your language skills one short lesson at a time. Start with a course, practise, and track your progress.',
+                  style: TextStyle(color: Colors.white70, height: 1.45),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => const VocabularyPage(supabaseConfigured: true),
@@ -68,6 +98,10 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
               );
             },
           ),
+          const SizedBox(height: 18),
+          const Text('Your learning paths',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF142B45))),
+          const SizedBox(height: 10),
           FutureBuilder<List<MobileLearningCourse>>(
             future: _courses,
             builder: (context, snapshot) {
@@ -655,19 +689,64 @@ class _CourseCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         elevation: 0,
         margin: const EdgeInsets.only(bottom: 12),
-        child: ListTile(
-          contentPadding: const EdgeInsets.all(16),
-          leading: const CircleAvatar(
-            child: Icon(Icons.translate_rounded, color: Color(0xFF142B45)),
-          ),
-          title: Text(course.title,
-              style: const TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: Text(course.description.isEmpty
-              ? course.level
-              : '${course.description}\n${course.level}'),
-          isThreeLine: course.description.isNotEmpty,
-          trailing: const Icon(Icons.chevron_right_rounded),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
           onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF0F7),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: const Icon(Icons.menu_book_rounded,
+                    color: Color(0xFF142B45), size: 27),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF4DE),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(course.level.toUpperCase(),
+                          style: const TextStyle(
+                            color: Color(0xFF8A6A2E),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: .6,
+                          )),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(course.title,
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      if (course.description.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(course.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            height: 1.35,
+                            fontSize: 12,
+                          )),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(Icons.arrow_forward_rounded, color: Color(0xFF142B45)),
+              ],
+            ),
+          ),
         ),
       );
 }
