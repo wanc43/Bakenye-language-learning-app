@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,6 +13,7 @@ class ListeningPracticePage extends StatefulWidget {
 
 class _ListeningPracticePageState extends State<ListeningPracticePage> {
   final _player = AudioPlayer();
+  late final StreamSubscription<void> _completionSubscription;
   late Future<List<Map<String, dynamic>>> _entries;
   int _index = 0;
   String? _answer;
@@ -20,50 +23,66 @@ class _ListeningPracticePageState extends State<ListeningPracticePage> {
   void initState() {
     super.initState();
     _entries = _load();
+    _completionSubscription = _player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = false);
+    });
   }
 
   Future<List<Map<String, dynamic>>> _load() async {
     final rows = await Supabase.instance.client
         .from('learning_pronunciation_entries')
         .select('id,english_gloss,audio_url,storage_path')
-        .eq('review_status', 'approved').eq('is_demo', false)
-        .not('lukenye_text', 'is', null).order('sort_order');
+        .eq('review_status', 'approved')
+        .eq('is_demo', false)
+        .not('lukenye_text', 'is', null)
+        .order('sort_order');
+
     final seen = <String>{};
-    return rows.map((r) => Map<String, dynamic>.from(r)).where((r) {
-      final gloss = (r['english_gloss'] as String? ?? '').trim();
-      final url = (r['audio_url'] as String? ?? '').trim();
-      return gloss.isNotEmpty && url.startsWith('https://') &&
+    return rows.map((r) => Map<String, dynamic>.from(r)).where((entry) {
+      final gloss = (entry['english_gloss'] as String? ?? '').trim();
+      final directUrl = (entry['audio_url'] as String? ?? '').trim();
+      final storagePath = (entry['storage_path'] as String? ?? '').trim();
+      final hasPrivateStoragePath = storagePath.isNotEmpty;
+      final hasDirectHttpsUrl = directUrl.startsWith('https://');
+      return gloss.isNotEmpty &&
+          (hasPrivateStoragePath || hasDirectHttpsUrl) &&
           seen.add(gloss.toLowerCase());
-    }).toList();
+    }).toList(growable: false);
   }
 
   Future<void> _play(Map<String, dynamic> entry) async {
     if (_playing) return;
     setState(() => _playing = true);
+
     try {
-      var url = entry['audio_url'] as String;
-      final path = entry['storage_path'] as String?;
-      if (path != null && path.isNotEmpty) {
-        url = await Supabase.instance.client.storage
-            .from('learning-audio').createSignedUrl(path, 300);
+      final path = (entry['storage_path'] as String? ?? '').trim();
+      final directUrl = (entry['audio_url'] as String? ?? '').trim();
+      // Private Storage paths take precedence. Never expose a service key;
+      // the signed URL is generated with the current user's session.
+      final url = path.isNotEmpty
+          ? await Supabase.instance.client.storage
+              .from('learning-audio')
+              .createSignedUrl(path, 300)
+          : directUrl;
+
+      if (!url.startsWith('https://')) {
+        throw StateError('No valid HTTPS audio source is configured.');
       }
-      if (!url.startsWith('https://')) throw StateError('Invalid audio URL');
       if (!mounted) return;
       await _player.stop();
       await _player.play(UrlSource(url));
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Audio unavailable. Please try again.')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _playing = false);
+      if (!mounted) return;
+      setState(() => _playing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Audio unavailable. Please try again.')),
+      );
     }
   }
 
   @override
   void dispose() {
+    _completionSubscription.cancel();
     _player.dispose();
     super.dispose();
   }
@@ -74,6 +93,7 @@ class _ListeningPracticePageState extends State<ListeningPracticePage> {
     setState(() {
       _index = (_index + 1) % count;
       _answer = null;
+      _playing = false;
     });
   }
 
@@ -120,7 +140,7 @@ class _ListeningPracticePageState extends State<ListeningPracticePage> {
           FilledButton.icon(
             onPressed: _playing ? null : () => _play(entry),
             icon: const Icon(Icons.volume_up),
-            label: const Text('Play / replay recording'),
+            label: Text(_playing ? 'Playing…' : 'Play / replay recording'),
           ),
           const SizedBox(height: 16),
           for (final choice in ordered)
@@ -138,7 +158,7 @@ class _ListeningPracticePageState extends State<ListeningPracticePage> {
                 child: Text(_index + 1 == entries.length ? 'Practice again' : 'Next question')),
           ],
           const SizedBox(height: 16),
-          const Text('Practice only. XP is not awarded for this activity yet.'),
+          const Text('Practice only. Scored lesson exercises award XP after a first passing submission.'),
         ]);
       },
     ),
