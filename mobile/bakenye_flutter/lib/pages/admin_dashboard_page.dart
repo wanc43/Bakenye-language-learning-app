@@ -344,6 +344,167 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     }
   }
 
+  String _exerciseSubtitle(Map<String, dynamic> exercise) {
+    final type = exercise['exercise_type']?.toString() ?? 'exercise';
+    final points = exercise['points']?.toString() ?? '1';
+    final rows = exercise['options'] as List? ?? const [];
+    final labels = rows.whereType<Map>()
+        .map((option) => option['label']?.toString() ?? '')
+        .where((label) => label.isNotEmpty)
+        .join(' · ');
+    return '$type · $points point(s)\n$labels';
+  }
+
+  Future<void> _editExercise(
+    Map<String, dynamic> lesson,
+    Map<String, dynamic> exercise,
+  ) async {
+    if (exercise['exercise_type'] != 'multiple_choice') {
+      _notice('This exercise type is viewable but not editable in this admin screen yet.');
+      return;
+    }
+    try {
+      final key = await db.from('learning_answer_keys')
+          .select('correct_answer')
+          .eq('exercise_id', exercise['id'])
+          .maybeSingle();
+      if (key == null) {
+        _notice('This exercise has no protected answer key. Recreate it before publishing.');
+        return;
+      }
+      final existingOptions = exercise['options'] as List? ?? const [];
+      final options = List.generate(4, (index) {
+        final label = index < existingOptions.length && existingOptions[index] is Map
+            ? (existingOptions[index] as Map)['label']?.toString() ?? ''
+            : '';
+        return TextEditingController(text: label);
+      });
+      final prompt = TextEditingController(text: exercise['prompt']?.toString() ?? '');
+      final explanation = TextEditingController(text: exercise['explanation']?.toString() ?? '');
+      final form = GlobalKey<FormState>();
+      final savedAnswer = key['correct_answer']?.toString() ?? 'a';
+      var correct = ['a', 'b', 'c', 'd'].contains(savedAnswer) ? savedAnswer : 'a';
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialog) => AlertDialog(
+            title: const Text('Edit exercise'),
+            content: Form(key: form, child: SingleChildScrollView(child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(controller: prompt, decoration: const InputDecoration(labelText: 'Question'), validator: _required),
+                for (var i = 0; i < options.length; i++)
+                  TextFormField(controller: options[i], decoration: InputDecoration(labelText: 'Option ${String.fromCharCode(65 + i)}'), validator: _required),
+                DropdownButtonFormField<String>(
+                  value: correct,
+                  decoration: const InputDecoration(labelText: 'Correct option'),
+                  items: const [
+                    DropdownMenuItem(value: 'a', child: Text('A')),
+                    DropdownMenuItem(value: 'b', child: Text('B')),
+                    DropdownMenuItem(value: 'c', child: Text('C')),
+                    DropdownMenuItem(value: 'd', child: Text('D')),
+                  ],
+                  onChanged: (value) => setDialog(() => correct = value ?? correct),
+                ),
+                TextFormField(controller: explanation, decoration: const InputDecoration(labelText: 'Explanation'), maxLines: 2),
+              ],
+            ))),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+              FilledButton(onPressed: () {
+                if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
+              }, child: const Text('Save changes')),
+            ],
+          ),
+        ),
+      );
+      if (confirmed == true) {
+        await db.rpc('admin_update_learning_exercise', params: {
+          'p_exercise_id': exercise['id'],
+          'p_prompt': prompt.text.trim(),
+          'p_options': [
+            for (var i = 0; i < options.length; i++)
+              {'id': String.fromCharCode(97 + i), 'label': options[i].text.trim()},
+          ],
+          'p_correct_answer': correct,
+          'p_explanation': explanation.text.trim(),
+          'p_points': (exercise['points'] as num?)?.toInt() ?? 1,
+        });
+        _notice('Exercise and protected answer key updated. Lesson returned to review.');
+        _refresh();
+      }
+      prompt.dispose();
+      explanation.dispose();
+      for (final controller in options) {
+        controller.dispose();
+      }
+    } on PostgrestException catch (error) {
+      _notice('Could not edit exercise: ${error.message}');
+    }
+  }
+
+  Future<void> _deleteExercise(Map<String, dynamic> exercise) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete exercise?'),
+        content: const Text('The exercise and its protected answer key will be deleted. The lesson will return to draft and pending review.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await db.rpc('admin_delete_learning_exercise', params: {
+        'p_exercise_id': exercise['id'],
+      });
+      _notice('Exercise deleted. Lesson returned to review.');
+      _refresh();
+    } on PostgrestException catch (error) {
+      _notice('Could not delete exercise: ${error.message}');
+    }
+  }
+
+  Widget _exerciseList(Map<String, dynamic> lesson) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: db.from('learning_exercises')
+        .select('id,exercise_order,exercise_type,prompt,options,explanation,points')
+        .eq('lesson_id', lesson['id'])
+        .order('exercise_order'),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+      if (snapshot.hasError) return const Text('Could not load exercises.');
+      final exercises = snapshot.data ?? const <Map<String, dynamic>>[];
+      if (exercises.isEmpty) return const Padding(
+        padding: EdgeInsets.only(left: 12, bottom: 8),
+        child: Text('No exercises added yet.'),
+      );
+      return Column(children: [
+        for (final exercise in exercises)
+          ListTile(
+            dense: true,
+            contentPadding: const EdgeInsets.only(left: 12),
+            title: Text('${exercise['exercise_order']}. ${exercise['prompt']}'),
+            subtitle: Text(_exerciseSubtitle(exercise)),
+            trailing: lesson['is_demo'] == true
+                ? null
+                : PopupMenuButton<String>(
+                    onSelected: (value) {
+                      if (value == 'edit') _editExercise(lesson, exercise);
+                      if (value == 'delete') _deleteExercise(exercise);
+                    },
+                    itemBuilder: (_) => [
+                      if (exercise['exercise_type'] == 'multiple_choice')
+                        const PopupMenuItem(value: 'edit', child: Text('Edit exercise')),
+                      const PopupMenuItem(value: 'delete', child: Text('Delete exercise')),
+                    ],
+                  ),
+          ),
+      ]);
+    },
+  );
+
   Future<void> _setReviewStatus(String table, Map<String, dynamic> row, String status) async {
     if (status == 'approved') {
       final approved = await showDialog<bool>(
@@ -475,6 +636,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                         ),
                 ),
                 _reviewActions('learning_lessons', lesson),
+                _exerciseList(lesson),
               ]),
             ),
           ),
