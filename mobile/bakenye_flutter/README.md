@@ -1,0 +1,80 @@
+# Bakenye Android MVP
+
+This is a native Flutter Android application, kept separate from the existing React web app.
+
+## Current mobile scope
+
+- Home, Learn, Heritage and Profile sections.
+- Guest browsing of published courses and lessons.
+- Email/password sign-up, sign-in and sign-out using the Bakenye Supabase Auth project.
+- Published learning catalogue, lesson content and supported multiple-choice / true-false exercises.
+- Server-authoritative exercise scoring, completion and XP through the deployed learning RPCs.
+- Learner progress dashboard with server-calculated streaks using the Kampala calendar.
+- Idempotent attempt submission through `submit_learning_attempt_idempotent`.
+- Local persistence of unconfirmed submissions so retries after app restarts reuse the same request ID.
+- No fabricated Lukenye vocabulary, translations or recordings.
+
+## Backend status
+
+The Flutter client is configured for the Bakenye Supabase project (`mmkucjtoulveeowyiccv`) using its public publishable key. The additive learning migrations are applied to the live project, including the learning catalogue, learner progress and attempt tables, RLS policies, server-side scoring, idempotent submission and streak RPCs.
+
+The client reads from `learning_courses`, `learning_lessons`, `learning_exercises` and the signed-in learner's `learning_progress`. Attempts are scored by the server; answer keys are stored separately and are not selected by the mobile client. The existing `submit_learning_attempt` RPC remains available for the web client.
+
+**Important:** The learning tables currently contain no published course, lesson or exercise rows. The database schema and RPCs exist, but learners will see an empty catalogue until administrators add and publish verified learning content. Authentication and real-device end-to-end flows still need to be exercised with a test account before calling the integration production-verified.
+
+## Offline behaviour
+
+This is not full offline learning. Published lessons and exercises are fetched from Supabase, and submissions require connectivity. The app only stores an unconfirmed submission locally so it can be retried safely when connectivity returns. It does not score or complete lessons offline.
+
+## Build locally
+
+Install Flutter stable, then run:
+
+```sh
+cd mobile/bakenye_flutter
+flutter create --platforms=android --org org.bakenye --project-name bakenye --no-pub .
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --debug
+```
+
+The app is configured by default for the Bakenye Supabase project. Both values are compile-time overridable for staging or key rotation:
+
+```sh
+flutter build apk --debug \
+  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
+```
+
+The publishable key is intentionally public and protected by database RLS. Never put a Supabase secret/service-role key in the mobile app. Do not use Scholink credentials for Bakenye.
+
+## Verification and release limitations
+
+The CI debug APK is a test artifact, not a signed production release. CI analysis, widget tests and APK compilation do not prove physical-device compatibility, production backend integration, account recovery, accessibility, or Play Store readiness. Install and test on supported physical Android devices and complete the release checklist before distribution.
+
+Authentic Lukenye words, meanings, examples and pronunciation recordings must come from knowledgeable Bakenye speakers and be reviewed before publication. Do not invent language material.
+
+
+## Windows desktop test build
+
+A Windows x64 desktop build is produced by the `.github/workflows/flutter-windows.yml` workflow. In GitHub, open **Actions → Flutter Windows Desktop**, select the latest successful run, and download the `bakenye-windows-x64` artifact. Extract the ZIP, then run `bakenye.exe` from the extracted folder. Keep the other DLL and data files beside the executable.
+
+This is an unsigned Windows test build, not an installer. Windows may show a SmartScreen warning because the executable is not code-signed. The app uses the same Supabase project and authentication flow as the Android build. Create your account in the app, confirm the email from your inbox, then return to Bakenye and sign in. Never share your password or a service-role key.
+
+Windows desktop builds require Windows 10/11 x64. The CI workflow compiles on a Windows runner; physical Windows testing is still required before distribution.
+
+
+## Flutter learning administration
+
+Active accounts with the `admin`, `super_admin`, or `historian` profile role see **Learning administration** in the Profile section. The dashboard can create course drafts, add lesson reading content, create multiple-choice exercises with answer keys stored separately, and publish or unpublish lessons and courses.
+
+Publishing checks require each lesson to have at least one exercise and a private answer key, and require a course to contain at least one published lesson. Database RLS remains the authorization boundary; hiding the entry point in the UI is not treated as security.
+
+Do not publish invented Lukenye material. Obtain speaker-verified wording, meanings and correct answers, then review and approve them before publishing.
+
+## Demo content across the app
+
+The Flutter app includes a local demo catalogue with two sample courses, three English-language sample lessons and interactive knowledge checks. Home links to the demo catalogue, the Learn tab exposes it alongside the live published catalogue, Heritage shows archive-entry templates, and Profile shows a clearly labelled sample overview.
+
+Demo material is deliberately separate from the live Supabase learning tables. Completing a demo question does not submit a learning attempt, create a learner-progress row, award XP, or publish course content. The demo text demonstrates product behaviour only; it is not Lukenye vocabulary, a translation, or a claim about Bakenye history or cultural practice. Replace it with speaker-supplied and reviewed source material before treating content as authentic.
