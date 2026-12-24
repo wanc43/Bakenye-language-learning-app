@@ -196,6 +196,10 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
     );
     if (selection == null || selection.files.isEmpty || !mounted) return;
     final files = selection.files;
+    if (files.length > entries.length) {
+      _notice('You selected ${files.length} files but only ${entries.length} vocabulary entries are available. Add entries or select fewer files.');
+      return;
+    }
     if (files.length > 25 || files.any((file) => file.size <= 0 || file.size > 5 * 1024 * 1024) ||
         files.fold<int>(0, (total, file) => total + file.size) > 50 * 1024 * 1024) {
       _notice('Choose up to 25 audio files, 5 MB each and 50 MB total.');
