@@ -47,9 +47,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
     await _markRead(item);
     if (!mounted) return;
     final destination = _destinationFor(item);
-    if (destination != null && onOpenSection != null) {
+    if (destination != null && widget.onOpenSection != null) {
       Navigator.of(context).pop();
-      onOpenSection!(destination);
+      widget.onOpenSection!(destination);
       return;
     }
     await Navigator.of(context).push(MaterialPageRoute<void>(
