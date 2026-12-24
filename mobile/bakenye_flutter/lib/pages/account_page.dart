@@ -21,6 +21,21 @@ class _AccountPageState extends State<AccountPage> {
   bool _creatingAccount = false;
   bool _busy = false;
   String? _message;
+  late Future<_LearningStats> _learningStats;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.supabaseConfigured) _learningStats = _loadLearningStats();
+  }
+
+  @override
+  void didUpdateWidget(covariant AccountPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.supabaseConfigured && widget.supabaseConfigured) {
+      _learningStats = _loadLearningStats();
+    }
+  }
 
   @override
   void dispose() {
@@ -106,7 +121,7 @@ class _AccountPageState extends State<AccountPage> {
         const SizedBox(height: 16),
         if (widget.supabaseConfigured)
           FutureBuilder<_LearningStats>(
-            future: _loadLearningStats(),
+            future: _learningStats,
             builder: (context, snapshot) {
               final stats = snapshot.data;
               return Card(
@@ -141,7 +156,6 @@ class _AccountPageState extends State<AccountPage> {
               );
             },
           ),
-        const SizedBox(height: 16),
         const SizedBox(height: 16),
         FutureBuilder<Set<String>>(
           future: LearningProgress.completedLessonIds(),
