@@ -194,8 +194,8 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
       allowedExtensions: ['mp3', 'm4a', 'wav', 'ogg'],
       allowMultiple: true,
     );
-    if (selection == null || selection.files.isEmpty || !mounted) return;
-    final files = selection.files;
+    if (selection == null || selection.isEmpty || !mounted) return;
+    final files = selection;
     if (files.length > entries.length) {
       _notice('You selected ${files.length} files but only ${entries.length} vocabulary entries are available. Add entries or select fewer files.');
       return;
