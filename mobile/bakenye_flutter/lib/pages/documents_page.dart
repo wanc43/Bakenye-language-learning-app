@@ -516,8 +516,9 @@ class _LibraryNotice extends StatelessWidget {
 }
 
 class CommunityDocumentReaderPage extends StatefulWidget {
-  const CommunityDocumentReaderPage({super.key, required this.document});
+  const CommunityDocumentReaderPage({super.key, required this.document, this.bucket = 'community-documents'});
   final Map<String, dynamic> document;
+  final String bucket;
 
   @override
   State<CommunityDocumentReaderPage> createState() => _CommunityDocumentReaderPageState();
@@ -540,7 +541,7 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
 
   Future<void> _prepareDocument() async {
     final bytes = await Supabase.instance.client.storage
-        .from('community-documents')
+        .from(widget.bucket)
         .download(widget.document['storage_path'] as String);
     if (_isPdf) {
       final temporaryDirectory = await getTemporaryDirectory();
