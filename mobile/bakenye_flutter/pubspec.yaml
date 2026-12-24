@@ -14,6 +14,12 @@ dependencies:
   shared_preferences: ^2.5.3
   audioplayers: ^6.5.1
   file_picker: ^10.3.10
+  video_player: ^2.10.0
+  video_player_win: ^3.3.2
+  pdfx: ^2.11.1
+  archive: ^4.0.7
+  xml: ^6.5.0
+  path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_test:
