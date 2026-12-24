@@ -17,7 +17,8 @@ void main() {
     expect(find.text('BAKENYE'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Learn'), findsOneWidget);
-    expect(find.text('Explore'), findsOneWidget);\n    expect(find.text('Community'), findsOneWidget);
+    expect(find.text('Explore'), findsOneWidget);
+    expect(find.text('Community'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
 
