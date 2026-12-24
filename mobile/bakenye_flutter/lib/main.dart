@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'pages/account_page.dart';
 import 'pages/demo_learning_page.dart';
@@ -14,6 +15,15 @@ import 'pages/lukenye_music_page.dart';
 import 'pages/documents_page.dart';
 import 'pages/notifications_page.dart';
 
+final ValueNotifier<ThemeMode> bakenyeThemeMode = ValueNotifier(ThemeMode.light);
+
+Future<void> _toggleThemeMode() async {
+  final next = bakenyeThemeMode.value == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+  bakenyeThemeMode.value = next;
+  final preferences = await SharedPreferences.getInstance();
+  await preferences.setString('bakenye_theme_mode', next.name);
+}
+
 const _supabaseUrl = String.fromEnvironment(
   'SUPABASE_URL',
   defaultValue: 'https://mmkucjtoulveeowyiccv.supabase.co',
@@ -25,6 +35,9 @@ const _supabasePublishableKey = String.fromEnvironment(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final preferences = await SharedPreferences.getInstance();
+  final savedTheme = preferences.getString('bakenye_theme_mode');
+  bakenyeThemeMode.value = savedTheme == 'dark' ? ThemeMode.dark : ThemeMode.light;
 
   if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
     await Supabase.initialize(
@@ -70,7 +83,9 @@ class BakenyeApp extends StatelessWidget {
     const navy = Color(0xFF142B45);
     const gold = Color(0xFFD6A84F);
 
-    return MaterialApp(
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: bakenyeThemeMode,
+      builder: (context, themeMode, _) => MaterialApp(
       title: 'Bakenye',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const BakenyeScrollBehavior(),
@@ -90,7 +105,26 @@ class BakenyeApp extends StatelessWidget {
           centerTitle: false,
         ),
       ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: navy,
+          brightness: Brightness.dark,
+          primary: const Color(0xFFB8C9E0),
+          secondary: gold,
+          surface: const Color(0xFF121B27),
+        ),
+        scaffoldBackgroundColor: const Color(0xFF0D1520),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF0D1520),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: false,
+        ),
+      ),
+      themeMode: themeMode,
       home: BakenyeShell(supabaseConfigured: supabaseConfigured),
+    ),
     );
   }
 }
@@ -158,7 +192,12 @@ class _BakenyeShellState extends State<BakenyeShell> {
       appBar: AppBar(
         title: const Text('BAKENYE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
         actions: [
-          _NotificationAction(supabaseConfigured: widget.supabaseConfigured),
+          IconButton(
+            tooltip: Theme.of(context).brightness == Brightness.dark ? 'Switch to light theme' : 'Switch to dark theme',
+            onPressed: _toggleThemeMode,
+            icon: Icon(Theme.of(context).brightness == Brightness.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+          ),
+          _NotificationAction(supabaseConfigured: widget.supabaseConfigured, onOpenSection: _selectTab),
           if (MediaQuery.sizeOf(context).width < 900)
             PopupMenuButton<int>(
               tooltip: 'More sections',
@@ -212,9 +251,10 @@ class _BakenyeShellState extends State<BakenyeShell> {
 }
 
 class _NotificationAction extends StatelessWidget {
-  const _NotificationAction({required this.supabaseConfigured});
+  const _NotificationAction({required this.supabaseConfigured, required this.onOpenSection});
 
   final bool supabaseConfigured;
+  final ValueChanged<int> onOpenSection;
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +263,7 @@ class _NotificationAction extends StatelessWidget {
       return IconButton(
         tooltip: 'Notifications',
         onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => NotificationsPage(supabaseConfigured: supabaseConfigured),
+          builder: (_) => NotificationsPage(supabaseConfigured: supabaseConfigured, onOpenSection: onOpenSection),
         )),
         icon: const Icon(Icons.notifications_none_rounded),
       );
