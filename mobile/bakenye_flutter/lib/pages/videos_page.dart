@@ -369,7 +369,7 @@ class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
   Future<void> _preparePlayer() async {
     final signedUrl = await Supabase.instance.client.storage.from('community-videos')
         .createSignedUrl(widget.clip['storage_path'] as String, 3600);
-    if (!mounted) return;
+    if (!mounted || !widget.active) return;
     final controller = VideoPlayerController.networkUrl(
       Uri.parse(signedUrl),
       videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
