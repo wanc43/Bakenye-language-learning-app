@@ -194,14 +194,28 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
       allowedExtensions: ['mp3', 'm4a', 'wav', 'ogg'],
       allowMultiple: true,
     );
-    if (selection == null || selection.isEmpty || !mounted) return;
+    if (selection.isEmpty || !mounted) return;
     final files = selection;
     if (files.length > entries.length) {
       _notice('You selected ${files.length} files but only ${entries.length} vocabulary entries are available. Add entries or select fewer files.');
       return;
     }
-    if (files.length > 25 || files.any((file) => file.size <= 0 || file.size > 5 * 1024 * 1024) ||
-        files.fold<int>(0, (total, file) => total + file.size) > 50 * 1024 * 1024) {
+    if (files.length > 25) {
+      _notice('Choose up to 25 audio files, 5 MB each and 50 MB total.');
+      return;
+    }
+    final sizes = <int>[];
+    try {
+      for (final file in files) {
+        sizes.add((await file.readAsBytes()).length);
+      }
+    } catch (error) {
+      _notice('Could not read selected audio files: $error');
+      return;
+    }
+    if (!mounted) return;
+    if (sizes.any((size) => size <= 0 || size > 5 * 1024 * 1024) ||
+        sizes.fold<int>(0, (total, size) => total + size) > 50 * 1024 * 1024) {
       _notice('Choose up to 25 audio files, 5 MB each and 50 MB total.');
       return;
     }
@@ -232,7 +246,7 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
                             children: [
                               Text(files[index].name,
                                   style: const TextStyle(fontWeight: FontWeight.w600)),
-                              Text('${(files[index].size / (1024 * 1024)).toStringAsFixed(2)} MB'),
+                              Text('${(sizes[index] / (1024 * 1024)).toStringAsFixed(2)} MB'),
                               DropdownButtonFormField<String>(
                                 initialValue: assignments[index],
                                 decoration: const InputDecoration(labelText: 'Vocabulary entry'),
