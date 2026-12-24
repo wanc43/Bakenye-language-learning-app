@@ -514,6 +514,46 @@ class _AdminConsolePageState extends State<AdminConsolePage>
     ],
   );
 
+  List<Widget> _attachmentPreviews(Map<String, dynamic> submission) {
+    final raw = submission['media_paths'];
+    final paths = raw is List
+        ? raw.map((value) => value.toString()).where((value) => value.isNotEmpty).toList()
+        : <String>[];
+    if (paths.isEmpty && (submission['media_path']?.toString() ?? '').isNotEmpty) {
+      paths.add(submission['media_path'].toString());
+    }
+    return [
+      for (final path in paths)
+        FutureBuilder<String>(
+          future: Supabase.instance.client.storage.from('cultural-media')
+              .createSignedUrl(path, 900),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: LinearProgressIndicator());
+            final extension = path.split('.').last.toLowerCase();
+            if (['jpg','jpeg','png','webp'].contains(extension)) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(snapshot.data!, height: 180, fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Text('Attached image unavailable.')),
+                ),
+              );
+            }
+            if (['mp3','m4a','wav','ogg'].contains(extension)) {
+              return _AdminAudioPreview(url: snapshot.data!);
+            }
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text('Private attachment: ${extension.toUpperCase()}'),
+            );
+          },
+        ),
+    ];
+  }
+
   Widget _moderationTab(_AdminData data) => ListView(
     padding: const EdgeInsets.all(16),
     children: [
@@ -528,34 +568,12 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             Text(submission['title']?.toString() ?? 'Untitled contribution',
               style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            Text((submission['submission_type'] ?? 'contribution').toString().replaceAll('_', ' ')),
+            Text('Collection: ${(submission['collection_key'] ?? 'community_stories').toString().replaceAll('_', ' ')}'),
             Text('Visibility: ${(submission['access_level'] ?? 'community').toString()}'),
             Text('Submitted role (self-described): ${(submission['contributor_role'] ?? 'not provided').toString().replaceAll('_', ' ')}'),
             const SizedBox(height: 8),
             Text(submission['content']?.toString() ?? ''),
-            if ((submission['media_path']?.toString() ?? '').isNotEmpty)
-              FutureBuilder<String>(
-                future: Supabase.instance.client.storage.from('cultural-media')
-                  .createSignedUrl(submission['media_path'].toString(), 900),
-                builder: (context, snapshot) {
-                  if (!snapshot.hasData) return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: LinearProgressIndicator());
-                  final extension = submission['media_path'].toString().split('.').last.toLowerCase();
-                  if (['jpg','jpeg','png','webp'].contains(extension)) {
-                    return Padding(padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: ClipRRect(borderRadius: BorderRadius.circular(12),
-                        child: Image.network(snapshot.data!, height: 180,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Text('Attached image unavailable.'))));
-                  }
-                  if (['mp3','m4a','wav','ogg'].contains(extension)) {
-                    return _AdminAudioPreview(url: snapshot.data!);
-                  }
-                  return Padding(padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text('Private attachment: ${extension.toUpperCase()}'));
-                },
-              ),
+            ..._attachmentPreviews(submission),
             if ((submission['source_attribution'] ?? '').toString().isNotEmpty)
               Padding(padding: const EdgeInsets.only(top: 6),
                 child: Text('Source: ${submission['source_attribution']}')),
