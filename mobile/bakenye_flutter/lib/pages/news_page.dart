@@ -1,3 +1,4 @@
+import 'demo_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -36,6 +37,7 @@ class _NewsPageState extends State<NewsPage> {
     Text('Verified updates from the Bakenye app team and approved cultural partners.',
       style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
     const SizedBox(height: 14),
+      const DemoPreview(section: 'News'),
     FutureBuilder<List<Map<String,dynamic>>>(future: _news, builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
       if (snapshot.hasError) return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
