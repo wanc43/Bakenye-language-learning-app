@@ -522,7 +522,10 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     _ExerciseCard(
                       exercise: exercise,
                       selectedId: _answers[exercise.id],
-                      enabled: _result == null,
+                      enabled: _result == null &&
+                          !_submitting &&
+                          !_restoringPendingAttempt &&
+                          _pendingRequestId == null,
                       onSelected: (value) => setState(() {
                         _answers[exercise.id] = value;
                       }),
