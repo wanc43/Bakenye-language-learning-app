@@ -256,6 +256,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final retainedBlocks = existingBlocks
         .where((block) => !['paragraph', 'audio', 'image'].contains(block['type']))
         .toList(growable: false);
+    final headingBlocks = retainedBlocks
+        .where((block) => block['type'] == 'heading')
+        .toList(growable: false);
+    final otherBlocks = retainedBlocks
+        .where((block) => block['type'] != 'heading')
+        .toList(growable: false);
     final content = existingBlocks
         .where((block) => block['type'] == 'paragraph')
         .map((block) => block['text']?.toString() ?? '')
@@ -348,8 +354,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           'title': title.text.trim(),
           'summary': summary.text.trim(),
           'content': [
+            ...headingBlocks,
             if (text.isNotEmpty) {'type': 'paragraph', 'text': text},
-            ...retainedBlocks,
+            ...otherBlocks,
             if (includeImage)
               {
                 'type': 'image',
