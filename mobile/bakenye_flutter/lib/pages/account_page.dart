@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/learning_progress.dart';
 import '../services/learning_repository.dart';
 import 'admin_dashboard_page.dart';
+import 'admin_console_page.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key, required this.supabaseConfigured});
@@ -20,6 +21,21 @@ class _AccountPageState extends State<AccountPage> {
   bool _creatingAccount = false;
   bool _busy = false;
   String? _message;
+  late Future<_LearningStats> _learningStats;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.supabaseConfigured) _learningStats = _loadLearningStats();
+  }
+
+  @override
+  void didUpdateWidget(covariant AccountPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.supabaseConfigured && widget.supabaseConfigured) {
+      _learningStats = _loadLearningStats();
+    }
+  }
 
   @override
   void dispose() {
@@ -63,6 +79,23 @@ class _AccountPageState extends State<AccountPage> {
     }
   }
 
+  Future<_LearningStats> _loadLearningStats() async {
+    final repository = LearningRepository(Supabase.instance.client);
+    final courses = await repository.getPublishedCourses();
+    final lessonGroups = await Future.wait(
+      courses.map((course) => repository.getPublishedLessons(course.id)),
+    );
+    final lessons = lessonGroups.expand((group) => group).toList(growable: false);
+    final exerciseGroups = await Future.wait(
+      lessons.map((lesson) => repository.getPublishedExercises(lesson.id)),
+    );
+    return _LearningStats(
+      courses: courses.length,
+      lessons: lessons.length,
+      exercises: exerciseGroups.fold<int>(0, (total, group) => total + group.length),
+    );
+  }
+
   Future<void> _signOut() async {
     setState(() => _busy = true);
     try {
@@ -86,38 +119,43 @@ class _AccountPageState extends State<AccountPage> {
         const Text('Browse and learn as a guest. An account will let you sync progress across devices.',
             style: TextStyle(color: Color(0xFF667085), height: 1.5)),
         const SizedBox(height: 16),
-        Card(
-          elevation: 0,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.science_outlined, color: Color(0xFF8A6A2E)),
-                    SizedBox(width: 8),
-                    Text('Demo account overview',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                  ],
+        if (widget.supabaseConfigured)
+          FutureBuilder<_LearningStats>(
+            future: _learningStats,
+            builder: (context, snapshot) {
+              final stats = snapshot.data;
+              return Card(
+                elevation: 0,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Published learning catalogue',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      Text(
+                        snapshot.connectionState == ConnectionState.waiting
+                            ? 'Loading published lessons…'
+                            : snapshot.hasError
+                                ? 'Learning catalogue is temporarily unavailable.'
+                                : 'Live content available to learners.',
+                        style: const TextStyle(color: Color(0xFF667085), fontSize: 12),
+                      ),
+                      if (stats != null) ...[
+                        const SizedBox(height: 14),
+                        Row(children: [
+                          Expanded(child: _DemoStat(value: '${stats.courses}', label: 'Courses')),
+                          Expanded(child: _DemoStat(value: '${stats.lessons}', label: 'Lessons')),
+                          Expanded(child: _DemoStat(value: '${stats.exercises}', label: 'Practice checks')),
+                        ]),
+                      ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Sample app data, not your personal learning record.',
-                  style: TextStyle(color: Color(0xFF667085), fontSize: 12),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: const [
-                    Expanded(child: _DemoStat(value: '2', label: 'Courses')),
-                    Expanded(child: _DemoStat(value: '3', label: 'Lessons')),
-                    Expanded(child: _DemoStat(value: '3', label: 'Practice checks')),
-                  ],
-                ),
-              ],
-            ),
+              );
+            },
           ),
-        ),
         const SizedBox(height: 16),
         FutureBuilder<Set<String>>(
           future: LearningProgress.completedLessonIds(),
@@ -162,19 +200,38 @@ class _AccountPageState extends State<AccountPage> {
                         if (!active || !{'admin', 'super_admin', 'historian'}.contains(role)) {
                           return const SizedBox.shrink();
                         }
-                        return Card(
-                          elevation: 0,
-                          child: ListTile(
-                            leading: const Icon(Icons.admin_panel_settings_outlined),
-                            title: const Text('Learning administration'),
-                            subtitle: Text('Signed in with ' + role! + ' access'),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const AdminDashboardPage(),
+                        return Column(
+                          children: [
+                            if ({'admin', 'super_admin'}.contains(role))
+                              Card(
+                                elevation: 0,
+                                child: ListTile(
+                                  leading: const Icon(Icons.admin_panel_settings_outlined),
+                                  title: const Text('Community & archive moderation'),
+                                  subtitle: Text('Signed in with ' + role! + ' access'),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => const AdminConsolePage(),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Card(
+                              elevation: 0,
+                              child: ListTile(
+                                leading: const Icon(Icons.school_outlined),
+                                title: const Text('Learning administration'),
+                                subtitle: Text('Signed in with ' + role! + ' access'),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const AdminDashboardPage(),
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         );
                       },
                     ),
@@ -259,6 +316,18 @@ class _AccountPageState extends State<AccountPage> {
       ],
     );
   }
+}
+
+class _LearningStats {
+  const _LearningStats({
+    required this.courses,
+    required this.lessons,
+    required this.exercises,
+  });
+
+  final int courses;
+  final int lessons;
+  final int exercises;
 }
 
 class _BackendNotice extends StatelessWidget {

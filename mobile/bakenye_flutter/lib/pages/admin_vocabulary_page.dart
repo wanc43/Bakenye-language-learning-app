@@ -94,14 +94,14 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
                 TextFormField(controller: audio, onChanged: (_) => setDialogState(() => selectedAudio = null), decoration: const InputDecoration(labelText: 'HTTPS audio recording URL', helperText: 'Use a stable link to a recording shared with the speaker’s permission.'), validator: _audioUrlValidator),
                 TextButton.icon(
                   onPressed: () async {
-                    final result = await FilePicker.platform.pickFiles(
+                    final files = await FilePicker.pickFiles(
                       type: FileType.custom,
                       allowedExtensions: ['mp3', 'm4a', 'wav', 'ogg'],
-                      withData: true,
                     );
-                    if (result == null || !dialogContext.mounted) return;
-                    final file = result.files.single;
-                    if (file.size > 5 * 1024 * 1024 || file.size == 0 || file.bytes == null) {
+                    if (files.isEmpty || !dialogContext.mounted) return;
+                    final file = files.single;
+                    final bytes = await file.readAsBytes();
+                    if (bytes.length > 5 * 1024 * 1024 || bytes.isEmpty) {
                       ScaffoldMessenger.of(dialogContext).showSnackBar(
                         const SnackBar(content: Text('Choose a non-empty audio file up to 5 MB.')),
                       );
@@ -143,7 +143,9 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
           const mime = {'mp3': 'audio/mpeg', 'm4a': 'audio/mp4', 'wav': 'audio/wav', 'ogg': 'audio/ogg'};
           storagePath = '${user.id}/${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 32)}.$ext';
           final bucket = db.storage.from('learning-audio');
-          await bucket.uploadBinary(storagePath, file.bytes!,
+          final bytes = await file.readAsBytes();
+          if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) throw StateError('Audio files must be no larger than 5 MB.');
+          await bucket.uploadBinary(storagePath, bytes,
               fileOptions: FileOptions(contentType: mime[ext]!, upsert: false));
           audio.text = bucket.getPublicUrl(storagePath)
               .replaceFirst('/object/public/', '/object/authenticated/');
@@ -179,6 +181,182 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
     }
     for (final controller in [lukenye, gloss, guide, audio, sentence, speaker, dialect]) {
       controller.dispose();
+    }
+  }
+
+  Future<void> _bulkUploadAudio(List<Map<String, dynamic>> entries) async {
+    if (entries.isEmpty) {
+      _notice('Add vocabulary entries before attaching recordings.');
+      return;
+    }
+    final selection = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['mp3', 'm4a', 'wav', 'ogg'],
+      allowMultiple: true,
+    );
+    if (selection.isEmpty || !mounted) return;
+    final files = selection;
+    if (files.length > entries.length) {
+      _notice('You selected ${files.length} files but only ${entries.length} vocabulary entries are available. Add entries or select fewer files.');
+      return;
+    }
+    if (files.length > 25) {
+      _notice('Choose up to 25 audio files, 5 MB each and 50 MB total.');
+      return;
+    }
+    final sizes = <int>[];
+    try {
+      for (final file in files) {
+        sizes.add((await file.readAsBytes()).length);
+      }
+    } catch (error) {
+      _notice('Could not read selected audio files: $error');
+      return;
+    }
+    if (!mounted) return;
+    if (sizes.any((size) => size <= 0 || size > 5 * 1024 * 1024) ||
+        sizes.fold<int>(0, (total, size) => total + size) > 50 * 1024 * 1024) {
+      _notice('Choose up to 25 audio files, 5 MB each and 50 MB total.');
+      return;
+    }
+
+    final assignments = <int, String?>{};
+    final form = GlobalKey<FormState>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Bulk attach pronunciation recordings'),
+          content: SizedBox(
+            width: 560,
+            child: Form(
+              key: form,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Assign each file to exactly one vocabulary entry. Each recording stays pending until a fluent speaker approves it.'),
+                    const SizedBox(height: 12),
+                    for (var index = 0; index < files.length; index++)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(files[index].name,
+                                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                              Text('${(sizes[index] / (1024 * 1024)).toStringAsFixed(2)} MB'),
+                              DropdownButtonFormField<String>(
+                                initialValue: assignments[index],
+                                decoration: const InputDecoration(labelText: 'Vocabulary entry'),
+                                items: entries.map((entry) {
+                                  final id = entry['id'].toString();
+                                  final word = entry['lukenye_text']?.toString() ?? 'Untitled';
+                                  final gloss = entry['english_gloss']?.toString() ?? '';
+                                  return DropdownMenuItem(
+                                    value: id,
+                                    child: Text('$word — $gloss', overflow: TextOverflow.ellipsis),
+                                  );
+                                }).toList(),
+                                onChanged: (value) => setDialogState(() => assignments[index] = value),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final selected = assignments.values.whereType<String>().toList();
+                if (selected.length != files.length || selected.toSet().length != files.length) {
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    const SnackBar(content: Text('Assign every file to a different vocabulary entry.')),
+                  );
+                  return;
+                }
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Upload recordings'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final user = db.auth.currentUser;
+    if (user == null) {
+      _notice('Sign in again before uploading recordings.');
+      return;
+    }
+    const mimeTypes = {
+      'mp3': 'audio/mpeg',
+      'm4a': 'audio/mp4',
+      'wav': 'audio/wav',
+      'ogg': 'audio/ogg',
+    };
+    final bucket = db.storage.from('learning-audio');
+    final uploadedPaths = <String>[];
+    final changedEntries = <Map<String, dynamic>>[];
+    try {
+      for (var index = 0; index < files.length; index++) {
+        final file = files[index];
+        final entryId = assignments[index]!;
+        final entry = entries.firstWhere((item) => item['id'].toString() == entryId);
+        final extension = file.extension?.toLowerCase() ?? '';
+        final mimeType = mimeTypes[extension];
+        if (mimeType == null) throw StateError('Unsupported audio format: ${file.name}');
+        final bytes = await file.readAsBytes();
+        if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+          throw StateError('Audio files must be non-empty and no larger than 5 MB.');
+        }
+        final path = '${user.id}/bulk_${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 32)}_$index.$extension';
+        await bucket.uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(contentType: mimeType, upsert: false),
+        );
+        uploadedPaths.add(path);
+        changedEntries.add(entry);
+        final authenticatedUrl = bucket.getPublicUrl(path)
+            .replaceFirst('/object/public/', '/object/authenticated/');
+        await db.from('learning_pronunciation_entries').update({
+          'storage_path': path,
+          'audio_url': authenticatedUrl,
+          'review_status': 'pending',
+          'is_demo': false,
+        }).eq('id', entryId);
+      }
+      _notice('Uploaded ${files.length} recordings. All entries remain pending speaker review.');
+      _refresh();
+    } catch (error) {
+      for (final entry in changedEntries.reversed) {
+        try {
+          await db.from('learning_pronunciation_entries').update({
+            'storage_path': entry['storage_path'],
+            'audio_url': entry['audio_url'],
+            'review_status': entry['review_status'],
+            'is_demo': entry['is_demo'],
+          }).eq('id', entry['id']);
+        } catch (_) {}
+      }
+      if (uploadedPaths.isNotEmpty) {
+        try {
+          await bucket.remove(uploadedPaths);
+        } catch (_) {}
+      }
+      _notice('Bulk audio upload failed; uploaded files were cleaned up where possible: $error');
+      _refresh();
     }
   }
 
@@ -235,10 +413,21 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
           const SizedBox(height: 6),
           const Text('Add words and phrases supplied by fluent speakers. Entries remain hidden from learners until their text and permission-cleared recording are approved.'),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () => _editEntry(),
-            icon: const Icon(Icons.add),
-            label: const Text('Add vocabulary entry'),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: () => _editEntry(),
+                icon: const Icon(Icons.add),
+                label: const Text('Add vocabulary entry'),
+              ),
+              OutlinedButton.icon(
+                onPressed: data.entries.isEmpty ? null : () => _bulkUploadAudio(data.entries),
+                icon: const Icon(Icons.library_music_outlined),
+                label: const Text('Bulk upload audio'),
+              ),
+            ],
           ),
           for (final entry in data.entries)
             Card(

@@ -422,13 +422,23 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
           ),
         );
       case 'vocabulary':
+        final lukenyeStatus = block['lukenye_status']?.toString() ?? 'pending';
+        final lukenyeValue = lukenyeStatus == 'verified'
+            ? block['lukenye_text']?.toString() ?? ''
+            : 'Awaiting native-speaker verification';
         return Card(
           elevation: 0,
           child: ListTile(
             title: Text(block['term']?.toString() ?? ''),
-            subtitle: Text(block['translation']?.toString() ?? ''),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Luganda reference: ${block['translation']?.toString() ?? 'Not supplied'}'),
+                Text('Lukenye: $lukenyeValue${lukenyeStatus == 'verified' ? ' · verified' : ' · pending speaker review'}'),
+              ],
+            ),
             trailing: const Icon(Icons.volume_off_outlined,
-                semanticLabel: 'Audio unavailable'),
+                semanticLabel: 'Pronunciation placeholder'),
           ),
         );
       case 'audio':
@@ -438,10 +448,31 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
           audioUrl: block['audio_url']?.toString() ?? '',
         );
       case 'image':
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(block['alt']?.toString() ?? 'Image',
-              style: const TextStyle(color: Color(0xFF667085))),
+        final imageUrl = block['url']?.toString() ?? '';
+        final uri = Uri.tryParse(imageUrl);
+        if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.network(
+                imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const _InfoMessage(
+                  text: 'This lesson image is temporarily unavailable.',
+                ),
+              ),
+            ),
+          );
+        }
+        return Card(
+          elevation: 0,
+          color: const Color(0xFFF1F3F7),
+          child: ListTile(
+            leading: const Icon(Icons.add_photo_alternate_outlined),
+            title: Text(block['alt']?.toString() ?? 'Lesson image placeholder'),
+            subtitle: const Text('A learning editor can add or remove this image.'),
+          ),
         );
       default:
         return const SizedBox.shrink();
@@ -560,6 +591,10 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
   late final StreamSubscription<void> _completionSubscription;
   bool _playing = false;
 
+  bool get _hasSource =>
+      widget.storagePath.trim().isNotEmpty ||
+      widget.audioUrl.trim().startsWith('https://');
+
   @override
   void initState() {
     super.initState();
@@ -614,10 +649,12 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
         child: ListTile(
           leading: const Icon(Icons.headphones_rounded),
           title: Text(widget.title),
-          subtitle: const Text('Reviewed lesson audio'),
+          subtitle: Text(_hasSource
+              ? 'Reviewed lesson audio'
+              : 'Pronunciation placeholder — add a speaker-approved recording'),
           trailing: IconButton(
-            tooltip: _playing ? 'Playing' : 'Play recording',
-            onPressed: _playing ? null : _play,
+            tooltip: _hasSource ? (_playing ? 'Playing' : 'Play recording') : 'Recording not added',
+            onPressed: !_hasSource || _playing ? null : _play,
             icon: Icon(_playing ? Icons.graphic_eq : Icons.play_arrow_rounded),
           ),
         ),

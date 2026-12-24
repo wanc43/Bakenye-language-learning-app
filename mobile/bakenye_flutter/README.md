@@ -1,10 +1,13 @@
-# Bakenye Android MVP
+# Bakenye Flutter app (Android & Windows)
 
-This is a native Flutter Android application, kept separate from the existing React web app.
+This shared Flutter application targets Android and Windows. The existing React web app is left untouched.
 
 ## Current mobile scope
 
-- Home, Learn, Heritage and Profile sections.
+- Home, Learn Lukenye, Explore, Community, Videos, News, Music, Community Archive and Profile sections.
+- Shared Flutter implementation for Android and Windows, with bottom navigation on mobile and a navigation rail on desktop.
+- Moderated community discussions, archive contributions, multi-file document/video uploads, private media storage and an admin review console.
+- Publication notifications are created server-side only after content is approved and published.
 - Guest browsing of published courses and lessons.
 - Email/password sign-up, sign-in and sign-out using the Bakenye Supabase Auth project.
 - Published learning catalogue, lesson content and supported multiple-choice / true-false exercises.
@@ -20,7 +23,13 @@ The Flutter client is configured for the Bakenye Supabase project (`mmkucjtoulve
 
 The client reads from `learning_courses`, `learning_lessons`, `learning_exercises` and the signed-in learner's `learning_progress`. Attempts are scored by the server; answer keys are stored separately and are not selected by the mobile client. The existing `submit_learning_attempt` RPC remains available for the web client.
 
-**Important:** The learning tables currently contain no published course, lesson or exercise rows. The database schema and RPCs exist, but learners will see an empty catalogue until administrators add and publish verified learning content. Authentication and real-device end-to-end flows still need to be exercised with a test account before calling the integration production-verified.
+**Current curriculum:** Learn Lukenye now contains a published 25-lesson beginner scaffold with English instruction, temporary Luganda reference examples, 25 server-scored practice questions, and editable image/pronunciation placeholders. Luganda is not Lukenye: no Lukenye words or recordings have been invented. Fluent Bakenye speakers must supply and verify every Lukenye target form before it is presented as authentic language content. Image URLs and approved pronunciation Storage paths can be added or removed by learning editors. The pronunciation manager supports bulk audio selection with an explicit one-file-to-one-word mapping; all new recordings remain pending speaker review. For a fresh Supabase environment, run `supabase/seeds/learn_lukenye_beginner_bridge.sql` after applying the schema migrations. Real-device end-to-end flows still need to be exercised before production release.
+
+## Community uploads and moderation
+
+Contributors select a collection before submitting archive material, documents or videos. Archive contributions, documents and videos support batch uploads with bounded file counts and total sizes. Pronunciation audio remains one file per vocabulary entry so each recording is tied to the correct reviewed word. Multi-file submissions are stored in private Supabase buckets and remain pending until an authorized moderator approves and publishes them. The database creates deduplicated in-app notifications for active users only when an archive item, community document or video becomes approved and published. Pending and rejected uploads do not notify users.
+
+The Community Archive supports PDF and DOCX reading. Windows builds install the PDFium runtime before packaging. Videos require explicit user playback and pause when the Videos destination is left or the app is backgrounded.
 
 ## Offline behaviour
 

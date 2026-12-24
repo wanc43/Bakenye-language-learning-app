@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pages/account_page.dart';
 import 'pages/demo_learning_page.dart';
 import 'services/demo_content.dart';
 import 'pages/published_learning_page.dart';
+import 'pages/community_page.dart';
+import 'pages/explore_page.dart';
+import 'pages/news_page.dart';
+import 'pages/videos_page.dart';
+import 'pages/lukenye_music_page.dart';
+import 'pages/documents_page.dart';
+import 'pages/notifications_page.dart';
 
 const _supabaseUrl = String.fromEnvironment(
   'SUPABASE_URL',
@@ -31,6 +39,27 @@ Future<void> main() async {
   ));
 }
 
+class BakenyeScrollBehavior extends MaterialScrollBehavior {
+  const BakenyeScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    final platform = Theme.of(context).platform;
+    if (platform == TargetPlatform.android || platform == TargetPlatform.iOS) {
+      return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+    }
+    return const ClampingScrollPhysics();
+  }
+}
+
 class BakenyeApp extends StatelessWidget {
   const BakenyeApp({super.key, this.supabaseConfigured = false});
 
@@ -44,6 +73,7 @@ class BakenyeApp extends StatelessWidget {
     return MaterialApp(
       title: 'Bakenye',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const BakenyeScrollBehavior(),
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
@@ -76,65 +106,158 @@ class BakenyeShell extends StatefulWidget {
 
 class _BakenyeShellState extends State<BakenyeShell> {
   int _selectedIndex = 0;
+  final Set<int> _visitedIndices = {0};
+
+  static const _mobileTabs = [0, 1, 2, 4, 8];
+
+  void _selectTab(int index) => setState(() {
+    _selectedIndex = index;
+    _visitedIndices.add(index);
+  });
+
+  List<Widget> _pages() => [
+    if (_visitedIndices.contains(0)) HomePage(onOpenLearn: () => _selectTab(1)) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(1)) LearningPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(2)) ExplorePage(
+      supabaseConfigured: widget.supabaseConfigured,
+      onOpenMusic: () => _selectTab(6),
+    ) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(3)) VideosPage(
+      supabaseConfigured: widget.supabaseConfigured,
+      isActive: _selectedIndex == 3,
+    ) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(4)) CommunityPage(
+      supabaseConfigured: widget.supabaseConfigured,
+      onOpenMusic: () => _selectTab(6),
+      onOpenVideos: () => _selectTab(3),
+      onOpenLibrary: () => _selectTab(7),
+      onOpenNews: () => _selectTab(5),
+    ) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(5)) NewsPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(6)) LukenyeMusicPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(7)) DocumentsPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(8)) ProfilePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+  ];
+
+  static const _destinations = <NavigationDestination>[
+    NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+    NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
+    NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
+    NavigationDestination(icon: Icon(Icons.video_library_outlined), selectedIcon: Icon(Icons.video_library_rounded), label: 'Videos'),
+    NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
+    NavigationDestination(icon: Icon(Icons.newspaper_outlined), selectedIcon: Icon(Icons.newspaper_rounded), label: 'News'),
+    NavigationDestination(icon: Icon(Icons.library_music_outlined), selectedIcon: Icon(Icons.library_music_rounded), label: 'Music'),
+    NavigationDestination(icon: Icon(Icons.folder_copy_outlined), selectedIcon: Icon(Icons.folder_copy_rounded), label: 'Archive'),
+    NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+  ];
 
   @override
   Widget build(BuildContext context) {
+    final pages = _pages();
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'BAKENYE',
-          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2),
-        ),
+        title: const Text('BAKENYE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
         actions: [
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () => _showNotice(context, 'No new notifications.'),
-            icon: const Icon(Icons.notifications_none_rounded),
-          ),
+          _NotificationAction(supabaseConfigured: widget.supabaseConfigured),
+          if (MediaQuery.sizeOf(context).width < 900)
+            PopupMenuButton<int>(
+              tooltip: 'More sections',
+              onSelected: _selectTab,
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 3, child: ListTile(leading: Icon(Icons.video_library_outlined), title: Text('Videos'))),
+                PopupMenuItem(value: 5, child: ListTile(leading: Icon(Icons.newspaper_outlined), title: Text('News'))),
+                PopupMenuItem(value: 6, child: ListTile(leading: Icon(Icons.library_music_outlined), title: Text('Lukenye Music'))),
+                PopupMenuItem(value: 7, child: ListTile(leading: Icon(Icons.folder_copy_outlined), title: Text('Community Archive'))),
+              ],
+            ),
         ],
       ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: [
-          const HomePage(),
-          LearningPage(supabaseConfigured: widget.supabaseConfigured),
-          const HeritagePage(),
-          ProfilePage(supabaseConfigured: widget.supabaseConfigured),
-        ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final content = IndexedStack(index: _selectedIndex, children: pages);
+          if (constraints.maxWidth < 900) return content;
+          return Row(
+            children: [
+              NavigationRail(
+                selectedIndex: _selectedIndex,
+                onDestinationSelected: _selectTab,
+                labelType: NavigationRailLabelType.all,
+                destinations: _destinations.map((destination) => NavigationRailDestination(
+                  icon: destination.icon,
+                  selectedIcon: destination.selectedIcon,
+                  label: Text(destination.label),
+                )).toList(),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(child: content),
+            ],
+          );
+        },
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) =>
-            setState(() => _selectedIndex = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
+      bottomNavigationBar: MediaQuery.sizeOf(context).width >= 900
+          ? null
+          : NavigationBar(
+              selectedIndex: (_mobileTabs.contains(_selectedIndex) ? _mobileTabs.indexOf(_selectedIndex) : 3),
+              onDestinationSelected: (index) => _selectTab(_mobileTabs[index]),
+              destinations: const [
+                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+                NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
+                NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
+                NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
+                NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+              ],
+            ),
+    );
+  }
+}
+
+class _NotificationAction extends StatelessWidget {
+  const _NotificationAction({required this.supabaseConfigured});
+
+  final bool supabaseConfigured;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = supabaseConfigured ? Supabase.instance.client.auth.currentUser : null;
+    if (user == null) {
+      return IconButton(
+        tooltip: 'Notifications',
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => NotificationsPage(supabaseConfigured: supabaseConfigured),
+        )),
+        icon: const Icon(Icons.notifications_none_rounded),
+      );
+    }
+
+    final stream = Supabase.instance.client
+        .from('app_notifications')
+        .stream(primaryKey: ['id'])
+        .eq('user_id', user.id);
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: stream,
+      builder: (context, snapshot) {
+        final unread = (snapshot.data ?? const [])
+            .where((item) => item['is_read'] != true).length;
+        return IconButton(
+          tooltip: unread == 0 ? 'Notifications' : '$unread unread notifications',
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => NotificationsPage(supabaseConfigured: supabaseConfigured),
+          )),
+          icon: Badge(
+            isLabelVisible: unread > 0,
+            label: Text(unread > 99 ? '99+' : '$unread'),
+            child: const Icon(Icons.notifications_none_rounded),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.school_outlined),
-            selectedIcon: Icon(Icons.school_rounded),
-            label: 'Learn',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.account_balance_outlined),
-            selectedIcon: Icon(Icons.account_balance_rounded),
-            label: 'Heritage',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.onOpenLearn});
+
+  final VoidCallback onOpenLearn;
 
   @override
   Widget build(BuildContext context) {
@@ -180,17 +303,15 @@ class HomePage extends StatelessWidget {
         const SizedBox(height: 12),
         const _FeatureCard(
           icon: Icons.menu_book_rounded,
-          title: 'Lukenye learning',
-          subtitle: 'Try sample courses and interactive practice activities.',
-          tag: 'DEMO',
+          title: 'Learn Lukenye',
+          subtitle: 'Beginner lessons with clearly labelled Luganda bridge references while Lukenye forms await speaker verification.',
+          tag: 'LEARN',
         ),
         const SizedBox(height: 8),
         FilledButton.icon(
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const DemoLearningPage(),
-          )),
+          onPressed: onOpenLearn,
           icon: const Icon(Icons.play_arrow_rounded),
-          label: const Text('Explore demo lessons'),
+          label: const Text('Open Learn Lukenye'),
         ),
         const SizedBox(height: 12),
         const _FeatureCard(
@@ -772,8 +893,3 @@ class _FeatureCard extends StatelessWidget {
   }
 }
 
-void _showNotice(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message)),
-  );
-}

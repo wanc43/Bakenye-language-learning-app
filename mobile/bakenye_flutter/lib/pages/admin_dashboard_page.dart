@@ -251,58 +251,178 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final summary = TextEditingController(text: lesson['summary']?.toString() ?? '');
     final existingBlocks = (lesson['content'] as List? ?? const [])
         .whereType<Map>()
+        .map((block) => Map<String, dynamic>.from(block))
+        .toList(growable: false);
+    final retainedBlocks = existingBlocks
+        .where((block) => !['paragraph', 'audio', 'image', 'vocabulary'].contains(block['type']))
+        .toList(growable: false);
+    final vocabularyBlocks = existingBlocks
+        .where((block) => block['type'] == 'vocabulary')
+        .toList(growable: false);
+    final headingBlocks = retainedBlocks
+        .where((block) => block['type'] == 'heading')
+        .toList(growable: false);
+    final otherBlocks = retainedBlocks
+        .where((block) => block['type'] != 'heading')
         .toList(growable: false);
     final content = existingBlocks
-        .where((block) => block['type'] != 'audio')
+        .where((block) => block['type'] == 'paragraph')
         .map((block) => block['text']?.toString() ?? '')
         .where((text) => text.isNotEmpty)
         .join('\n\n');
     final audioBlocks = existingBlocks
         .where((block) => block['type'] == 'audio')
         .toList(growable: false);
+    final imageBlocks = existingBlocks
+        .where((block) => block['type'] == 'image')
+        .toList(growable: false);
     final audioBlock = audioBlocks.isEmpty ? null : audioBlocks.first;
+    final imageBlock = imageBlocks.isEmpty ? null : imageBlocks.first;
     final reading = TextEditingController(text: content);
+    final vocabularyText = TextEditingController(
+      text: vocabularyBlocks.map((block) {
+        final storedLukenye = block['lukenye_text']?.toString() ?? '';
+        final lukenye = storedLukenye == 'Awaiting native-speaker verification'
+            ? ''
+            : storedLukenye;
+        final status = block['lukenye_status']?.toString() ?? 'pending';
+        return '${block['term'] ?? ''} | ${block['translation'] ?? ''} | $lukenye | $status';
+      }).join('\n'),
+    );
     final audioPath = TextEditingController(
       text: audioBlock?['storage_path']?.toString() ?? '',
     );
+    final imageUrl = TextEditingController(
+      text: imageBlock?['url']?.toString() ?? '',
+    );
+    var includeAudio = audioBlock != null;
+    var includeImage = imageBlock != null;
     final form = GlobalKey<FormState>();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit lesson'),
-        content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Lesson title'), validator: _required),
-          TextFormField(controller: summary, decoration: const InputDecoration(labelText: 'Summary')),
-          TextFormField(controller: reading, decoration: const InputDecoration(labelText: 'Lesson reading/content'), maxLines: 5),
-          TextFormField(
-            controller: audioPath,
-            decoration: const InputDecoration(
-              labelText: 'Private learning-audio Storage path (optional)',
-              helperText: 'Use an approved object path from the learning-audio bucket.',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Edit lesson'),
+          content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Lesson title'), validator: _required),
+            TextFormField(controller: summary, decoration: const InputDecoration(labelText: 'Summary')),
+            TextFormField(controller: reading, decoration: const InputDecoration(labelText: 'Lesson reading/content'), maxLines: 6),
+            TextFormField(
+              controller: vocabularyText,
+              decoration: const InputDecoration(
+                labelText: 'Vocabulary cards · one per line',
+                helperText: 'Format: English | Luganda reference | Lukenye | verified (optional). Leave Lukenye blank until a speaker confirms it. Remove a line to remove a card.',
+                alignLabelWithHint: true,
+              ),
+              maxLines: 5,
+              validator: (value) {
+                for (final line in (value ?? '').split('\n')) {
+                  if (line.trim().isEmpty) continue;
+                  final parts = line.split('|');
+                  if (parts.length < 2 || parts.first.trim().isEmpty) {
+                    return 'Use English | Luganda reference | Lukenye | verified';
+                  }
+                }
+                return null;
+              },
             ),
-          ),
-        ]))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () {
-            if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
-          }, child: const Text('Save changes')),
-        ],
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: includeImage,
+              onChanged: (value) => setDialogState(() => includeImage = value ?? false),
+              title: const Text('Include an image or editable image placeholder'),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+            if (includeImage)
+              TextFormField(
+                controller: imageUrl,
+                decoration: const InputDecoration(
+                  labelText: 'HTTPS image URL (optional)',
+                  helperText: 'Leave blank to show an image placeholder. Clear the checkbox to remove it.',
+                ),
+                validator: (value) {
+                  final text = value?.trim() ?? '';
+                  if (text.isEmpty) return null;
+                  final uri = Uri.tryParse(text);
+                  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+                    return 'Use a valid HTTPS image URL';
+                  }
+                  return null;
+                },
+              ),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: includeAudio,
+              onChanged: (value) => setDialogState(() => includeAudio = value ?? false),
+              title: const Text('Include pronunciation audio or an editable placeholder'),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+            if (includeAudio)
+              TextFormField(
+                controller: audioPath,
+                decoration: const InputDecoration(
+                  labelText: 'Private learning-audio Storage path (optional)',
+                  helperText: 'Leave blank until a reviewed speaker recording is uploaded. Clear the checkbox to remove it.',
+                ),
+              ),
+          ]))),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
+            }, child: const Text('Save changes')),
+          ],
+        ),
       ),
     );
     if (confirmed == true) {
       try {
         final text = reading.text.trim();
+        final image = imageUrl.text.trim();
+        final updatedVocabulary = vocabularyText.text
+            .split('\n')
+            .map((line) => line.trim())
+            .where((line) => line.isNotEmpty)
+            .map((line) {
+              final parts = line.split('|').map((part) => part.trim()).toList();
+              final lukenye = parts.length > 2 ? parts[2] : '';
+              final verified = parts.length > 3 && parts[3].toLowerCase() == 'verified';
+              return <String, dynamic>{
+                'type': 'vocabulary',
+                'term': parts[0],
+                'translation': parts[1],
+                'lukenye_text': verified && lukenye.isNotEmpty
+                    ? lukenye
+                    : 'Awaiting native-speaker verification',
+                'lukenye_status': verified && lukenye.isNotEmpty ? 'verified' : 'pending',
+                'reference_language': 'Luganda',
+                'reference_status': 'temporary',
+              };
+            })
+            .toList(growable: false);
         await db.from('learning_lessons').update({
           'slug': _slug(title.text),
           'title': title.text.trim(),
           'summary': summary.text.trim(),
           'content': [
+            ...headingBlocks,
             if (text.isNotEmpty) {'type': 'paragraph', 'text': text},
-            if (audioPath.text.trim().isNotEmpty)
+            ...updatedVocabulary,
+            ...otherBlocks,
+            if (includeImage)
+              {
+                'type': 'image',
+                'alt': image.isEmpty
+                    ? 'Image placeholder — add a reviewed lesson illustration.'
+                    : 'Lesson illustration',
+                if (image.isNotEmpty) 'url': image,
+              },
+            if (includeAudio)
               {
                 'type': 'audio',
-                'title': 'Listen to the reviewed recording',
+                'title': 'Pronunciation recording',
                 'storage_path': audioPath.text.trim(),
               },
           ],
@@ -320,7 +440,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     title.dispose();
     summary.dispose();
     reading.dispose();
+    vocabularyText.dispose();
     audioPath.dispose();
+    imageUrl.dispose();
   }
 
   Future<void> _createExercise(Map<String, dynamic> lesson) async {
