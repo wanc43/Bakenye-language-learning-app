@@ -158,13 +158,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
       appBar: AppBar(
         title: const Text('BAKENYE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
         actions: [
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const NotificationsPage(),
-            )),
-            icon: const Icon(Icons.notifications_none_rounded),
-          ),
+          _NotificationAction(supabaseConfigured: widget.supabaseConfigured),
           if (MediaQuery.sizeOf(context).width < 900)
             PopupMenuButton<int>(
               tooltip: 'More sections',
@@ -213,6 +207,49 @@ class _BakenyeShellState extends State<BakenyeShell> {
                 NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
               ],
             ),
+    );
+  }
+}
+
+class _NotificationAction extends StatelessWidget {
+  const _NotificationAction({required this.supabaseConfigured});
+
+  final bool supabaseConfigured;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = supabaseConfigured ? Supabase.instance.client.auth.currentUser : null;
+    if (user == null) {
+      return IconButton(
+        tooltip: 'Notifications',
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => NotificationsPage(supabaseConfigured: supabaseConfigured),
+        )),
+        icon: const Icon(Icons.notifications_none_rounded),
+      );
+    }
+
+    final stream = Supabase.instance.client
+        .from('app_notifications')
+        .stream(primaryKey: ['id'])
+        .eq('user_id', user.id);
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: stream,
+      builder: (context, snapshot) {
+        final unread = (snapshot.data ?? const [])
+            .where((item) => item['is_read'] != true).length;
+        return IconButton(
+          tooltip: unread == 0 ? 'Notifications' : '$unread unread notifications',
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => NotificationsPage(supabaseConfigured: supabaseConfigured),
+          )),
+          icon: Badge(
+            isLabelVisible: unread > 0,
+            label: Text(unread > 99 ? '99+' : '$unread'),
+            child: const Icon(Icons.notifications_none_rounded),
+          ),
+        );
+      },
     );
   }
 }
