@@ -1,66 +1,77 @@
-# Bakenye Android release checklist
+# Bakenye Android and Windows release checklist
 
 Status: **NOT READY FOR PUBLIC RELEASE**
 
-This checklist separates automated code verification from deployment, device testing and operational readiness. A green CI run proves only the checks it actually executed.
+This checklist separates automated verification from authenticated integration, physical-device testing, language validation, privacy and store readiness. A green CI run proves only the checks it actually executed.
 
 ## Automated verification
 
-- [x] Flutter static analysis passed on commit `5261e6f8079493d55d1e2b6a7f22d8c299300435` (GitHub Actions run 50905484437).
-- [x] Flutter widget tests passed on the same commit.
-- [x] Android debug APK compiled on the same commit.
-- [x] Debug APK artifact uploaded: `bakenye-android-debug-apk`; SHA-256 `d0201060e264e040a8ef5e4df02228f72fa1ffed1cbf3d50786de25f3bfe2476`.
-- [ ] Re-run all Android CI gates against the final release candidate commit.
-- [ ] Add integration tests for sign-up, sign-in, sign-out, published catalogue loading, attempt submission and progress refresh against a dedicated Bakenye test project.
+- [x] Flutter static analysis, widget tests, Android release APK/AAB builds and Windows release/installer build passed on commit `42111cc29c13bb26d9e80c05e19030aad14c6cfb`.
+- [x] Android workflow run 515 (APK and AAB artifacts) and Windows workflow run 399 (portable ZIP and `Bakenye-Setup.exe`) completed successfully.
+- [x] Automated Supabase repository smoke tests cover published catalogue reads, the 25-lesson beginner scaffold, exercise availability and anonymous answer-key protection.
+- [ ] Re-run all Android and Windows CI gates against the final release candidate after the next application-code change.
+- [ ] Add authenticated end-to-end tests for sign-up, sign-in, sign-out, lesson attempt submission, server scoring, XP and progress refresh against a dedicated test account/project.
+- [ ] Test idempotent retry after force-close, request-ID payload mismatch rejection and streak calculation with authenticated integration tests.
 
 ## Backend and security
 
-- [x] Identify the active Supabase project in the Bakenye organization (ref: `mmkucjtoulveeowyiccv`, region `eu-west-1`). Confirm it remains the intended production project before public launch; never use Scholink credentials or project IDs.
-- [x] Confirm the Flutter learning tables and RPCs are deployed by the additive migration sequence. Existing legacy tables were not dropped or rewritten.
-- [x] Recover the complete applied migration sequence from `supabase_migrations.schema_migrations` and restore the four versioned SQL files under `supabase/migrations/`.
-- [x] Reconcile the recovered Flutter learning-engine schema with the live tables, RPCs and RLS policies; no destructive changes were made.
-- [ ] Document and verify a production backup/restore and rollback plan before future database changes.
-- [x] Confirm RLS policies restrict course and lesson reads to published content, and exercise reads to exercises belonging to published lessons and courses.
-- [x] Confirm learner progress and attempt SELECT policies are scoped to `auth.uid() = user_id`.
-- [x] Confirm answer-key rows have an editor-only RLS policy; the mobile client does not select answer keys.
-- [x] Confirm private idempotency records have RLS enabled and no client SELECT grant/policy.
-- [x] Confirm `public.rls_auto_enable()` is a SECURITY DEFINER event-trigger function whose execute ACL is limited to `postgres` and `service_role`; anonymous and authenticated execute privileges are absent.
+- [x] Confirm the active Supabase project is Bakenye (`mmkucjtoulveeowyiccv`, `eu-west-1`). Never use Scholink credentials or project IDs.
+- [x] Confirm learning tables, RPCs, RLS policies and additive migration history are deployed; legacy tables were not dropped or rewritten.
+- [x] Restore the historical Bakenye Clips schema and consent migrations to source control.
+- [x] Apply and verify migration `20261224115548_harden_video_clip_storage_delete`; the active Storage DELETE policy now blocks deletion of any object still referenced by a `video_clips` row.
+- [x] Confirm course and lesson reads are limited to published content, exercises belong to published lessons/courses, learner progress is scoped to `auth.uid()`, and answer keys are not selected by the mobile client.
+- [x] Confirm the idempotency request table has RLS enabled and no client SELECT policy/grant.
+- [x] Confirm admin exercise SECURITY DEFINER RPCs check `auth.uid()` and `public.is_learning_editor()` before changes. Supabase advisors still flag these RPCs because authenticated users can invoke them; retain the server-side authorization checks and review them whenever the functions change.
+- [ ] Review the remaining Supabase security advisor findings: leaked-password protection is disabled; two private-schema RLS informational notices should be documented as intentional or corrected if unnecessary.
+- [ ] Enable and test leaked-password protection in Supabase Auth.
 - [ ] Verify editor authorization and publishing workflow with separate learner and editor accounts.
-- [ ] Exercise idempotent retry behaviour, request-ID payload mismatch rejection, and streak calculation using authenticated integration tests.
-- [ ] Configure and test authentication email confirmation, password recovery, redirect URLs and abuse protections.
-- [ ] Confirm backups, monitoring, rate limits and incident recovery procedures.
-- [ ] Add verified course, lesson and exercise content. The learning tables currently contain no published learning rows.
+- [ ] Configure and test email confirmation, password recovery, redirect URLs and abuse protections.
+- [ ] Document and verify production backup/restore, rollback, monitoring, rate limits and incident recovery.
+- [ ] Resolve the age-policy mismatch before release: the intended audience is 13–25, while the live migration history includes an adult-only registration change. Confirm the product's final minimum age and guardian-consent requirements, then align Auth, database policies, community access and store declarations.
+
+## Current learning content snapshot
+
+Live database counts checked on 2026-12-24:
+
+- 4 published courses total: 1 reviewed non-demo beginner scaffold and 3 demo courses.
+- 34 published lessons total: 25 reviewed non-demo scaffold lessons and 9 demo lessons.
+- 43 published exercises.
+- 4 pronunciation entries, all labelled demo; no approved authentic Lukenye pronunciation entries were found.
+
+The 25-lesson beginner scaffold uses English instruction and temporary Luganda reference examples. Luganda is not Lukenye. The non-demo status does not mean the target Lukenye vocabulary has been supplied or verified.
+
+- [ ] Obtain authentic Lukenye vocabulary, meanings, example sentences and recordings from knowledgeable Bakenye speakers.
+- [ ] Record source/provenance and reviewer approval for every language item.
+- [ ] Replace temporary reference placeholders only after speaker review; do not invent Lukenye forms or recordings.
+- [ ] Confirm public heritage articles, images, music and videos have publication permission.
+- [ ] Ensure demo material is visibly labelled and never presented as verified Lukenye instruction.
 
 ## Physical-device and UX testing
 
-- [ ] Install the release candidate on at least one supported physical Android phone.
-- [ ] Test on a second screen size / Android version.
-- [ ] Test guest browsing and empty catalogue states.
+- [ ] Install the current release candidate on at least one supported physical Android phone.
+- [ ] Test a second screen size and Android version.
+- [ ] Test guest browsing, published catalogue loading and empty/error states.
 - [ ] Test account creation, email confirmation, sign-in, sign-out and password recovery.
+- [ ] Complete a lesson as a signed-in learner; verify score, pass threshold, XP, progress refresh and next-lesson unlock.
+- [ ] Submit a failed attempt and confirm the next lesson remains locked.
 - [ ] Test slow, interrupted and restored network conditions.
 - [ ] Force-close and relaunch with an unconfirmed attempt; confirm retry does not double-count.
-- [ ] Verify unsupported exercise formats cannot be submitted.
+- [ ] Test video playback, pause-on-navigation, uploads and moderation on Android and Windows.
+- [ ] Test document upload, moderator approval and PDF/DOCX reading on Android and Windows.
 - [ ] Check text scaling, contrast, screen-reader labels, keyboard navigation and touch target sizes.
-- [ ] Check app startup, navigation, loading, error and empty states.
-
-## Content and governance
-
-- [ ] Obtain authentic Lukenye vocabulary, meanings, examples and pronunciation recordings from knowledgeable Bakenye speakers.
-- [ ] Record reviewer approval and source/provenance for each language item.
-- [ ] Confirm all public heritage articles and images have publication permission.
-- [ ] Confirm only authorized administrators can create and publish learning material.
-- [ ] Ensure no demonstration content is presented as verified Lukenye instruction.
+- [ ] Test Windows installer upgrade and uninstall behaviour on a clean Windows 10/11 x64 machine.
 
 ## Privacy, legal and store distribution
 
 - [ ] Publish a privacy policy explaining account data, progress storage, retention and deletion.
-- [ ] Define a contact and process for account/data deletion requests.
-- [ ] Review age-appropriate design and safeguarding for the intended 13–25 audience.
+- [ ] Define and test the account/data deletion process.
+- [ ] Complete age-appropriate design and safeguarding review for the confirmed audience and guardian-consent model.
 - [ ] Complete Play Console data-safety declarations and content rating.
 - [ ] Configure Android release signing securely; keep signing keys and service credentials out of source control.
-- [ ] Build and verify a signed release bundle (AAB), not only a debug APK.
+- [ ] Build and verify a signed production AAB. The current CI artifact is a build verification artifact, not proof of Play Store signing readiness.
 - [ ] Complete internal testing track review before public rollout.
+- [ ] Code-sign the Windows installer before broad distribution.
 
 ## Release decision
 
-Do not describe Bakenye as production-ready or publish it publicly until all mandatory backend, physical-device, content, privacy and signed-release items are complete. Authenticated integration tests and physical-device verification are still outstanding.
+Do not describe Bakenye as production-ready or publish it publicly until the outstanding authenticated workflow, physical-device, language, age-safety, privacy and signed-release items are complete.
