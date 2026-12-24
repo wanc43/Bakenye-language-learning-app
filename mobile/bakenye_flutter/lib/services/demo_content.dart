@@ -79,6 +79,39 @@ const demoCourses = <DemoCourse>[
     ],
   ),
   DemoCourse(
+    title: 'Lukenye learning preparation',
+    level: 'Beginner',
+    description: 'Prepare to practise vocabulary and conversations with verified materials.',
+    lessons: [
+      DemoLesson(
+        title: 'Practise listening',
+        duration: 4,
+        summary: 'Use speaker-reviewed recordings when practising pronunciation.',
+        paragraphs: [
+          'Listen to a reviewed recording, then repeat the word or phrase. Ask a knowledgeable speaker to check your pronunciation.',
+          'Do not assume that spelling alone tells you how a word sounds. Use the recording and its source together.',
+        ],
+        question: 'What should you use to check pronunciation?',
+        options: ['A reviewed speaker recording', 'An invented spelling', 'An unrelated language', 'A random guess'],
+        correctOption: 0,
+        explanation: 'Speaker-reviewed recordings provide a reliable pronunciation reference.',
+      ),
+      DemoLesson(
+        title: 'Build a vocabulary notebook',
+        duration: 5,
+        summary: 'Record meanings, examples and sources.',
+        paragraphs: [
+          'For each verified word, record its meaning, an example sentence and the source. Keep any pronunciation guidance alongside it.',
+          'Ask a knowledgeable speaker to confirm your notes before sharing them with other learners.',
+        ],
+        question: 'What belongs in a vocabulary notebook?',
+        options: ['Only guesses', 'A verified meaning and source', 'Only a title', 'Unreviewed claims'],
+        correctOption: 1,
+        explanation: 'A meaning and source make an entry easier to verify and use.',
+      ),
+    ],
+  ),
+  DemoCourse(
     title: 'Digital learning essentials',
     level: 'Beginner',
     description: 'A sample course about building a steady learning habit.',
