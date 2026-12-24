@@ -1,6 +1,6 @@
-# Bakenye Android MVP
+# Bakenye Flutter app (Android & Windows)
 
-This is a native Flutter Android application, kept separate from the existing React web app.
+This shared Flutter application targets Android and Windows. The existing React web app is left untouched.
 
 ## Current mobile scope
 
@@ -23,7 +23,7 @@ The Flutter client is configured for the Bakenye Supabase project (`mmkucjtoulve
 
 The client reads from `learning_courses`, `learning_lessons`, `learning_exercises` and the signed-in learner's `learning_progress`. Attempts are scored by the server; answer keys are stored separately and are not selected by the mobile client. The existing `submit_learning_attempt` RPC remains available for the web client.
 
-**Important:** The learning tables currently contain no published course, lesson or exercise rows. The database schema and RPCs exist, but learners will see an empty catalogue until administrators add and publish verified learning content. Authentication and real-device end-to-end flows still need to be exercised with a test account before calling the integration production-verified.
+**Current curriculum:** Learn Lukenye now contains a published 25-lesson beginner scaffold with English instruction, temporary Luganda reference examples, 25 server-scored practice questions, and editable image/pronunciation placeholders. Luganda is not Lukenye: no Lukenye words or recordings have been invented. Fluent Bakenye speakers must supply and verify every Lukenye target form before it is presented as authentic language content. Image URLs and approved pronunciation Storage paths can be added or removed by learning editors. Real-device end-to-end flows still need to be exercised before production release.
 
 ## Community uploads and moderation
 
