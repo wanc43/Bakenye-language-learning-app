@@ -251,58 +251,117 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final summary = TextEditingController(text: lesson['summary']?.toString() ?? '');
     final existingBlocks = (lesson['content'] as List? ?? const [])
         .whereType<Map>()
+        .map((block) => Map<String, dynamic>.from(block))
+        .toList(growable: false);
+    final retainedBlocks = existingBlocks
+        .where((block) => !['paragraph', 'audio', 'image'].contains(block['type']))
         .toList(growable: false);
     final content = existingBlocks
-        .where((block) => block['type'] != 'audio')
+        .where((block) => block['type'] == 'paragraph')
         .map((block) => block['text']?.toString() ?? '')
         .where((text) => text.isNotEmpty)
         .join('\n\n');
     final audioBlocks = existingBlocks
         .where((block) => block['type'] == 'audio')
         .toList(growable: false);
+    final imageBlocks = existingBlocks
+        .where((block) => block['type'] == 'image')
+        .toList(growable: false);
     final audioBlock = audioBlocks.isEmpty ? null : audioBlocks.first;
+    final imageBlock = imageBlocks.isEmpty ? null : imageBlocks.first;
     final reading = TextEditingController(text: content);
     final audioPath = TextEditingController(
       text: audioBlock?['storage_path']?.toString() ?? '',
     );
+    final imageUrl = TextEditingController(
+      text: imageBlock?['url']?.toString() ?? '',
+    );
+    var includeAudio = audioBlock != null;
+    var includeImage = imageBlock != null;
     final form = GlobalKey<FormState>();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit lesson'),
-        content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Lesson title'), validator: _required),
-          TextFormField(controller: summary, decoration: const InputDecoration(labelText: 'Summary')),
-          TextFormField(controller: reading, decoration: const InputDecoration(labelText: 'Lesson reading/content'), maxLines: 5),
-          TextFormField(
-            controller: audioPath,
-            decoration: const InputDecoration(
-              labelText: 'Private learning-audio Storage path (optional)',
-              helperText: 'Use an approved object path from the learning-audio bucket.',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Edit lesson'),
+          content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Lesson title'), validator: _required),
+            TextFormField(controller: summary, decoration: const InputDecoration(labelText: 'Summary')),
+            TextFormField(controller: reading, decoration: const InputDecoration(labelText: 'Lesson reading/content'), maxLines: 6),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: includeImage,
+              onChanged: (value) => setDialogState(() => includeImage = value ?? false),
+              title: const Text('Include an image or editable image placeholder'),
+              controlAffinity: ListTileControlAffinity.leading,
             ),
-          ),
-        ]))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () {
-            if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
-          }, child: const Text('Save changes')),
-        ],
+            if (includeImage)
+              TextFormField(
+                controller: imageUrl,
+                decoration: const InputDecoration(
+                  labelText: 'HTTPS image URL (optional)',
+                  helperText: 'Leave blank to show an image placeholder. Clear the checkbox to remove it.',
+                ),
+                validator: (value) {
+                  final text = value?.trim() ?? '';
+                  if (text.isEmpty) return null;
+                  final uri = Uri.tryParse(text);
+                  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+                    return 'Use a valid HTTPS image URL';
+                  }
+                  return null;
+                },
+              ),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: includeAudio,
+              onChanged: (value) => setDialogState(() => includeAudio = value ?? false),
+              title: const Text('Include pronunciation audio or an editable placeholder'),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+            if (includeAudio)
+              TextFormField(
+                controller: audioPath,
+                decoration: const InputDecoration(
+                  labelText: 'Private learning-audio Storage path (optional)',
+                  helperText: 'Leave blank until a reviewed speaker recording is uploaded. Clear the checkbox to remove it.',
+                ),
+              ),
+          ]))),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
+            }, child: const Text('Save changes')),
+          ],
+        ),
       ),
     );
     if (confirmed == true) {
       try {
         final text = reading.text.trim();
+        final image = imageUrl.text.trim();
         await db.from('learning_lessons').update({
           'slug': _slug(title.text),
           'title': title.text.trim(),
           'summary': summary.text.trim(),
           'content': [
             if (text.isNotEmpty) {'type': 'paragraph', 'text': text},
-            if (audioPath.text.trim().isNotEmpty)
+            ...retainedBlocks,
+            if (includeImage)
+              {
+                'type': 'image',
+                'alt': image.isEmpty
+                    ? 'Image placeholder — add a reviewed lesson illustration.'
+                    : 'Lesson illustration',
+                if (image.isNotEmpty) 'url': image,
+              },
+            if (includeAudio)
               {
                 'type': 'audio',
-                'title': 'Listen to the reviewed recording',
+                'title': 'Pronunciation recording',
                 'storage_path': audioPath.text.trim(),
               },
           ],
@@ -321,6 +380,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     summary.dispose();
     reading.dispose();
     audioPath.dispose();
+    imageUrl.dispose();
   }
 
   Future<void> _createExercise(Map<String, dynamic> lesson) async {
