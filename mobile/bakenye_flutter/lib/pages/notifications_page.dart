@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class NotificationsPage extends StatefulWidget {
-  const NotificationsPage({super.key});
+  const NotificationsPage({super.key, required this.supabaseConfigured});
+  final bool supabaseConfigured;
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
 }
@@ -17,6 +18,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   Future<List<Map<String, dynamic>>> _load() async {
+    if (!widget.supabaseConfigured) return [];
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return [];
     final rows = await Supabase.instance.client
@@ -29,6 +31,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   Future<void> _markRead(Map<String, dynamic> item) async {
+    if (!widget.supabaseConfigured) return;
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null || item['is_read'] == true) return;
     await Supabase.instance.client.from('app_notifications')
@@ -54,7 +57,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           ]));
         }
         final items = snapshot.data ?? [];
-        if (items.isEmpty) return const Center(child: Text('No notifications yet.'));
+        if (items.isEmpty) return Center(child: Text(widget.supabaseConfigured ? 'No notifications yet.' : 'Notifications are unavailable until Supabase is configured.'));
         return ListView.builder(
           padding: const EdgeInsets.all(12),
           itemCount: items.length,
