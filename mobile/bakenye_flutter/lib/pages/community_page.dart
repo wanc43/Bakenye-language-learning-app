@@ -1,3 +1,4 @@
+import 'demo_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -168,6 +169,7 @@ class _CommunityPageState extends State<CommunityPage> {
         const Expanded(child: Text('Community announcements', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold))),
         IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
       ]),
+      const DemoPreview(section: 'Community'),
       FutureBuilder<_Feed>(future: _feed, builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()));
         if (snapshot.hasError) return _Empty(text: 'Community updates are unavailable. Check your connection and retry.', action: TextButton(onPressed: _refresh, child: const Text('Retry')));
