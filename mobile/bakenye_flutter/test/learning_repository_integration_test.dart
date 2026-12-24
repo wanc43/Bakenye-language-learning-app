@@ -62,10 +62,16 @@ void main() {
       }
       expect(lesson.content.any((block) => block['type'] == 'image'), isTrue);
       expect(lesson.content.any((block) => block['type'] == 'audio'), isTrue);
-      final exercises = await repository.getPublishedExercises(lesson.id);
-      expect(exercises, hasLength(1));
-      expect(exercises.single.prompt, contains('Luganda reference check'));
     }
+    final exerciseGroups = await Future.wait(
+      lessons.map((lesson) => repository.getPublishedExercises(lesson.id)),
+    );
+    expect(exerciseGroups.every((group) => group.length == 1), isTrue);
+    expect(
+      exerciseGroups.expand((group) => group)
+          .every((exercise) => exercise.prompt.contains('Luganda reference check')),
+      isTrue,
+    );
   }, timeout: const Timeout(Duration(seconds: 45)));
 
   test('anonymous client cannot read protected answer keys', () async {
