@@ -42,6 +42,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Install Windows PDF runtime
+        run: dart run pdfx:install_windows
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos
 
