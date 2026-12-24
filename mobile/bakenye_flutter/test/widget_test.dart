@@ -45,7 +45,11 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(const BakenyeApp());
 
-    await tester.tap(find.text('Explore demo lessons'));
+    await tester.tap(find.text('Open Learn Lukenye'));
+    await tester.pumpAndSettle();
+    expect(find.text('Learn Lukenye'), findsOneWidget);
+
+    await tester.tap(find.text('Open interactive demo courses'));
     await tester.pumpAndSettle();
     expect(find.text('Demo learning catalogue'), findsOneWidget);
     expect(find.text('Getting started with Bakenye'), findsOneWidget);
