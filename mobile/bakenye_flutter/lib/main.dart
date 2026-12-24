@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pages/account_page.dart';
@@ -38,6 +39,27 @@ Future<void> main() async {
   ));
 }
 
+class BakenyeScrollBehavior extends MaterialScrollBehavior {
+  const BakenyeScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    final platform = Theme.of(context).platform;
+    if (platform == TargetPlatform.android || platform == TargetPlatform.iOS) {
+      return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+    }
+    return const ClampingScrollPhysics();
+  }
+}
+
 class BakenyeApp extends StatelessWidget {
   const BakenyeApp({super.key, this.supabaseConfigured = false});
 
@@ -51,6 +73,7 @@ class BakenyeApp extends StatelessWidget {
     return MaterialApp(
       title: 'Bakenye',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const BakenyeScrollBehavior(),
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
