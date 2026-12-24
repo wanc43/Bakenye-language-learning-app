@@ -94,14 +94,14 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
                 TextFormField(controller: audio, onChanged: (_) => setDialogState(() => selectedAudio = null), decoration: const InputDecoration(labelText: 'HTTPS audio recording URL', helperText: 'Use a stable link to a recording shared with the speaker’s permission.'), validator: _audioUrlValidator),
                 TextButton.icon(
                   onPressed: () async {
-                    final result = await FilePicker.platform.pickFiles(
+                    final files = await FilePicker.pickFiles(
                       type: FileType.custom,
                       allowedExtensions: ['mp3', 'm4a', 'wav', 'ogg'],
-                      withData: true,
                     );
-                    if (result == null || !dialogContext.mounted) return;
-                    final file = result.files.single;
-                    if (file.size > 5 * 1024 * 1024 || file.size == 0 || file.bytes == null) {
+                    if (files.isEmpty || !dialogContext.mounted) return;
+                    final file = files.single;
+                    final bytes = await file.readAsBytes();
+                    if (file.size > 5 * 1024 * 1024 || file.size == 0 || bytes.isEmpty) {
                       ScaffoldMessenger.of(dialogContext).showSnackBar(
                         const SnackBar(content: Text('Choose a non-empty audio file up to 5 MB.')),
                       );
@@ -143,7 +143,9 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
           const mime = {'mp3': 'audio/mpeg', 'm4a': 'audio/mp4', 'wav': 'audio/wav', 'ogg': 'audio/ogg'};
           storagePath = '${user.id}/${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 32)}.$ext';
           final bucket = db.storage.from('learning-audio');
-          await bucket.uploadBinary(storagePath, file.bytes!,
+          final bytes = await file.readAsBytes();
+          if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) throw StateError('Audio files must be no larger than 5 MB.');
+          await bucket.uploadBinary(storagePath, bytes,
               fileOptions: FileOptions(contentType: mime[ext]!, upsert: false));
           audio.text = bucket.getPublicUrl(storagePath)
               .replaceFirst('/object/public/', '/object/authenticated/');
