@@ -127,7 +127,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
       }
 
       title.text = picked.first.name.replaceFirst(RegExp(r'\.[^.]+$'), '');
-      var collectionKey = 'documents';
+      String? collectionKey;
       var permissionConfirmed = false;
       final accepted = await showDialog<bool>(
         context: context,
@@ -156,7 +156,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                       DropdownMenuItem(value: 'photographs', child: Text('Photographs & visual records')),
                       DropdownMenuItem(value: 'community_stories', child: Text('Community stories')),
                     ],
-                    onChanged: (value) => setDialogState(() => collectionKey = value ?? collectionKey),
+                    onChanged: (value) => setDialogState(() => collectionKey = value),
                   ),
                   TextField(
                     controller: description,
@@ -197,7 +197,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                 child: const Text('Cancel'),
               ),
               FilledButton(
-                onPressed: title.text.trim().length < 3 || !permissionConfirmed
+                onPressed: title.text.trim().length < 3 || collectionKey == null || !permissionConfirmed
                     ? null
                     : () => Navigator.pop(dialogContext, true),
                 child: const Text('Submit for approval'),
@@ -229,7 +229,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
         metadata.add({
           'title': picked.length == 1 ? title.text.trim() : '${title.text.trim()} · ${file.name}',
           'description': description.text.trim(),
-          'collection_key': collectionKey,
+          'collection_key': collectionKey!,
           'file_name': file.name,
           'storage_path': storagePath,
           'mime_type': mimeType,
