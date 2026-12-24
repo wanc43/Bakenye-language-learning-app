@@ -5,6 +5,13 @@ import 'pages/account_page.dart';
 import 'pages/demo_learning_page.dart';
 import 'services/demo_content.dart';
 import 'pages/published_learning_page.dart';
+import 'pages/community_page.dart';
+import 'pages/explore_page.dart';
+import 'pages/news_page.dart';
+import 'pages/videos_page.dart';
+import 'pages/lukenye_music_page.dart';
+import 'pages/documents_page.dart';
+import 'pages/notifications_page.dart';
 
 const _supabaseUrl = String.fromEnvironment(
   'SUPABASE_URL',
@@ -77,58 +84,108 @@ class BakenyeShell extends StatefulWidget {
 class _BakenyeShellState extends State<BakenyeShell> {
   int _selectedIndex = 0;
 
+  static const _mobileTabs = [0, 1, 2, 4, 8];
+
+  void _selectTab(int index) => setState(() => _selectedIndex = index);
+
+  List<Widget> _pages() => [
+    const HomePage(),
+    LearningPage(supabaseConfigured: widget.supabaseConfigured),
+    ExplorePage(
+      supabaseConfigured: widget.supabaseConfigured,
+      onOpenMusic: () => _selectTab(6),
+    ),
+    VideosPage(
+      supabaseConfigured: widget.supabaseConfigured,
+      isActive: _selectedIndex == 3,
+    ),
+    CommunityPage(
+      supabaseConfigured: widget.supabaseConfigured,
+      onOpenMusic: () => _selectTab(6),
+      onOpenVideos: () => _selectTab(3),
+      onOpenLibrary: () => _selectTab(7),
+      onOpenNews: () => _selectTab(5),
+    ),
+    NewsPage(supabaseConfigured: widget.supabaseConfigured),
+    LukenyeMusicPage(supabaseConfigured: widget.supabaseConfigured),
+    DocumentsPage(supabaseConfigured: widget.supabaseConfigured),
+    ProfilePage(supabaseConfigured: widget.supabaseConfigured),
+  ];
+
+  static const _destinations = <NavigationDestination>[
+    NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+    NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
+    NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
+    NavigationDestination(icon: Icon(Icons.video_library_outlined), selectedIcon: Icon(Icons.video_library_rounded), label: 'Videos'),
+    NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
+    NavigationDestination(icon: Icon(Icons.newspaper_outlined), selectedIcon: Icon(Icons.newspaper_rounded), label: 'News'),
+    NavigationDestination(icon: Icon(Icons.library_music_outlined), selectedIcon: Icon(Icons.library_music_rounded), label: 'Music'),
+    NavigationDestination(icon: Icon(Icons.folder_copy_outlined), selectedIcon: Icon(Icons.folder_copy_rounded), label: 'Archive'),
+    NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final pages = _pages();
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'BAKENYE',
-          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2),
-        ),
+        title: const Text('BAKENYE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
         actions: [
           IconButton(
             tooltip: 'Notifications',
-            onPressed: () => _showNotice(context, 'No new notifications.'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const NotificationsPage(),
+            )),
             icon: const Icon(Icons.notifications_none_rounded),
           ),
+          if (MediaQuery.sizeOf(context).width < 900)
+            PopupMenuButton<int>(
+              tooltip: 'More sections',
+              onSelected: _selectTab,
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 3, child: ListTile(leading: Icon(Icons.video_library_outlined), title: Text('Videos'))),
+                PopupMenuItem(value: 5, child: ListTile(leading: Icon(Icons.newspaper_outlined), title: Text('News'))),
+                PopupMenuItem(value: 6, child: ListTile(leading: Icon(Icons.library_music_outlined), title: Text('Lukenye Music'))),
+                PopupMenuItem(value: 7, child: ListTile(leading: Icon(Icons.folder_copy_outlined), title: Text('Community Archive'))),
+              ],
+            ),
         ],
       ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: [
-          const HomePage(),
-          LearningPage(supabaseConfigured: widget.supabaseConfigured),
-          const HeritagePage(),
-          ProfilePage(supabaseConfigured: widget.supabaseConfigured),
-        ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final content = IndexedStack(index: _selectedIndex, children: pages);
+          if (constraints.maxWidth < 900) return content;
+          return Row(
+            children: [
+              NavigationRail(
+                selectedIndex: _selectedIndex,
+                onDestinationSelected: _selectTab,
+                labelType: NavigationRailLabelType.all,
+                destinations: _destinations.map((destination) => NavigationRailDestination(
+                  icon: destination.icon,
+                  selectedIcon: destination.selectedIcon,
+                  label: Text(destination.label),
+                )).toList(),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(child: content),
+            ],
+          );
+        },
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) =>
-            setState(() => _selectedIndex = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.school_outlined),
-            selectedIcon: Icon(Icons.school_rounded),
-            label: 'Learn',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.account_balance_outlined),
-            selectedIcon: Icon(Icons.account_balance_rounded),
-            label: 'Heritage',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
-          ),
-        ],
-      ),
+      bottomNavigationBar: MediaQuery.sizeOf(context).width >= 900
+          ? null
+          : NavigationBar(
+              selectedIndex: _mobileTabs.indexOf(_selectedIndex).clamp(0, _mobileTabs.length - 1),
+              onDestinationSelected: (index) => _selectTab(_mobileTabs[index]),
+              destinations: const [
+                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+                NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
+                NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
+                NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
+                NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+              ],
+            ),
     );
   }
 }
