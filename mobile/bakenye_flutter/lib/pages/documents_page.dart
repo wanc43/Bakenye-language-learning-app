@@ -68,7 +68,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
   Future<List<Map<String, dynamic>>> _loadCommunity() async {
     final rows = await Supabase.instance.client
         .from('community_documents')
-        .select('id,title,description,file_name,storage_path,mime_type,file_size,contributor_display_name,review_status,created_at')
+        .select('id,title,description,collection_key,file_name,storage_path,mime_type,file_size,contributor_display_name,review_status,created_at')
         .eq('review_status', 'approved')
         .eq('is_published', true)
         .order('created_at', ascending: false)
@@ -81,7 +81,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
     if (user == null) return [];
     final rows = await Supabase.instance.client
         .from('community_documents')
-        .select('id,title,description,file_name,storage_path,mime_type,file_size,contributor_display_name,review_status,created_at,reviewer_note')
+        .select('id,title,description,collection_key,file_name,storage_path,mime_type,file_size,contributor_display_name,review_status,created_at,reviewer_note')
         .eq('uploaded_by', user.id)
         .order('created_at', ascending: false)
         .limit(40);
@@ -105,40 +105,58 @@ class _DocumentsPageState extends State<DocumentsPage> {
     setState(() => _uploading = true);
     final title = TextEditingController();
     final description = TextEditingController();
+    final uploadedPaths = <String>[];
     try {
       final picked = await FilePicker.pickFiles(
         type: FileType.custom,
+        allowMultiple: true,
         allowedExtensions: const ['pdf', 'docx'],
       );
       if (picked.isEmpty) return;
-      final file = picked.first;
-      final extension = (file.extension ?? '').toLowerCase();
-      if (!['pdf', 'docx'].contains(extension)) {
-        _notice('Choose a PDF or Word (.docx) document.');
+      if (picked.length > 10) {
+        _notice('Choose no more than 10 documents per submission.');
         return;
       }
-      final selectedSize = file.lengthSync() ?? await file.length();
-      if (selectedSize > _maxBytes) {
-        _notice('The maximum upload size is 25 MB.');
-        return;
+      for (final file in picked) {
+        final extension = (file.extension ?? '').toLowerCase();
+        final selectedSize = file.lengthSync() ?? await file.length();
+        if (!['pdf', 'docx'].contains(extension) || selectedSize == 0 || selectedSize > _maxBytes) {
+          _notice('${file.name} must be a non-empty PDF or DOCX no larger than 25 MB.');
+          return;
+        }
       }
 
-      title.text = file.name.replaceFirst(RegExp(r'\.[^.]+$'), '');
+      title.text = picked.first.name.replaceFirst(RegExp(r'\.[^.]+$'), '');
+      var collectionKey = 'documents';
       var permissionConfirmed = false;
       final accepted = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
-            title: const Text('Contribute a document'),
+            title: Text('Contribute ${picked.length} document(s)'),
             content: SizedBox(
               width: 460,
-              child: Column(
+              child: SingleChildScrollView(child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
                     controller: title,
                     maxLength: 180,
-                    decoration: const InputDecoration(labelText: 'Document title'),
+                    decoration: const InputDecoration(labelText: 'Collection title'),
+                  ),
+                  DropdownButtonFormField<String>(
+                    value: collectionKey,
+                    decoration: const InputDecoration(labelText: 'Choose archive collection'),
+                    items: const [
+                      DropdownMenuItem(value: 'documents', child: Text('Documents & references')),
+                      DropdownMenuItem(value: 'history', child: Text('History & origins')),
+                      DropdownMenuItem(value: 'traditions', child: Text('Traditions & practices')),
+                      DropdownMenuItem(value: 'oral_history', child: Text('Oral histories')),
+                      DropdownMenuItem(value: 'language', child: Text('Lukenye language')),
+                      DropdownMenuItem(value: 'photographs', child: Text('Photographs & visual records')),
+                      DropdownMenuItem(value: 'community_stories', child: Text('Community stories')),
+                    ],
+                    onChanged: (value) => setDialogState(() => collectionKey = value ?? collectionKey),
                   ),
                   TextField(
                     controller: description,
@@ -149,6 +167,11 @@ class _DocumentsPageState extends State<DocumentsPage> {
                       alignLabelWithHint: true,
                     ),
                   ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(picked.map((file) => file.name).join('\n'),
+                      style: Theme.of(context).textTheme.bodySmall),
+                  ),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     value: permissionConfirmed,
@@ -157,16 +180,16 @@ class _DocumentsPageState extends State<DocumentsPage> {
                     ),
                     controlAffinity: ListTileControlAffinity.leading,
                     title: const Text(
-                      'I have permission to share this document and it contains no private information.',
+                      'I have permission to share these documents and they contain no private information.',
                       style: TextStyle(fontSize: 12),
                     ),
                   ),
                   const Text(
-                    'Your contributor name is attached automatically from your Bakenye profile. The document stays private until approved.',
+                    'Your contributor name is attached automatically from your Bakenye profile. All files remain private until approved.',
                     style: TextStyle(fontSize: 12, height: 1.4),
                   ),
                 ],
-              ),
+              )),
             ),
             actions: [
               TextButton(
@@ -185,26 +208,28 @@ class _DocumentsPageState extends State<DocumentsPage> {
       );
       if (accepted != true) return;
 
-      final bytes = await file.readAsBytes();
-      if (bytes.isEmpty || bytes.length > _maxBytes) {
-        _notice('The selected file is empty or exceeds the 25 MB limit.');
-        return;
-      }
-      final mimeType = extension == 'pdf'
-          ? 'application/pdf'
-          : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-      final storagePath = user.id + '/' +
-          DateTime.now().microsecondsSinceEpoch.toString() + '.' + extension;
-
-      await client.storage.from(_bucket).uploadBinary(
-        storagePath,
-        bytes,
-        fileOptions: FileOptions(contentType: mimeType, upsert: false),
-      );
-      try {
-        await client.from('community_documents').insert({
-          'title': title.text.trim(),
+      final metadata = <Map<String, dynamic>>[];
+      for (var index = 0; index < picked.length; index++) {
+        final file = picked[index];
+        final extension = (file.extension ?? '').toLowerCase();
+        final bytes = await file.readAsBytes();
+        if (bytes.isEmpty || bytes.length > _maxBytes) {
+          throw StateError('A selected file is empty or exceeds 25 MB.');
+        }
+        final mimeType = extension == 'pdf'
+            ? 'application/pdf'
+            : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        final storagePath = '${user.id}/${DateTime.now().microsecondsSinceEpoch}_${index}.$extension';
+        await client.storage.from(_bucket).uploadBinary(
+          storagePath,
+          bytes,
+          fileOptions: FileOptions(contentType: mimeType, upsert: false),
+        );
+        uploadedPaths.add(storagePath);
+        metadata.add({
+          'title': picked.length == 1 ? title.text.trim() : '${title.text.trim()} · ${file.name}',
           'description': description.text.trim(),
+          'collection_key': collectionKey,
           'file_name': file.name,
           'storage_path': storagePath,
           'mime_type': mimeType,
@@ -213,13 +238,14 @@ class _DocumentsPageState extends State<DocumentsPage> {
           'review_status': 'pending',
           'is_published': false,
         });
-      } catch (_) {
-        await client.storage.from(_bucket).remove([storagePath]);
-        rethrow;
       }
+      await client.from('community_documents').insert(metadata);
       await _refresh();
-      _notice('Document submitted. It will appear in the community library after approval.');
+      _notice('${metadata.length} document(s) submitted. They will appear after approval.');
     } catch (_) {
+      if (uploadedPaths.isNotEmpty) {
+        try { await client.storage.from(_bucket).remove(uploadedPaths); } catch (_) {}
+      }
       _notice('Document upload failed. Check your connection and try again.');
     } finally {
       title.dispose();
@@ -227,7 +253,6 @@ class _DocumentsPageState extends State<DocumentsPage> {
       if (mounted) setState(() => _uploading = false);
     }
   }
-
   void _open(Map<String, dynamic> document) {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => CommunityDocumentReaderPage(document: document),
