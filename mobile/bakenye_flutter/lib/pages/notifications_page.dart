@@ -33,7 +33,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   int? _destinationFor(Map<String, dynamic> item) {
     final type = (item['notification_type'] ?? '').toString().toLowerCase();
-    if (type.contains('lesson') || type.contains('course') || type.contains('exercise') || type.contains('learning')) return 1;
+    if (type.contains('lesson') || type.contains('course') || type.contains('exercise') || type.contains('learning') || type.contains('pronunciation')) return 1;
     if (type.contains('news') || type.contains('announcement')) return 5;
     if (type.contains('community') || type.contains('post') || type.contains('comment') || type.contains('message')) return 4;
     if (type.contains('video') || type.contains('clip')) return 3;
