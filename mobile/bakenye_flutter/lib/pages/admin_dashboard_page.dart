@@ -243,6 +243,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     title.dispose();
     summary.dispose();
     reading.dispose();
+    vocabularyText.dispose();
     audioPath.dispose();
   }
 
@@ -254,7 +255,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         .map((block) => Map<String, dynamic>.from(block))
         .toList(growable: false);
     final retainedBlocks = existingBlocks
-        .where((block) => !['paragraph', 'audio', 'image'].contains(block['type']))
+        .where((block) => !['paragraph', 'audio', 'image', 'vocabulary'].contains(block['type']))
+        .toList(growable: false);
+    final vocabularyBlocks = existingBlocks
+        .where((block) => block['type'] == 'vocabulary')
         .toList(growable: false);
     final headingBlocks = retainedBlocks
         .where((block) => block['type'] == 'heading')
@@ -276,6 +280,16 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final audioBlock = audioBlocks.isEmpty ? null : audioBlocks.first;
     final imageBlock = imageBlocks.isEmpty ? null : imageBlocks.first;
     final reading = TextEditingController(text: content);
+    final vocabularyText = TextEditingController(
+      text: vocabularyBlocks.map((block) {
+        final storedLukenye = block['lukenye_text']?.toString() ?? '';
+        final lukenye = storedLukenye == 'Awaiting native-speaker verification'
+            ? ''
+            : storedLukenye;
+        final status = block['lukenye_status']?.toString() ?? 'pending';
+        return '${block['term'] ?? ''} | ${block['translation'] ?? ''} | $lukenye | $status';
+      }).join('\\n'),
+    );
     final audioPath = TextEditingController(
       text: audioBlock?['storage_path']?.toString() ?? '',
     );
@@ -294,6 +308,25 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             TextFormField(controller: title, decoration: const InputDecoration(labelText: 'Lesson title'), validator: _required),
             TextFormField(controller: summary, decoration: const InputDecoration(labelText: 'Summary')),
             TextFormField(controller: reading, decoration: const InputDecoration(labelText: 'Lesson reading/content'), maxLines: 6),
+            TextFormField(
+              controller: vocabularyText,
+              decoration: const InputDecoration(
+                labelText: 'Vocabulary cards · one per line',
+                helperText: 'Format: English | Luganda reference | Lukenye | verified (optional). Leave Lukenye blank until a speaker confirms it. Remove a line to remove a card.',
+                alignLabelWithHint: true,
+              ),
+              maxLines: 5,
+              validator: (value) {
+                for (final line in (value ?? '').split('\\n')) {
+                  if (line.trim().isEmpty) continue;
+                  final parts = line.split('|');
+                  if (parts.length < 2 || parts.first.trim().isEmpty) {
+                    return 'Use English | Luganda reference | Lukenye | verified';
+                  }
+                }
+                return null;
+              },
+            ),
             const SizedBox(height: 8),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
@@ -349,6 +382,27 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       try {
         final text = reading.text.trim();
         final image = imageUrl.text.trim();
+        final updatedVocabulary = vocabularyText.text
+            .split('\\n')
+            .map((line) => line.trim())
+            .where((line) => line.isNotEmpty)
+            .map((line) {
+              final parts = line.split('|').map((part) => part.trim()).toList();
+              final lukenye = parts.length > 2 ? parts[2] : '';
+              final verified = parts.length > 3 && parts[3].toLowerCase() == 'verified';
+              return <String, dynamic>{
+                'type': 'vocabulary',
+                'term': parts[0],
+                'translation': parts[1],
+                'lukenye_text': verified && lukenye.isNotEmpty
+                    ? lukenye
+                    : 'Awaiting native-speaker verification',
+                'lukenye_status': verified && lukenye.isNotEmpty ? 'verified' : 'pending',
+                'reference_language': 'Luganda',
+                'reference_status': 'temporary',
+              };
+            })
+            .toList(growable: false);
         await db.from('learning_lessons').update({
           'slug': _slug(title.text),
           'title': title.text.trim(),
@@ -356,6 +410,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           'content': [
             ...headingBlocks,
             if (text.isNotEmpty) {'type': 'paragraph', 'text': text},
+            ...updatedVocabulary,
             ...otherBlocks,
             if (includeImage)
               {
