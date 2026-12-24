@@ -17,45 +17,25 @@ void main() {
     expect(find.text('BAKENYE'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Learn'), findsOneWidget);
-    expect(find.text('Heritage'), findsOneWidget);
+    expect(find.text('Explore'), findsOneWidget);\n    expect(find.text('Community'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
 
-  testWidgets('heritage tab opens the reviewed collections hub',
-      (WidgetTester tester) async {
+  testWidgets('Explore and Community open shared media destinations', (WidgetTester tester) async {
     await tester.pumpWidget(const BakenyeApp());
 
-    await tester.tap(find.text('Heritage'));
+    await tester.tap(find.text('Explore'));
     await tester.pumpAndSettle();
+    expect(find.text('Explore Bakenye heritage.'), findsOneWidget);
+    expect(find.text('Digital cultural archives'), findsOneWidget);
 
-    expect(find.text('Our heritage, carefully preserved.'), findsOneWidget);
-    expect(find.text('Sample archive entries'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('History & origins'),
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('History & origins'), findsOneWidget);
-
-    await tester.tap(find.text('History & origins'));
+    await tester.tap(find.text('Community'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('This collection is being prepared'),
-        findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
+    expect(find.text('Community spaces'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Community stories'),
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('Community stories'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Lukenye language archive'),
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('Lukenye language archive'), findsOneWidget);
+    await tester.tap(find.text('Lukenye Music'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lukenye music & song'), findsOneWidget);
   });
 
   testWidgets('demo catalogue opens and checks a sample lesson locally',
