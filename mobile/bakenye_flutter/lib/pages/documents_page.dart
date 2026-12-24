@@ -117,9 +117,11 @@ class _DocumentsPageState extends State<DocumentsPage> {
         _notice('Choose no more than 10 documents per submission.');
         return;
       }
+      var totalBytes = 0;
       for (final file in picked) {
         final extension = (file.extension ?? '').toLowerCase();
         final selectedSize = file.lengthSync() ?? await file.length();
+        totalBytes += selectedSize;
         if (!['pdf', 'docx'].contains(extension) || selectedSize == 0 || selectedSize > _maxBytes) {
           _notice('${file.name} must be a non-empty PDF or DOCX no larger than 25 MB.');
           return;
