@@ -281,7 +281,7 @@ class _NotificationAction extends StatelessWidget {
         return IconButton(
           tooltip: unread == 0 ? 'Notifications' : '$unread unread notifications',
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => NotificationsPage(supabaseConfigured: supabaseConfigured),
+            builder: (_) => NotificationsPage(supabaseConfigured: supabaseConfigured, onOpenSection: onOpenSection),
           )),
           icon: Badge(
             isLabelVisible: unread > 0,
