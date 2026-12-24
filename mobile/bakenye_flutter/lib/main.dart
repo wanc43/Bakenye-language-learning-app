@@ -176,7 +176,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
       bottomNavigationBar: MediaQuery.sizeOf(context).width >= 900
           ? null
           : NavigationBar(
-              selectedIndex: _mobileTabs.indexOf(_selectedIndex).clamp(0, _mobileTabs.length - 1),
+              selectedIndex: (_mobileTabs.contains(_selectedIndex) ? _mobileTabs.indexOf(_selectedIndex) : 3),
               onDestinationSelected: (index) => _selectTab(_mobileTabs[index]),
               destinations: const [
                 NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
