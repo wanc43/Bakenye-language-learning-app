@@ -50,7 +50,16 @@ void main() {
     expect(lessons, hasLength(25));
 
     for (final lesson in lessons) {
-      expect(lesson.content.any((block) => block['type'] == 'vocabulary'), isTrue);
+      final vocabulary = lesson.content
+          .where((block) => block['type'] == 'vocabulary')
+          .toList(growable: false);
+      expect(vocabulary, isNotEmpty);
+      for (final entry in vocabulary) {
+        expect(entry['reference_language'], 'Luganda');
+        if (entry['lukenye_status'] != 'verified') {
+          expect(entry['lukenye_text'], 'Awaiting native-speaker verification');
+        }
+      }
       expect(lesson.content.any((block) => block['type'] == 'image'), isTrue);
       expect(lesson.content.any((block) => block['type'] == 'audio'), isTrue);
       final exercises = await repository.getPublishedExercises(lesson.id);
