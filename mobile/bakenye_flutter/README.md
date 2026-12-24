@@ -4,7 +4,10 @@ This is a native Flutter Android application, kept separate from the existing Re
 
 ## Current mobile scope
 
-- Home, Learn Lukenye, Explore, Community, Videos, News, Music, Community Archive and Profile sections.\n- Shared Flutter implementation for Android and Windows, with bottom navigation on mobile and a navigation rail on desktop.\n- Moderated community discussions, archive contributions, multi-file document/video uploads, private media storage and an admin review console.\n- Publication notifications are created server-side only after content is approved and published.
+- Home, Learn Lukenye, Explore, Community, Videos, News, Music, Community Archive and Profile sections.
+- Shared Flutter implementation for Android and Windows, with bottom navigation on mobile and a navigation rail on desktop.
+- Moderated community discussions, archive contributions, multi-file document/video uploads, private media storage and an admin review console.
+- Publication notifications are created server-side only after content is approved and published.
 - Guest browsing of published courses and lessons.
 - Email/password sign-up, sign-in and sign-out using the Bakenye Supabase Auth project.
 - Published learning catalogue, lesson content and supported multiple-choice / true-false exercises.
@@ -22,7 +25,13 @@ The client reads from `learning_courses`, `learning_lessons`, `learning_exercise
 
 **Important:** The learning tables currently contain no published course, lesson or exercise rows. The database schema and RPCs exist, but learners will see an empty catalogue until administrators add and publish verified learning content. Authentication and real-device end-to-end flows still need to be exercised with a test account before calling the integration production-verified.
 
-## Community uploads and moderation\n\nContributors select a collection before submitting archive material, documents or videos. Archive contributions, documents and videos support batch uploads with bounded file counts and total sizes. Pronunciation audio remains one file per vocabulary entry so each recording is tied to the correct reviewed word. Multi-file submissions are stored in private Supabase buckets and remain pending until an authorized moderator approves and publishes them. The database creates deduplicated in-app notifications for active users only when an archive item, community document or video becomes approved and published. Pending and rejected uploads do not notify users.\n\nThe Community Archive supports PDF and DOCX reading. Windows builds install the PDFium runtime before packaging. Videos require explicit user playback and pause when the Videos destination is left or the app is backgrounded.\n\n## Offline behaviour
+## Community uploads and moderation
+
+Contributors select a collection before submitting archive material, documents or videos. Archive contributions, documents and videos support batch uploads with bounded file counts and total sizes. Pronunciation audio remains one file per vocabulary entry so each recording is tied to the correct reviewed word. Multi-file submissions are stored in private Supabase buckets and remain pending until an authorized moderator approves and publishes them. The database creates deduplicated in-app notifications for active users only when an archive item, community document or video becomes approved and published. Pending and rejected uploads do not notify users.
+
+The Community Archive supports PDF and DOCX reading. Windows builds install the PDFium runtime before packaging. Videos require explicit user playback and pause when the Videos destination is left or the app is backgrounded.
+
+## Offline behaviour
 
 This is not full offline learning. Published lessons and exercises are fetched from Supabase, and submissions require connectivity. The app only stores an unconfirmed submission locally so it can be retried safely when connectivity returns. It does not score or complete lessons offline.
 
