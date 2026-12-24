@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'vocabulary_page.dart';
+import 'documents_page.dart';
 import 'contributor_verification_page.dart';
 
 class ExplorePage extends StatefulWidget {
@@ -213,6 +214,11 @@ class _RecordPageState extends State<_RecordPage> {
   Widget build(BuildContext context) {
     final record = widget.record;
     final mediaPath = record['media_path']?.toString() ?? '';
+    final rawMediaPaths = record['media_paths'];
+    final mediaPaths = rawMediaPaths is List
+        ? rawMediaPaths.map((path) => path.toString()).where((path) => path.isNotEmpty).toSet().toList()
+        : <String>[];
+    if (mediaPaths.isEmpty && mediaPath.isNotEmpty) mediaPaths.add(mediaPath);
     final audioUrl = record['audio_url']?.toString() ?? '';
 
     return Scaffold(
@@ -240,39 +246,13 @@ class _RecordPageState extends State<_RecordPage> {
             record['summary']?.toString() ?? '',
             style: const TextStyle(fontSize: 16, height: 1.5),
           ),
-          if (record['media_path'] != null && mediaPath.isNotEmpty)
-            FutureBuilder<String>(
-              future: Supabase.instance.client.storage.from('cultural-media')
-                .createSignedUrl(mediaPath, 3600),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) return const Text('Private media is unavailable.');
-                if (!snapshot.hasData) return const Padding(
-                  padding: EdgeInsets.all(16), child: LinearProgressIndicator());
-                final signed = snapshot.data!;
-                final ext = mediaPath.split('.').last.toLowerCase();
-                if (['jpg','jpeg','png','webp'].contains(ext)) {
-                  return Padding(padding: const EdgeInsets.only(top: 18),
-                    child: ClipRRect(borderRadius: BorderRadius.circular(16),
-                      child: Image.network(signed, fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Text('Image unavailable.'))));
-                }
-                if (ext == 'mp3' || ext == 'm4a' || ext == 'wav' || ext == 'ogg') {
-                  return Card(child: ListTile(
-                    leading: const Icon(Icons.headphones_rounded),
-                    title: const Text('Listen to contribution'),
-                    trailing: IconButton(
-                      icon: Icon(_playing ? Icons.pause_circle : Icons.play_circle),
-                      onPressed: () => _toggleAudio(signed),
-                    ),
-                  ));
-                }
-                return ListTile(
-                  leading: const Icon(Icons.picture_as_pdf),
-                  title: const Text('PDF attachment'),
-                  subtitle: const Text('Private document attached to this record.'),
-                );
-              },
-            ),
+          if (mediaPaths.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            const Text('Attachments', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            for (final path in mediaPaths)
+              _ArchiveAttachment(storagePath: path),
+          ],
           if (audioUrl.startsWith('https://')) ...[
             const SizedBox(height: 16),
             Card(
@@ -317,6 +297,149 @@ class _RecordPageState extends State<_RecordPage> {
   }
 }
 
+class _ArchiveAttachment extends StatelessWidget {
+  const _ArchiveAttachment({required this.storagePath});
+  final String storagePath;
+
+  @override
+  Widget build(BuildContext context) {
+    final extension = storagePath.split('.').last.toLowerCase();
+    final name = storagePath.split('/').last;
+    return FutureBuilder<String>(
+      future: Supabase.instance.client.storage
+          .from('cultural-media').createSignedUrl(storagePath, 3600),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return ListTile(
+            leading: const Icon(Icons.attach_file_rounded),
+            title: Text(name),
+            subtitle: const Text('Attachment unavailable.'),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: LinearProgressIndicator(),
+          );
+        }
+        final signedUrl = snapshot.data!;
+        if (['jpg', 'jpeg', 'png', 'webp'].contains(extension)) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.network(
+                signedUrl,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => ListTile(
+                  leading: const Icon(Icons.image_not_supported_outlined),
+                  title: Text(name),
+                  subtitle: const Text('Image preview unavailable.'),
+                ),
+              ),
+            ),
+          );
+        }
+        if (['mp3', 'm4a', 'wav', 'ogg'].contains(extension)) {
+          return _ArchiveAudioAttachment(url: signedUrl, name: name);
+        }
+        if (extension == 'pdf' || extension == 'docx') {
+          final mimeType = extension == 'pdf'
+              ? 'application/pdf'
+              : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+          return Card(
+            child: ListTile(
+              leading: Icon(extension == 'pdf'
+                  ? Icons.picture_as_pdf_outlined
+                  : Icons.description_outlined),
+              title: Text(name),
+              subtitle: Text(extension.toUpperCase()),
+              trailing: const Icon(Icons.open_in_new_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => CommunityDocumentReaderPage(
+                  bucket: 'cultural-media',
+                  document: {
+                    'id': storagePath.hashCode.toString(),
+                    'title': name,
+                    'file_name': name,
+                    'storage_path': storagePath,
+                    'mime_type': mimeType,
+                  },
+                ),
+              )),
+            ),
+          );
+        }
+        return ListTile(
+          leading: const Icon(Icons.attach_file_rounded),
+          title: Text(name),
+          subtitle: const Text('This attachment format cannot be previewed in the app.'),
+        );
+      },
+    );
+  }
+}
+
+class _ArchiveAudioAttachment extends StatefulWidget {
+  const _ArchiveAudioAttachment({required this.url, required this.name});
+  final String url;
+  final String name;
+
+  @override
+  State<_ArchiveAudioAttachment> createState() => _ArchiveAudioAttachmentState();
+}
+
+class _ArchiveAudioAttachmentState extends State<_ArchiveAudioAttachment> {
+  final AudioPlayer _player = AudioPlayer();
+  StreamSubscription<void>? _completion;
+  bool _playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _completion = _player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = false);
+    });
+  }
+
+  Future<void> _toggle() async {
+    try {
+      if (_playing) {
+        await _player.pause();
+        if (mounted) setState(() => _playing = false);
+      } else {
+        await _player.play(UrlSource(widget.url));
+        if (mounted) setState(() => _playing = true);
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This audio attachment could not be played.')),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _completion?.cancel();
+    _player.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      leading: const Icon(Icons.headphones_rounded),
+      title: Text(widget.name),
+      subtitle: const Text('Audio contribution'),
+      trailing: IconButton(
+        tooltip: _playing ? 'Pause' : 'Play',
+        onPressed: _toggle,
+        icon: Icon(_playing ? Icons.pause_circle : Icons.play_circle),
+      ),
+    ),
+  );
+}
+
 class _ContributionDialog extends StatefulWidget {
   const _ContributionDialog();
   @override
@@ -332,6 +455,7 @@ String _mimeType(String extension) => switch (extension) {
   'wav' => 'audio/wav',
   'ogg' => 'audio/ogg',
   'pdf' => 'application/pdf',
+  'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   _ => 'application/octet-stream',
 };
 
@@ -354,7 +478,7 @@ class _ContributionDialogState extends State<_ContributionDialog> {
       final files = await FilePicker.pickFiles(
         type: FileType.custom,
         allowMultiple: true,
-        allowedExtensions: ['jpg','jpeg','png','webp','mp3','m4a','wav','ogg','pdf'],
+        allowedExtensions: ['jpg','jpeg','png','webp','mp3','m4a','wav','ogg','pdf','docx'],
       );
       if (files.isEmpty || !mounted) return;
       if (files.length > 10) {
