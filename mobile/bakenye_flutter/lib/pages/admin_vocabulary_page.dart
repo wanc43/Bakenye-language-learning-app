@@ -48,7 +48,11 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
     final speaker = entry['speaker_name']?.toString() ?? 'Not supplied';
     final status = entry['review_status']?.toString() ?? 'pending';
     final audio = entry['audio_url'] == null ? 'No audio' : 'Audio linked';
-    return '$gloss\nSpeaker: $speaker · $status · $audio';
+    final storagePath = entry['storage_path']?.toString();
+    final pathLabel = storagePath == null || storagePath.isEmpty
+        ? ''
+        : '\nStorage path: $storagePath';
+    return '$gloss\nSpeaker: $speaker · $status · $audio$pathLabel';
   }
 
   String? _required(String? value) =>

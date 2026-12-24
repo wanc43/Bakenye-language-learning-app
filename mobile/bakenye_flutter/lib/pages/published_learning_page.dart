@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -428,6 +431,12 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                 semanticLabel: 'Audio unavailable'),
           ),
         );
+      case 'audio':
+        return _LessonAudioBlock(
+          title: block['title']?.toString() ?? 'Listen to the recording',
+          storagePath: block['storage_path']?.toString() ?? '',
+          audioUrl: block['audio_url']?.toString() ?? '',
+        );
       case 'image':
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -527,6 +536,90 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
               ],
             );
           },
+        ),
+      );
+}
+
+class _LessonAudioBlock extends StatefulWidget {
+  const _LessonAudioBlock({
+    required this.title,
+    required this.storagePath,
+    required this.audioUrl,
+  });
+
+  final String title;
+  final String storagePath;
+  final String audioUrl;
+
+  @override
+  State<_LessonAudioBlock> createState() => _LessonAudioBlockState();
+}
+
+class _LessonAudioBlockState extends State<_LessonAudioBlock> {
+  final _player = AudioPlayer();
+  late final StreamSubscription<void> _completionSubscription;
+  bool _playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _completionSubscription = _player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = false);
+    });
+  }
+
+  Future<void> _play() async {
+    if (_playing) return;
+    if (Supabase.instance.client.auth.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in to play approved lesson recordings.')),
+      );
+      return;
+    }
+    setState(() => _playing = true);
+    try {
+      final path = widget.storagePath.trim();
+      final directUrl = widget.audioUrl.trim();
+      final url = path.isNotEmpty
+          ? await Supabase.instance.client.storage
+              .from('learning-audio')
+              .createSignedUrl(path, 300)
+          : directUrl;
+      if (!url.startsWith('https://')) {
+        throw StateError('No valid audio source is configured.');
+      }
+      if (!mounted) return;
+      await _player.stop();
+      await _player.play(UrlSource(url));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _playing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This lesson recording is unavailable.')),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _completionSubscription.cancel();
+    _player.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+        elevation: 0,
+        color: const Color(0xFFF1F3F7),
+        child: ListTile(
+          leading: const Icon(Icons.headphones_rounded),
+          title: Text(widget.title),
+          subtitle: const Text('Reviewed lesson audio'),
+          trailing: IconButton(
+            tooltip: _playing ? 'Playing' : 'Play recording',
+            onPressed: _playing ? null : _play,
+            icon: Icon(_playing ? Icons.graphic_eq : Icons.play_arrow_rounded),
+          ),
         ),
       );
 }
