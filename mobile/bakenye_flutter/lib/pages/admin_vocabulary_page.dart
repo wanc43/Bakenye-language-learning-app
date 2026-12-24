@@ -101,7 +101,7 @@ class _AdminVocabularyPageState extends State<AdminVocabularyPage> {
                     if (files.isEmpty || !dialogContext.mounted) return;
                     final file = files.single;
                     final bytes = await file.readAsBytes();
-                    if (file.size > 5 * 1024 * 1024 || file.size == 0 || bytes.isEmpty) {
+                    if (bytes.length > 5 * 1024 * 1024 || bytes.isEmpty) {
                       ScaffoldMessenger.of(dialogContext).showSnackBar(
                         const SnackBar(content: Text('Choose a non-empty audio file up to 5 MB.')),
                       );
