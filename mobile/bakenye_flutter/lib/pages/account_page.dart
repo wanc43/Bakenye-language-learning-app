@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/learning_progress.dart';
 import '../services/learning_repository.dart';
 import 'admin_dashboard_page.dart';
+import 'admin_console_page.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key, required this.supabaseConfigured});
@@ -162,19 +163,38 @@ class _AccountPageState extends State<AccountPage> {
                         if (!active || !{'admin', 'super_admin', 'historian'}.contains(role)) {
                           return const SizedBox.shrink();
                         }
-                        return Card(
-                          elevation: 0,
-                          child: ListTile(
-                            leading: const Icon(Icons.admin_panel_settings_outlined),
-                            title: const Text('Learning administration'),
-                            subtitle: Text('Signed in with ' + role! + ' access'),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const AdminDashboardPage(),
+                        return Column(
+                          children: [
+                            if ({'admin', 'super_admin'}.contains(role))
+                              Card(
+                                elevation: 0,
+                                child: ListTile(
+                                  leading: const Icon(Icons.admin_panel_settings_outlined),
+                                  title: const Text('Community & archive moderation'),
+                                  subtitle: Text('Signed in with ' + role! + ' access'),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => const AdminConsolePage(),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Card(
+                              elevation: 0,
+                              child: ListTile(
+                                leading: const Icon(Icons.school_outlined),
+                                title: const Text('Learning administration'),
+                                subtitle: Text('Signed in with ' + role! + ' access'),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const AdminDashboardPage(),
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         );
                       },
                     ),
