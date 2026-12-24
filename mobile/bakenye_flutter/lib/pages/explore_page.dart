@@ -32,7 +32,7 @@ class _ExplorePageState extends State<ExplorePage> {
   Future<List<Map<String, dynamic>>> _load() async {
     if (!widget.supabaseConfigured) return [];
     final rows = await Supabase.instance.client.from('cultural_records')
-      .select('id, record_type, title, summary, body, contributor_display_name, contributor_role, source_attribution, audio_url, media_url, media_path, language_code, source_reference')
+      .select('id, record_type, title, summary, body, contributor_display_name, contributor_role, source_attribution, audio_url, media_url, media_path, media_paths, collection_key, language_code, source_reference')
       .eq('is_published', true).eq('review_status', 'approved')
       .eq('permission_confirmed', true).order('published_at', ascending: false).limit(50);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
