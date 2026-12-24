@@ -893,8 +893,3 @@ class _FeatureCard extends StatelessWidget {
   }
 }
 
-void _showNotice(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message)),
-  );
-}
