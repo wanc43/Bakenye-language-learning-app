@@ -243,7 +243,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     title.dispose();
     summary.dispose();
     reading.dispose();
-    vocabularyText.dispose();
     audioPath.dispose();
   }
 
@@ -441,6 +440,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     title.dispose();
     summary.dispose();
     reading.dispose();
+    vocabularyText.dispose();
     audioPath.dispose();
     imageUrl.dispose();
   }
