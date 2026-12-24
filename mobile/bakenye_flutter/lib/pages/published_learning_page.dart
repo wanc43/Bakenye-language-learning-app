@@ -499,6 +499,12 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
             final exercises = snapshot.data ?? const <MobileLearningExercise>[];
             final hasUnsupported = exercises.any((exercise) =>
                 exercise.type != 'multiple_choice' && exercise.type != 'true_false');
+            final answeredCount = exercises
+                .where((exercise) => (_answers[exercise.id] ?? '').isNotEmpty)
+                .length;
+            final answerProgress = exercises.isEmpty
+                ? 0.0
+                : answeredCount / exercises.length;
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -514,9 +520,52 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     const _InfoMessage(
                       text: 'An unconfirmed attempt is saved on this device. Retrying uses the same request ID, so a completed server submission will not be counted twice.',
                     ),
-                  const Text('Practice',
-                      style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold,
-                          color: Color(0xFF142B45))),
+                  Card(
+                    elevation: 0,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text('Practice',
+                                  style: TextStyle(
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF142B45))),
+                              Text(
+                                '\$answeredCount/\${exercises.length} answered',
+                                style: const TextStyle(
+                                    color: Color(0xFF667085),
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: LinearProgressIndicator(
+                              value: answerProgress,
+                              minHeight: 8,
+                              backgroundColor: const Color(0xFFE8ECF2),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                  Color(0xFFD6A84F)),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            answeredCount == exercises.length
+                                ? 'All questions answered. Submit when you are ready.'
+                                : 'Answer each question to complete this practice.',
+                            style: const TextStyle(
+                                color: Color(0xFF667085), fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 10),
                   for (final exercise in exercises)
                     _ExerciseCard(
