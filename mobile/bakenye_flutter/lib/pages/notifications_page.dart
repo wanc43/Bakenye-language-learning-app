@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class NotificationsPage extends StatefulWidget {
-  const NotificationsPage({super.key, required this.supabaseConfigured});
+  const NotificationsPage({super.key, required this.supabaseConfigured, this.onOpenSection});
   final bool supabaseConfigured;
+  final ValueChanged<int>? onOpenSection;
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
 }
@@ -28,6 +29,32 @@ class _NotificationsPageState extends State<NotificationsPage> {
         .order('created_at', ascending: false)
         .limit(100);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  int? _destinationFor(Map<String, dynamic> item) {
+    final type = (item['notification_type'] ?? '').toString().toLowerCase();
+    if (type.contains('lesson') || type.contains('course') || type.contains('exercise') || type.contains('learning')) return 1;
+    if (type.contains('news') || type.contains('announcement')) return 5;
+    if (type.contains('community') || type.contains('post') || type.contains('comment') || type.contains('message')) return 4;
+    if (type.contains('video') || type.contains('clip')) return 3;
+    if (type.contains('archive') || type.contains('document') || type.contains('cultural')) return 7;
+    if (type.contains('music') || type.contains('audio')) return 6;
+    if (type.contains('explore') || type.contains('heritage')) return 2;
+    return null;
+  }
+
+  Future<void> _openNotification(Map<String, dynamic> item) async {
+    await _markRead(item);
+    if (!mounted) return;
+    final destination = _destinationFor(item);
+    if (destination != null && onOpenSection != null) {
+      Navigator.of(context).pop();
+      onOpenSection!(destination);
+      return;
+    }
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => _NotificationDetailPage(item: item),
+    ));
   }
 
   Future<void> _markRead(Map<String, dynamic> item) async {
@@ -69,12 +96,34 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 title: Text(item['title']?.toString() ?? 'Bakenye update'),
                 subtitle: Text(item['body']?.toString() ?? ''),
                 trailing: item['is_read'] == true ? null : const Icon(Icons.circle, size: 9, color: Colors.blue),
-                onTap: () => _markRead(item),
+                onTap: () => _openNotification(item),
               ),
             );
           },
         );
       },
     ),
+  );
+}
+
+
+class _NotificationDetailPage extends StatelessWidget {
+  const _NotificationDetailPage({required this.item});
+  final Map<String, dynamic> item;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Notification')),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      Icon(Icons.notifications_active_outlined, size: 42, color: Theme.of(context).colorScheme.primary),
+      const SizedBox(height: 18),
+      Text(item['title']?.toString() ?? 'Bakenye update', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      Text(item['body']?.toString() ?? '', style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.6)),
+      if (item['entity_id'] != null) ...[
+        const SizedBox(height: 16),
+        Text('Reference: ${item['entity_id']}', style: Theme.of(context).textTheme.bodySmall),
+      ],
+    ]),
   );
 }
