@@ -289,7 +289,7 @@ class _AccountPageState extends State<AccountPage> {
                     autofillHints: _creatingAccount
                         ? const [AutofillHints.newPassword]
                         : const [AutofillHints.password],
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Password (minimum 8 characters)',
                       border: OutlineInputBorder(),
                       suffixIcon: IconButton(
