@@ -362,13 +362,19 @@ class _ContributionDialogState extends State<_ContributionDialog> {
           content: Text('Choose no more than 10 files per contribution.')));
         return;
       }
+      var totalBytes = 0;
       for (final file in files) {
         final size = file.lengthSync() ?? await file.length();
+        totalBytes += size;
         if (size == 0 || size > 15 * 1024 * 1024) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('${file.name} is empty or exceeds 15 MB.')));
           return;
         }
+      }
+      if (totalBytes > 50 * 1024 * 1024) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The total attachment size cannot exceed 50 MB.')));
+        return;
       }
       setState(() => _attachments = files);
     } catch (_) {
