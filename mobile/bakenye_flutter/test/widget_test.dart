@@ -28,13 +28,15 @@ void main() {
     await tester.tap(find.text('Explore'));
     await tester.pumpAndSettle();
     expect(find.text('Explore Bakenye heritage.'), findsOneWidget);
-    expect(find.text('Digital cultural archives'), findsOneWidget);
+    expect(find.text('Explore collections'), findsOneWidget);
 
     await tester.tap(find.text('Community'));
     await tester.pumpAndSettle();
     expect(find.text('Community spaces'), findsOneWidget);
 
-    await tester.tap(find.text('Lukenye Music'));
+    final musicLink = find.text('Lukenye Music');
+    await tester.ensureVisible(musicLink);
+    await tester.tap(musicLink);
     await tester.pumpAndSettle();
     expect(find.text('Lukenye music & song'), findsOneWidget);
   });
