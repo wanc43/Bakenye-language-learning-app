@@ -345,23 +345,32 @@ class _ContributionDialogState extends State<_ContributionDialog> {
   String _accessLevel = 'community';
   bool _consent = false;
   bool _saving = false;
-  PlatformFile? _attachment;
+  List<PlatformFile> _attachments = [];
+  String? _collectionKey;
   bool _uploading = false;
 
   Future<void> _chooseAttachment() async {
     try {
-      final file = await FilePicker.pickFile(
+      final files = await FilePicker.pickFiles(
         type: FileType.custom,
+        allowMultiple: true,
         allowedExtensions: ['jpg','jpeg','png','webp','mp3','m4a','wav','ogg','pdf'],
       );
-      if (file == null || !mounted) return;
-      final size = file.lengthSync() ?? await file.length();
-      if (size > 15 * 1024 * 1024) {
+      if (files.isEmpty || !mounted) return;
+      if (files.length > 10) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Files must be 15 MB or smaller.')));
+          content: Text('Choose no more than 10 files per contribution.')));
         return;
       }
-      setState(() => _attachment = file);
+      for (final file in files) {
+        final size = file.lengthSync() ?? await file.length();
+        if (size == 0 || size > 15 * 1024 * 1024) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('${file.name} is empty or exceeds 15 MB.')));
+          return;
+        }
+      }
+      setState(() => _attachments = files);
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -373,51 +382,72 @@ class _ContributionDialogState extends State<_ContributionDialog> {
   void dispose() { _title.dispose(); _content.dispose(); _name.dispose(); _source.dispose(); super.dispose(); }
 
   Future<void> _submit() async {
-    if (!_consent || _title.text.trim().length < 3 || _content.text.trim().length < 20) return;
-    setState(() { _saving = true; _uploading = _attachment != null; });
-    String? uploadedPath;
+    if (!_consent || _collectionKey == null || _title.text.trim().length < 3 || _content.text.trim().length < 20) return;
+    setState(() { _saving = true; _uploading = _attachments.isNotEmpty; });
+    final uploadedPaths = <String>[];
     try {
       final db = Supabase.instance.client;
       final user = db.auth.currentUser!;
-      String? mediaPath;
-      if (_attachment != null) {
-        final file = _attachment!;
+      for (var index = 0; index < _attachments.length; index++) {
+        final file = _attachments[index];
         final bytes = await file.readAsBytes();
-        if (bytes.length > 15 * 1024 * 1024) {
-          throw StateError('Files must be 15 MB or smaller.');
+        if (bytes.isEmpty || bytes.length > 15 * 1024 * 1024) {
+          throw StateError('Each attachment must be non-empty and no larger than 15 MB.');
         }
         final extension = (file.extension ?? 'bin').toLowerCase();
-        final path = '${user.id}/${DateTime.now().microsecondsSinceEpoch}.$extension';
+        final path = '${user.id}/${DateTime.now().microsecondsSinceEpoch}_${index}.$extension';
         await db.storage.from('cultural-media').uploadBinary(
           path, bytes,
           fileOptions: FileOptions(contentType: _mimeType(extension), upsert: false),
         );
-        mediaPath = path;
-        uploadedPath = path;
+        uploadedPaths.add(path);
       }
       await db.from('cultural_submissions').insert({
-        'submitted_by': user.id, 'submission_type': _type,
-        'title': _title.text.trim(), 'content': _content.text.trim(),
+        'submitted_by': user.id,
+        'submission_type': _type,
+        'collection_key': _collectionKey,
+        'title': _title.text.trim(),
+        'content': _content.text.trim(),
         'contributor_display_name': _name.text.trim().isEmpty ? null : _name.text.trim(),
-        'contributor_role': _role, 'source_attribution': _source.text.trim(),
-        'permission_confirmed': true, 'review_status': 'pending',
+        'contributor_role': _role,
+        'source_attribution': _source.text.trim(),
+        'permission_confirmed': true,
+        'review_status': 'pending',
         'access_level': _accessLevel,
-        'media_path': mediaPath,
+        'media_path': uploadedPaths.isEmpty ? null : uploadedPaths.first,
+        'media_paths': uploadedPaths,
       });
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
-      if (uploadedPath != null) {
-        try { await Supabase.instance.client.storage.from('cultural-media').remove([uploadedPath]); } catch (_) {}
+      if (uploadedPaths.isNotEmpty) {
+        try { await Supabase.instance.client.storage.from('cultural-media').remove(uploadedPaths); } catch (_) {}
       }
-      if (mounted) { setState(() { _saving = false; _uploading = false; }); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Submission failed. Check your connection and try again.'))); }
+      if (mounted) {
+        setState(() { _saving = false; _uploading = false; });
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Submission failed. Check your connection and try again.')));
+      }
     }
   }
-
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Contribute to the archive'),
     content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _title, maxLength: 180, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Title')),
+      DropdownButtonFormField<String>(
+        value: _collectionKey,
+        decoration: const InputDecoration(labelText: 'Choose archive collection'),
+        items: const [
+          DropdownMenuItem(value: 'history', child: Text('History & origins')),
+          DropdownMenuItem(value: 'traditions', child: Text('Traditions & practices')),
+          DropdownMenuItem(value: 'oral_history', child: Text('Oral histories')),
+          DropdownMenuItem(value: 'language', child: Text('Lukenye language')),
+          DropdownMenuItem(value: 'music', child: Text('Music & songs')),
+          DropdownMenuItem(value: 'photographs', child: Text('Photographs & visual records')),
+          DropdownMenuItem(value: 'community_stories', child: Text('Community stories')),
+        ],
+        onChanged: _saving ? null : (value) => setState(() => _collectionKey = value),
+      ),
       DropdownButtonFormField<String>(value: _type, decoration: const InputDecoration(labelText: 'Contribution type'), items: const [
         DropdownMenuItem(value: 'article', child: Text('Cultural article')),
         DropdownMenuItem(value: 'oral_history', child: Text('Oral history')),
@@ -456,13 +486,13 @@ class _ContributionDialogState extends State<_ContributionDialog> {
       OutlinedButton.icon(
         onPressed: _saving ? null : _chooseAttachment,
         icon: const Icon(Icons.attach_file_rounded),
-        label: Text(_attachment == null ? 'Attach photo, audio or PDF (15 MB max)' : _attachment!.name),
+        label: Text(_attachments.isEmpty ? 'Attach files · up to 10 (15 MB each)' : '${_attachments.length} file(s) selected'),
       ),
       if (_uploading) const LinearProgressIndicator(),
     ]))),
     actions: [
       TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-      FilledButton(onPressed: _saving || !_consent || _title.text.trim().length < 3 || _content.text.trim().length < 20 ? null : _submit, child: Text(_saving ? 'Submitting…' : 'Submit for review')),
+      FilledButton(onPressed: _saving || !_consent || _collectionKey == null || _title.text.trim().length < 3 || _content.text.trim().length < 20 ? null : _submit, child: Text(_saving ? 'Submitting…' : 'Submit for review')),
     ],
   );
 }
