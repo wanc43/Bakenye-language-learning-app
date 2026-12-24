@@ -135,82 +135,124 @@ class _VideosPageState extends State<VideosPage> {
     }
     final title = TextEditingController();
     final caption = TextEditingController();
-    PlatformFile? selectedFile;
+    List<PlatformFile> selectedFiles = [];
+    String? collectionKey;
     bool permissionConfirmed = false;
     final accepted = await showDialog<bool>(context: context, builder: (dialogContext) =>
       StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
-        title: const Text('Submit a community clip'),
-        content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, maxLength: 120, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Clip title')),
-          TextField(controller: caption, maxLength: 1200, maxLines: 3, decoration: const InputDecoration(labelText: 'Caption (optional)')),
+        title: const Text('Submit community clips'),
+        content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: title, maxLength: 120, onChanged: (_) => setDialogState(() {}),
+            decoration: const InputDecoration(labelText: 'Submission title')),
+          TextField(controller: caption, maxLength: 1200, maxLines: 3,
+            decoration: const InputDecoration(labelText: 'Caption (optional)')),
+          DropdownButtonFormField<String>(
+            value: collectionKey,
+            decoration: const InputDecoration(labelText: 'Choose video collection'),
+            items: const [
+              DropdownMenuItem(value: 'history', child: Text('History & origins')),
+              DropdownMenuItem(value: 'traditions', child: Text('Traditions & practices')),
+              DropdownMenuItem(value: 'language', child: Text('Lukenye language')),
+              DropdownMenuItem(value: 'music', child: Text('Music & songs')),
+              DropdownMenuItem(value: 'events', child: Text('Events & gatherings')),
+              DropdownMenuItem(value: 'community_stories', child: Text('Community stories')),
+            ],
+            onChanged: (value) => setDialogState(() => collectionKey = value),
+          ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () async {
-              final file = await FilePicker.pickFile(type: FileType.video);
-              if (file == null) return;
-              final ext = (file.extension ?? '').toLowerCase();
-              final size = file.lengthSync() ?? await file.length();
-              if (!['mp4','webm','mov'].contains(ext) || size > 6 * 1024 * 1024) {
+              final files = await FilePicker.pickFiles(type: FileType.video, allowMultiple: true);
+              if (files.isEmpty) return;
+              if (files.length > 5) {
                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Choose an MP4, WebM or MOV video up to 6 MB.')));
+                  const SnackBar(content: Text('Choose no more than 5 videos per submission.')));
                 return;
               }
-              setDialogState(() => selectedFile = file);
+              for (final file in files) {
+                final ext = (file.extension ?? '').toLowerCase();
+                final size = file.lengthSync() ?? await file.length();
+                if (!['mp4','webm','mov'].contains(ext) || size == 0 || size > 6 * 1024 * 1024) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('${file.name} must be MP4, WebM or MOV and no larger than 6 MB.')));
+                  return;
+                }
+              }
+              setDialogState(() => selectedFiles = files);
             },
             icon: const Icon(Icons.video_file_outlined),
-            label: Text(selectedFile?.name ?? 'Choose video · 6 MB max'),
+            label: Text(selectedFiles.isEmpty ? 'Choose videos · up to 5 (6 MB each)' : '${selectedFiles.length} video(s) selected'),
           ),
+          if (selectedFiles.isNotEmpty)
+            Align(alignment: Alignment.centerLeft, child: Text(
+              selectedFiles.map((file) => file.name).join('\n'),
+              style: Theme.of(context).textTheme.bodySmall,
+            )),
           const SizedBox(height: 8),
           const Text('Clips stay private until approved. Do not show addresses, phone numbers, school details or private information without permission. If you are under 18, involve a trusted adult before uploading.',
             style: TextStyle(fontSize: 12, height: 1.4)),
           CheckboxListTile(contentPadding: EdgeInsets.zero, value: permissionConfirmed,
             onChanged: (value) => setDialogState(() => permissionConfirmed = value ?? false),
             controlAffinity: ListTileControlAffinity.leading,
-            title: const Text('I have permission to share this clip and confirm it respects other people’s privacy.')),
-        ])),
+            title: const Text('I have permission to share these clips and confirm they respect other people’s privacy.')),
+        ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: title.text.trim().length < 3 || selectedFile == null || !permissionConfirmed
+          FilledButton(onPressed: title.text.trim().length < 3 || selectedFiles.isEmpty ||
+              collectionKey == null || !permissionConfirmed
             ? null : () => Navigator.pop(dialogContext, true), child: const Text('Submit for review')),
         ],
       )));
-    if (accepted != true || selectedFile == null) {
-      title.dispose(); caption.dispose(); return;
+    if (accepted != true) {
+      title.dispose();
+      caption.dispose();
+      return;
     }
+    final uploadedPaths = <String>[];
     try {
       final db = Supabase.instance.client;
-      final file = selectedFile!;
-      final ext = (file.extension ?? 'mp4').toLowerCase();
-      final path = '${user.id}/${DateTime.now().microsecondsSinceEpoch}.$ext';
-      final bytes = await file.readAsBytes();
-      await db.storage.from('community-videos').uploadBinary(path, bytes,
-        fileOptions: FileOptions(contentType: switch (ext) {
-          'webm' => 'video/webm', 'mov' => 'video/quicktime', _ => 'video/mp4',
-        }, upsert: false));
-      try {
-        await db.from('video_clips').insert({
-          'title': title.text.trim(), 'caption': caption.text.trim(),
-          'storage_path': path, 'created_by': user.id,
-          'review_status': 'pending', 'is_published': false,
+      final rows = <Map<String, dynamic>>[];
+      for (var index = 0; index < selectedFiles.length; index++) {
+        final file = selectedFiles[index];
+        final ext = (file.extension ?? 'mp4').toLowerCase();
+        final bytes = await file.readAsBytes();
+        if (bytes.isEmpty || bytes.length > 6 * 1024 * 1024) {
+          throw StateError('Each video must be non-empty and no larger than 6 MB.');
+        }
+        final path = '${user.id}/${DateTime.now().microsecondsSinceEpoch}_${index}.$ext';
+        await db.storage.from('community-videos').uploadBinary(path, bytes,
+          fileOptions: FileOptions(contentType: switch (ext) {
+            'webm' => 'video/webm', 'mov' => 'video/quicktime', _ => 'video/mp4',
+          }, upsert: false));
+        uploadedPaths.add(path);
+        rows.add({
+          'title': selectedFiles.length == 1 ? title.text.trim() : '${title.text.trim()} · ${file.name}',
+          'caption': caption.text.trim(),
+          'collection_key': collectionKey,
+          'storage_path': path,
+          'created_by': user.id,
+          'review_status': 'pending',
+          'is_published': false,
           'permission_confirmed': true,
         });
-      } catch (_) {
-        await db.storage.from('community-videos').remove([path]);
-        rethrow;
       }
+      await db.from('video_clips').insert(rows);
       if (mounted) {
         setState(() => _myClips = _loadMyClips());
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Clip submitted. Its status is available under My submissions.')));
+          SnackBar(content: Text('${rows.length} clip(s) submitted. They remain private until approved.')));
       }
     } catch (_) {
+      if (uploadedPaths.isNotEmpty) {
+        try { await Supabase.instance.client.storage.from('community-videos').remove(uploadedPaths); } catch (_) {}
+      }
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Video upload failed. Check your connection and try again.')));
     } finally {
-      title.dispose(); caption.dispose();
+      title.dispose();
+      caption.dispose();
     }
   }
-
   void _refresh() => setState(() {
     _activeIndex = 0;
     _clips = _loadClips();
