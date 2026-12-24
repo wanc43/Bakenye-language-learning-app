@@ -288,7 +288,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             : storedLukenye;
         final status = block['lukenye_status']?.toString() ?? 'pending';
         return '${block['term'] ?? ''} | ${block['translation'] ?? ''} | $lukenye | $status';
-      }).join('\\n'),
+      }).join('\n'),
     );
     final audioPath = TextEditingController(
       text: audioBlock?['storage_path']?.toString() ?? '',
@@ -317,7 +317,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               ),
               maxLines: 5,
               validator: (value) {
-                for (final line in (value ?? '').split('\\n')) {
+                for (final line in (value ?? '').split('\n')) {
                   if (line.trim().isEmpty) continue;
                   final parts = line.split('|');
                   if (parts.length < 2 || parts.first.trim().isEmpty) {
@@ -383,7 +383,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         final text = reading.text.trim();
         final image = imageUrl.text.trim();
         final updatedVocabulary = vocabularyText.text
-            .split('\\n')
+            .split('\n')
             .map((line) => line.trim())
             .where((line) => line.isNotEmpty)
             .map((line) {
