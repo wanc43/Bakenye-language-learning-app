@@ -20,25 +20,26 @@ void main() {
     final courses = await repository.getPublishedCourses();
     expect(courses, isNotEmpty);
 
-    var lessonCount = 0;
-    var exerciseCount = 0;
-    for (final course in courses) {
-      final lessons = await repository.getPublishedLessons(course.id);
-      expect(lessons, isNotEmpty);
-      lessonCount += lessons.length;
+    final lessonGroups = await Future.wait(
+      courses.map((course) => repository.getPublishedLessons(course.id)),
+    );
+    final lessons = lessonGroups.expand((group) => group).toList(growable: false);
+    expect(lessons, isNotEmpty);
 
-      for (final lesson in lessons) {
-        final exercises = await repository.getPublishedExercises(lesson.id);
-        expect(exercises, isNotEmpty);
-        exerciseCount += exercises.length;
-        for (final exercise in exercises) {
-          expect(exercise.options, isNotEmpty);
-        }
-      }
+    final exerciseGroups = <List<MobileLearningExercise>>[];
+    for (var offset = 0; offset < lessons.length; offset += 8) {
+      final batch = lessons.skip(offset).take(8);
+      exerciseGroups.addAll(await Future.wait(
+        batch.map((lesson) => repository.getPublishedExercises(lesson.id)),
+      ));
     }
-
-    expect(lessonCount, greaterThanOrEqualTo(1));
-    expect(exerciseCount, greaterThanOrEqualTo(1));
+    expect(exerciseGroups.length, lessons.length);
+    expect(exerciseGroups.every((group) => group.isNotEmpty), isTrue);
+    expect(
+      exerciseGroups.expand((group) => group)
+          .every((exercise) => exercise.options.isNotEmpty),
+      isTrue,
+    );
   }, timeout: const Timeout(Duration(seconds: 45)));
 
   test('beginner bridge course exposes all 25 lessons and practice questions', () async {
