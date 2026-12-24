@@ -116,7 +116,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
   });
 
   List<Widget> _pages() => [
-    if (_visitedIndices.contains(0)) const HomePage() else const SizedBox.shrink(),
+    if (_visitedIndices.contains(0)) HomePage(onOpenLearn: () => _selectTab(1)) else const SizedBox.shrink(),
     if (_visitedIndices.contains(1)) LearningPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
     if (_visitedIndices.contains(2)) ExplorePage(
       supabaseConfigured: widget.supabaseConfigured,
@@ -255,7 +255,9 @@ class _NotificationAction extends StatelessWidget {
 }
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.onOpenLearn});
+
+  final VoidCallback onOpenLearn;
 
   @override
   Widget build(BuildContext context) {
@@ -301,17 +303,15 @@ class HomePage extends StatelessWidget {
         const SizedBox(height: 12),
         const _FeatureCard(
           icon: Icons.menu_book_rounded,
-          title: 'Lukenye learning',
-          subtitle: 'Try sample courses and interactive practice activities.',
-          tag: 'DEMO',
+          title: 'Learn Lukenye',
+          subtitle: 'Beginner lessons with clearly labelled Luganda bridge references while Lukenye forms await speaker verification.',
+          tag: 'LEARN',
         ),
         const SizedBox(height: 8),
         FilledButton.icon(
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const DemoLearningPage(),
-          )),
+          onPressed: onOpenLearn,
           icon: const Icon(Icons.play_arrow_rounded),
-          label: const Text('Explore demo lessons'),
+          label: const Text('Open Learn Lukenye'),
         ),
         const SizedBox(height: 12),
         const _FeatureCard(
