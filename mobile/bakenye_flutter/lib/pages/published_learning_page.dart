@@ -422,6 +422,10 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
           ),
         );
       case 'vocabulary':
+        final lukenyeStatus = block['lukenye_status']?.toString() ?? 'pending';
+        final lukenyeValue = lukenyeStatus == 'verified'
+            ? block['lukenye_text']?.toString() ?? ''
+            : 'Awaiting native-speaker verification';
         return Card(
           elevation: 0,
           child: ListTile(
@@ -430,7 +434,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Luganda reference: ${block['translation']?.toString() ?? 'Not supplied'}'),
-                Text('Lukenye: ${block['lukenye_text']?.toString() ?? 'Awaiting native-speaker verification'}'),
+                Text('Lukenye: $lukenyeValue${lukenyeStatus == 'verified' ? ' · verified' : ' · pending speaker review'}'),
               ],
             ),
             trailing: const Icon(Icons.volume_off_outlined,
