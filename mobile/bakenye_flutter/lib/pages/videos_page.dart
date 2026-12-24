@@ -38,7 +38,7 @@ class _VideosPageState extends State<VideosPage> {
     if (user == null) return [];
     final rows = await Supabase.instance.client
         .from('video_clips')
-        .select('id,title,caption,review_status,is_published,created_at')
+        .select('id,title,caption,collection_key,review_status,is_published,created_at')
         .eq('created_by', user.id)
         .order('created_at', ascending: false)
         .limit(30);
@@ -460,6 +460,19 @@ class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
             ],
           ]),
         )),
+        if (controller?.value.isInitialized == true)
+          Positioned(left: 16, right: 16, bottom: 12, child: SafeArea(
+            child: VideoProgressIndicator(
+              controller!,
+              allowScrubbing: true,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              colors: const VideoProgressColors(
+                playedColor: Colors.white,
+                bufferedColor: Colors.white54,
+                backgroundColor: Colors.white24,
+              ),
+            ),
+          )),
         Positioned(right: 14, bottom: 34, child: SafeArea(
           child: Column(children: [
             IconButton.filledTonal(
