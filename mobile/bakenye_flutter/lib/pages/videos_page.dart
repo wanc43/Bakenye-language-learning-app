@@ -493,9 +493,103 @@ class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
               icon: Icon(controller?.value.isPlaying == true ? Icons.pause_rounded : Icons.play_arrow_rounded),
               tooltip: controller?.value.isPlaying == true ? 'Pause' : 'Play',
             ),
+            const SizedBox(height: 12),
+            IconButton.filledTonal(
+              tooltip: 'Open fullscreen player',
+              onPressed: controller == null || !controller.value.isInitialized
+                  ? null
+                  : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => _FullscreenVideoPage(controller: controller),
+                      )),
+              icon: const Icon(Icons.fullscreen_rounded),
+            ),
           ]),
         )),
       ]),
     );
   }
+}
+
+
+class _FullscreenVideoPage extends StatelessWidget {
+  const _FullscreenVideoPage({required this.controller});
+  final VideoPlayerController controller;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.black,
+    appBar: AppBar(
+      backgroundColor: Colors.black,
+      foregroundColor: Colors.white,
+      title: const Text('Bakenye video'),
+    ),
+    body: SafeArea(
+      child: Center(
+        child: ValueListenableBuilder<VideoPlayerValue>(
+          valueListenable: controller,
+          builder: (context, value, _) => Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (value.isInitialized)
+                AspectRatio(
+                  aspectRatio: value.aspectRatio,
+                  child: VideoPlayer(controller),
+                )
+              else
+                const CircularProgressIndicator(),
+              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: VideoProgressIndicator(
+                  controller,
+                  allowScrubbing: true,
+                  colors: const VideoProgressColors(
+                    playedColor: Colors.white,
+                    bufferedColor: Colors.white54,
+                    backgroundColor: Colors.white24,
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    color: Colors.white,
+                    tooltip: 'Back 10 seconds',
+                    onPressed: () => controller.seekTo(
+                      value.position - const Duration(seconds: 10) < Duration.zero
+                          ? Duration.zero
+                          : value.position - const Duration(seconds: 10),
+                    ),
+                    icon: const Icon(Icons.replay_10_rounded),
+                  ),
+                  IconButton(
+                    color: Colors.white,
+                    tooltip: value.isPlaying ? 'Pause' : 'Play',
+                    onPressed: () => value.isPlaying ? controller.pause() : controller.play(),
+                    icon: Icon(value.isPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, size: 42),
+                  ),
+                  IconButton(
+                    color: Colors.white,
+                    tooltip: 'Forward 10 seconds',
+                    onPressed: () {
+                      final target = value.position + const Duration(seconds: 10);
+                      controller.seekTo(target > value.duration ? value.duration : target);
+                    },
+                    icon: const Icon(Icons.forward_10_rounded),
+                  ),
+                ],
+              ),
+              IconButton(
+                color: Colors.white,
+                tooltip: value.volume == 0 ? 'Unmute' : 'Mute',
+                onPressed: () => controller.setVolume(value.volume == 0 ? 1 : 0),
+                icon: Icon(value.volume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
