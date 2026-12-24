@@ -1,3 +1,4 @@
+import 'demo_preview.dart';
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -99,6 +100,7 @@ class _ExplorePageState extends State<ExplorePage> {
         if (_selectedRecordType != null) TextButton(onPressed: () => setState(() => _selectedRecordType = null), child: const Text('All')),
         IconButton(onPressed: () => setState(() => _records = _load()), icon: const Icon(Icons.refresh_rounded)),
       ]),
+      const DemoPreview(section: 'Explore'),
       FutureBuilder<List<Map<String, dynamic>>>(
         future: _records,
         builder: (context, snapshot) {
