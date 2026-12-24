@@ -83,33 +83,37 @@ class BakenyeShell extends StatefulWidget {
 
 class _BakenyeShellState extends State<BakenyeShell> {
   int _selectedIndex = 0;
+  final Set<int> _visitedIndices = {0};
 
   static const _mobileTabs = [0, 1, 2, 4, 8];
 
-  void _selectTab(int index) => setState(() => _selectedIndex = index);
+  void _selectTab(int index) => setState(() {
+    _selectedIndex = index;
+    _visitedIndices.add(index);
+  });
 
   List<Widget> _pages() => [
-    const HomePage(),
-    LearningPage(supabaseConfigured: widget.supabaseConfigured),
-    ExplorePage(
+    if (_visitedIndices.contains(0)) const HomePage() else const SizedBox.shrink(),
+    if (_visitedIndices.contains(1)) LearningPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(2)) ExplorePage(
       supabaseConfigured: widget.supabaseConfigured,
       onOpenMusic: () => _selectTab(6),
-    ),
-    VideosPage(
+    ) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(3)) VideosPage(
       supabaseConfigured: widget.supabaseConfigured,
       isActive: _selectedIndex == 3,
-    ),
-    CommunityPage(
+    ) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(4)) CommunityPage(
       supabaseConfigured: widget.supabaseConfigured,
       onOpenMusic: () => _selectTab(6),
       onOpenVideos: () => _selectTab(3),
       onOpenLibrary: () => _selectTab(7),
       onOpenNews: () => _selectTab(5),
-    ),
-    NewsPage(supabaseConfigured: widget.supabaseConfigured),
-    LukenyeMusicPage(supabaseConfigured: widget.supabaseConfigured),
-    DocumentsPage(supabaseConfigured: widget.supabaseConfigured),
-    ProfilePage(supabaseConfigured: widget.supabaseConfigured),
+    ) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(5)) NewsPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(6)) LukenyeMusicPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(7)) DocumentsPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
+    if (_visitedIndices.contains(8)) ProfilePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
   ];
 
   static const _destinations = <NavigationDestination>[
