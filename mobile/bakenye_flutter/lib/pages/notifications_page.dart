@@ -44,7 +44,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   Future<void> _openNotification(Map<String, dynamic> item) async {
-    await _markRead(item);
+    try {
+      await _markRead(item);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update the read status. Opening the notification anyway.')),
+        );
+      }
+    }
     if (!mounted) return;
     final destination = _destinationFor(item);
     if (destination != null && widget.onOpenSection != null) {
