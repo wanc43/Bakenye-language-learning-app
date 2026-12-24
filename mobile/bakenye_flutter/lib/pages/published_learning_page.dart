@@ -536,7 +536,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                                       fontWeight: FontWeight.bold,
                                       color: Color(0xFF142B45))),
                               Text(
-                                '\$answeredCount/\${exercises.length} answered',
+                                '$answeredCount/${exercises.length} answered',
                                 style: const TextStyle(
                                     color: Color(0xFF667085),
                                     fontWeight: FontWeight.w600),
