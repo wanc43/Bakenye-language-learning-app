@@ -41,6 +41,24 @@ void main() {
     expect(exerciseCount, greaterThanOrEqualTo(1));
   }, timeout: const Timeout(Duration(seconds: 45)));
 
+  test('beginner bridge course exposes all 25 lessons and practice questions', () async {
+    final courses = await repository.getPublishedCourses();
+    final course = courses.firstWhere(
+      (item) => item.slug == 'learn-lukenye-beginner-bridge',
+    );
+    final lessons = await repository.getPublishedLessons(course.id);
+    expect(lessons, hasLength(25));
+
+    for (final lesson in lessons) {
+      expect(lesson.content.any((block) => block['type'] == 'vocabulary'), isTrue);
+      expect(lesson.content.any((block) => block['type'] == 'image'), isTrue);
+      expect(lesson.content.any((block) => block['type'] == 'audio'), isTrue);
+      final exercises = await repository.getPublishedExercises(lesson.id);
+      expect(exercises, hasLength(1));
+      expect(exercises.single.prompt, contains('Luganda reference check'));
+    }
+  }, timeout: const Timeout(Duration(seconds: 45)));
+
   test('anonymous client cannot read protected answer keys', () async {
     await expectLater(
       client.from('learning_answer_keys').select('exercise_id,correct_answer'),
