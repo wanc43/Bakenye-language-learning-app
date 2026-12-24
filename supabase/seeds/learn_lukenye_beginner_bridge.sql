@@ -52,7 +52,7 @@ BEGIN
       jsonb_build_object('type','heading','text',r.unit),
       jsonb_build_object('type','paragraph','text',r.body || E'\n\nLuganda is a temporary reference only, not Lukenye. The Lukenye target is awaiting verification by a fluent Bakenye speaker.'),
       jsonb_build_object('type','vocabulary','term',r.term,'translation',r.translation,
-        'lukenye_text','Awaiting native-speaker verification',
+        'lukenye_text','Awaiting native-speaker verification','lukenye_status','pending',
         'reference_language','Luganda','reference_status','temporary'),
       jsonb_build_object('type','image','alt','Image placeholder — a learning editor can add or remove an approved illustration.'),
       jsonb_build_object('type','audio','title','Pronunciation placeholder — awaiting a speaker-approved recording','storage_path','')
