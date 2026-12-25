@@ -17,7 +17,7 @@ class PublishedAdminMediaSection extends StatelessWidget {
     final rows = targetId == null
         ? await query.isFilter('target_record_id', null)
             .order('published_at', ascending: false).limit(12)
-        : await query.eq('target_record_id', targetId)
+        : await query.eq('target_record_id', targetId!)
             .order('published_at', ascending: false).limit(12);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
