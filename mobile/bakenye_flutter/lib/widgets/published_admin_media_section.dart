@@ -14,11 +14,12 @@ class PublishedAdminMediaSection extends StatelessWidget {
         .select('id,title,description,media_type,mime_type,storage_path')
         .eq('target_area', area).eq('review_status', 'approved')
         .eq('is_published', true);
-    final rows = targetId == null
-        ? await query.isFilter('target_record_id', null)
-            .order('published_at', ascending: false).limit(12)
-        : await query.eq('target_record_id', targetId)
-            .order('published_at', ascending: false).limit(12);
+    final filteredQuery = targetId == null
+        ? query.isFilter('target_record_id', null)
+        : query.or('target_record_id.is.null,target_record_id.eq.$targetId');
+    final rows = await filteredQuery
+        .order('published_at', ascending: false)
+        .limit(12);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
