@@ -265,6 +265,7 @@ class PublishedLessonPage extends StatefulWidget {
 class _PublishedLessonPageState extends State<PublishedLessonPage> {
   late Future<List<MobileLearningExercise>> _exercises;
   final Map<String, String> _answers = {};
+  int _exerciseIndex = 0;
   bool _submitting = false;
   String? _pendingRequestId;
   bool _restoringPendingAttempt = true;
@@ -567,21 +568,43 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  for (final exercise in exercises)
+                  if (_result == null) ...[
                     _ExerciseCard(
-                      exercise: exercise,
-                      selectedId: _answers[exercise.id],
-                      enabled: _result == null &&
-                          !_submitting &&
+                      exercise: exercises[_exerciseIndex],
+                      selectedId: _answers[exercises[_exerciseIndex].id],
+                      enabled: !_submitting &&
                           !_restoringPendingAttempt &&
                           _pendingRequestId == null,
                       onSelected: (value) => setState(() {
-                        _answers[exercise.id] = value;
+                        _answers[exercises[_exerciseIndex].id] = value;
                       }),
                     ),
+                    Row(
+                      children: [
+                        OutlinedButton(
+                          onPressed: _exerciseIndex == 0 || _submitting
+                              ? null
+                              : () => setState(() => _exerciseIndex--),
+                          child: const Text('Previous'),
+                        ),
+                        const Spacer(),
+                        Text('Question ${_exerciseIndex + 1} of ${exercises.length}'),
+                        const Spacer(),
+                        if (_exerciseIndex < exercises.length - 1)
+                          FilledButton(
+                            onPressed: _submitting ||
+                                    _restoringPendingAttempt ||
+                                    (_answers[exercises[_exerciseIndex].id] ?? '').isEmpty
+                                ? null
+                                : () => setState(() => _exerciseIndex++),
+                            child: const Text('Next'),
+                          ),
+                      ],
+                    ),
+                  ],
                   if (hasUnsupported)
                     const _InfoMessage(
-                      text: 'This lesson contains an exercise format not yet supported on Android. Submission is disabled to avoid recording an incomplete attempt.',
+                      text: 'This lesson contains an exercise format not yet supported in this app. Submission is disabled to avoid recording an incomplete attempt.',
                     ),
                   if (_message != null)
                     Padding(
@@ -602,6 +625,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     onPressed: _submitting ||
                             _restoringPendingAttempt ||
                             _result != null ||
+                            _exerciseIndex != exercises.length - 1 ||
                             hasUnsupported
                         ? null
                         : () => _submit(exercises),
