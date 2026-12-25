@@ -2,6 +2,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'demo_preview.dart';
+
 class LukenyeMusicPage extends StatefulWidget {
   const LukenyeMusicPage({
     super.key,
@@ -78,6 +80,7 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
     }
     return tracks;
   }
+
   Future<void> _toggleTrack(Map<String, dynamic> track) async {
     final id = track['id'] as String;
     if (_playingId == id && _playerState == PlayerState.playing) {
@@ -151,6 +154,7 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
                   ],
                 ),
               ),
+              const DemoPreview(section: 'Music'),
               const SizedBox(height: 22),
               const Text('Music collection',
                   style: TextStyle(
