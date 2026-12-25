@@ -21,6 +21,7 @@ This checklist separates automated verification from authenticated integration, 
 - [x] Apply and verify migration `20261224115548_harden_video_clip_storage_delete`; the active Storage DELETE policy now blocks deletion of any object still referenced by a `video_clips` row.
 - [x] Confirm course and lesson reads are limited to published content, exercises belong to published lessons/courses, learner progress is scoped to `auth.uid()`, and answer keys are not selected by the mobile client.
 - [x] Confirm the idempotency request table has RLS enabled and no client SELECT policy/grant.
+- [x] Enforce verified `18_plus` age assurance inside the SECURITY DEFINER lesson-scoring function before any attempt, progress or XP write (migration `20261225112415_require_adult_age_assurance_for_learning_submissions`; applied and verified in production).
 - [x] Confirm admin exercise SECURITY DEFINER RPCs check `auth.uid()` and `public.is_learning_editor()` before changes. Supabase advisors still flag these RPCs because authenticated users can invoke them; retain the server-side authorization checks and review them whenever the functions change.
 - [ ] Review the remaining Supabase security advisor findings: leaked-password protection is disabled; two private-schema RLS informational notices should be documented as intentional or corrected if unnecessary.
 - [ ] Enable and test leaked-password protection in Supabase Auth.
