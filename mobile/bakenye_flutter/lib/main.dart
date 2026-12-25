@@ -557,7 +557,7 @@ class _LessonPageState extends State<LessonPage> {
             const SizedBox(height: 16),
             Text('Welcome to Bakenye',
                 style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold,
-                    color: Color(0xFF142B45))),
+                    color: Theme.of(context).colorScheme.onSurface)),
             const SizedBox(height: 12),
             const Text(
               'Bakenye is being built to preserve and teach Lukenye. Language '
