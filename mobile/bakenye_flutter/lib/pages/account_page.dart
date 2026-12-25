@@ -113,11 +113,11 @@ class _AccountPageState extends State<AccountPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
       children: [
-        const Text('Your account',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF142B45))),
+        Text('Your account',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
         const SizedBox(height: 8),
-        const Text('Browse and learn as a guest. An account will let you sync progress across devices.',
-            style: TextStyle(color: Color(0xFF667085), height: 1.5)),
+        Text('Browse and learn as a guest. An account will let you sync progress across devices.',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5)),
         const SizedBox(height: 16),
         if (widget.supabaseConfigured)
           FutureBuilder<_LearningStats>(
@@ -140,7 +140,7 @@ class _AccountPageState extends State<AccountPage> {
                             : snapshot.hasError
                                 ? 'Learning catalogue is temporarily unavailable.'
                                 : 'Live content available to learners.',
-                        style: const TextStyle(color: Color(0xFF667085), fontSize: 12),
+                        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
                       ),
                       if (stats != null) ...[
                         const SizedBox(height: 14),
@@ -164,7 +164,7 @@ class _AccountPageState extends State<AccountPage> {
             return Card(
               elevation: 0,
               child: ListTile(
-                leading: const Icon(Icons.auto_awesome_rounded, color: Color(0xFF142B45)),
+                leading: Icon(Icons.auto_awesome_rounded, color: Theme.of(context).colorScheme.onSurface),
                 title: const Text('Lessons completed'),
                 subtitle: Text(snapshot.connectionState == ConnectionState.waiting
                     ? 'Loading local progress…'
@@ -339,13 +339,13 @@ class _BackendNotice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFF7E8),
+      color: Theme.of(context).colorScheme.secondaryContainer,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFF1E2C4)),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     child: Text(
       message,
-      style: TextStyle(color: Color(0xFF604B2B), height: 1.5),
+      style: TextStyle(color: Theme.of(context).colorScheme.onSecondaryContainer, height: 1.5),
     ),
   );
 }
@@ -361,14 +361,14 @@ class _DemoStat extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         children: [
           Text(value,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF142B45))),
+                  color: Theme.of(context).colorScheme.onSurface)),
           Text(label,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 11, color: Color(0xFF667085))),
+              style: TextStyle(
+                  fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ],
       );
 }
