@@ -102,6 +102,7 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
             const SizedBox(height: 8),
             DropdownButtonFormField<String?>(
               value: targetRecordId,
+              hint: const Text('Entire section'),
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: target == 'learn' ? 'Attach to lesson' : 'Attach to news article',
