@@ -9,14 +9,15 @@ class PublishedAdminMediaSection extends StatelessWidget {
   final String? targetRecordId;
 
   Future<List<Map<String, dynamic>>> _load() async {
+    final targetId = targetRecordId;
     final query = Supabase.instance.client.from('admin_media_assets')
         .select('id,title,description,media_type,mime_type,storage_path')
         .eq('target_area', area).eq('review_status', 'approved')
         .eq('is_published', true);
-    final rows = targetRecordId == null
+    final rows = targetId == null
         ? await query.isFilter('target_record_id', null)
             .order('published_at', ascending: false).limit(12)
-        : await query.eq('target_record_id', targetRecordId)
+        : await query.eq('target_record_id', targetId)
             .order('published_at', ascending: false).limit(12);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
