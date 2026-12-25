@@ -35,12 +35,12 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
-          const Text('Learn Lukenye',
+          Text('Learn Lukenye',
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold,
-                  color: Color(0xFF142B45))),
+                  color: Theme.of(context).colorScheme.primary)),
           const SizedBox(height: 6),
-          const Text('Courses published by the Bakenye learning team.',
-              style: TextStyle(color: Color(0xFF667085))),
+          Text('Courses published by the Bakenye learning team.',
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
@@ -277,8 +277,8 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
                   Card(
                     elevation: 0,
                     child: ListTile(
-                      leading: const Icon(Icons.play_circle_outline_rounded,
-                          color: Color(0xFF142B45)),
+                      leading: Icon(Icons.play_circle_outline_rounded,
+                          color: Theme.of(context).colorScheme.primary),
                       title: Text(lesson.title),
                       subtitle: Text(
                         lesson.summary.isEmpty
@@ -496,9 +496,9 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
       case 'heading':
         return Padding(
           padding: const EdgeInsets.only(top: 18, bottom: 8),
-          child: Text(text, style: const TextStyle(
+          child: Text(text, style: TextStyle(
               fontSize: 20, fontWeight: FontWeight.bold,
-              color: Color(0xFF142B45))),
+              color: Theme.of(context).colorScheme.primary)),
         );
       case 'paragraph':
         return Padding(
@@ -508,7 +508,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
       case 'example':
         return Card(
           elevation: 0,
-          color: const Color(0xFFF1F3F7),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: ListTile(
             title: Text(block['label']?.toString() ?? 'Example'),
             subtitle: Text(text),
@@ -560,7 +560,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
         }
         return Card(
           elevation: 0,
-          color: const Color(0xFFF1F3F7),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: ListTile(
             leading: const Icon(Icons.add_photo_alternate_outlined),
             title: Text(block['alt']?.toString() ?? 'Lesson image placeholder'),
@@ -613,9 +613,9 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     const _InfoMessage(
                       text: 'An unconfirmed attempt is saved on this device. Retrying uses the same request ID, so a completed server submission will not be counted twice.',
                     ),
-                  const Text('Practice',
+                  Text('Practice',
                       style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold,
-                          color: Color(0xFF142B45))),
+                          color: Theme.of(context).colorScheme.primary)),
                   const SizedBox(height: 10),
                   for (final exercise in exercises)
                     _ExerciseCard(
@@ -747,7 +747,7 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
   @override
   Widget build(BuildContext context) => Card(
         elevation: 0,
-        color: const Color(0xFFF1F3F7),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: ListTile(
           leading: const Icon(Icons.headphones_rounded),
           title: Text(widget.title),
@@ -834,8 +834,8 @@ class _CourseCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         child: ListTile(
           contentPadding: const EdgeInsets.all(16),
-          leading: const CircleAvatar(
-            child: Icon(Icons.translate_rounded, color: Color(0xFF142B45)),
+          leading: CircleAvatar(
+            child: Icon(Icons.translate_rounded, color: Theme.of(context).colorScheme.primary),
           ),
           title: Text(course.title,
               style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -874,7 +874,7 @@ class _EmptyMessage extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 28),
         child: Text(message, textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFF667085), height: 1.5)),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5)),
       );
 }
 
@@ -887,11 +887,11 @@ class _InfoMessage extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF7E8),
+          color: Theme.of(context).colorScheme.secondaryContainer,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFF1E2C4)),
+          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         child: Text(text,
-            style: const TextStyle(color: Color(0xFF604B2B), height: 1.45)),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSecondaryContainer, height: 1.45)),
       );
 }
