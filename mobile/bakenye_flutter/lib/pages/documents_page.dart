@@ -457,12 +457,12 @@ class _CommunityDocumentCard extends StatelessWidget {
                     style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
                 ),
               if (!showStatus)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 10),
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: Text('OPEN DOCUMENT  ›',
-                      style: TextStyle(color: Color(0xFF142B45), fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: .7)),
+                      style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: .7)),
                   ),
                 ),
             ],
@@ -510,8 +510,8 @@ class _LibraryNotice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(color: const Color(0xFFFFF7E8), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFF1E2C4))),
-    child: Text(text, style: const TextStyle(color: Color(0xFF604B2B), height: 1.45)),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(14), border: Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
+    child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.onSecondaryContainer, height: 1.45)),
   );
 }
 
