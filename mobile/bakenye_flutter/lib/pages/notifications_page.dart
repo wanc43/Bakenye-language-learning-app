@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../services/learning_repository.dart';
 import '../widgets/published_admin_media_section.dart';
+import 'news_page.dart';
+import 'published_learning_page.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key, required this.supabaseConfigured});
   final bool supabaseConfigured;
+
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
 }
@@ -36,63 +40,147 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (!widget.supabaseConfigured) return;
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null || item['is_read'] == true) return;
-    await Supabase.instance.client.from('app_notifications')
+    await Supabase.instance.client
+        .from('app_notifications')
         .update({'is_read': true})
         .eq('id', item['id'])
         .eq('user_id', user.id);
     if (mounted) setState(() => _items = _load());
   }
 
+  Future<void> _openMediaFallback(String assetId) async {
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PublishedAdminMediaPage(assetId: assetId),
+    ));
+  }
+
   Future<void> _open(Map<String, dynamic> item) async {
-    final id = item['entity_id']?.toString();
-    if (item['notification_type'] == 'admin_media_published' && id != null) {
-      // Mark read before navigation; a failed write must not block opening.
-      try {
-        await _markRead(item);
-      } catch (_) {}
-      if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => PublishedAdminMediaPage(assetId: id),
-      ));
-    } else {
+    final assetId = item['entity_id']?.toString();
+    if (item['notification_type'] != 'admin_media_published' ||
+        assetId == null ||
+        assetId.isEmpty) {
       await _markRead(item);
+      return;
+    }
+
+    try {
+      await _markRead(item);
+      final asset = await Supabase.instance.client
+          .from('admin_media_assets')
+          .select('target_record_type,target_record_id')
+          .eq('id', assetId)
+          .eq('review_status', 'approved')
+          .eq('is_published', true)
+          .maybeSingle();
+      if (!mounted) return;
+
+      final targetType = asset?['target_record_type']?.toString();
+      final targetId = asset?['target_record_id']?.toString();
+      if (targetId == null || targetId.isEmpty) {
+        await _openMediaFallback(assetId);
+        return;
+      }
+
+      if (targetType == 'learning_lesson') {
+        final repository = LearningRepository(Supabase.instance.client);
+        final lesson = await repository.getPublishedLessonById(targetId);
+        if (!mounted) return;
+        if (lesson != null) {
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => PublishedLessonPage(
+              lesson: lesson,
+              repository: repository,
+            ),
+          ));
+          return;
+        }
+      } else if (targetType == 'news_article') {
+        final article = await Supabase.instance.client
+            .from('app_news')
+            .select('id,title,summary,body,category,published_at')
+            .eq('id', targetId)
+            .eq('is_published', true)
+            .lte('published_at', DateTime.now().toUtc().toIso8601String())
+            .maybeSingle();
+        if (!mounted) return;
+        if (article != null) {
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => NewsArticlePage(
+              article: Map<String, dynamic>.from(article),
+            ),
+          ));
+          return;
+        }
+      }
+
+      await _openMediaFallback(assetId);
+    } catch (error, stackTrace) {
+      debugPrint('Could not open notification destination: $error\\n$stackTrace');
+      await _openMediaFallback(assetId);
     }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Notifications')),
-    body: FutureBuilder<List<Map<String, dynamic>>>(
-      future: _items,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Notifications could not be loaded.'),
-            TextButton(onPressed: () => setState(() => _items = _load()), child: const Text('Retry')),
-          ]));
-        }
-        final items = snapshot.data ?? [];
-        if (items.isEmpty) return Center(child: Text(widget.supabaseConfigured ? 'No notifications yet.' : 'Notifications are unavailable until Supabase is configured.'));
-        return ListView.builder(
-          padding: const EdgeInsets.all(12),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final item = items[index];
-            return Card(
-              child: ListTile(
-                leading: Icon(item['is_read'] == true ? Icons.notifications_none : Icons.notifications_active_outlined),
-                title: Text(item['title']?.toString() ?? 'Bakenye update'),
-                subtitle: Text(item['body']?.toString() ?? ''),
-                trailing: item['is_read'] == true ? null : const Icon(Icons.circle, size: 9, color: Colors.blue),
-                onTap: () => _open(item),
-              ),
+        appBar: AppBar(title: const Text('Notifications')),
+        body: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _items,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Notifications could not be loaded.'),
+                    TextButton(
+                      onPressed: () => setState(() => _items = _load()),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final items = snapshot.data ?? [];
+            if (items.isEmpty) {
+              return Center(
+                child: Text(
+                  widget.supabaseConfigured
+                      ? 'No notifications yet.'
+                      : 'Notifications are unavailable until Supabase is configured.',
+                ),
+              );
+            }
+            return ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return Card(
+                  child: ListTile(
+                    leading: Icon(
+                      item['is_read'] == true
+                          ? Icons.notifications_none
+                          : Icons.notifications_active_outlined,
+                    ),
+                    title: Text(item['title']?.toString() ?? 'Bakenye update'),
+                    subtitle: Text(item['body']?.toString() ?? ''),
+                    trailing: item['is_read'] == true
+                        ? null
+                        : const Icon(
+                            Icons.circle,
+                            size: 9,
+                            color: Colors.blue,
+                          ),
+                    onTap: () => _open(item),
+                  ),
+                );
+              },
             );
           },
-        );
-      },
-    ),
-  );
+        ),
+      );
 }
