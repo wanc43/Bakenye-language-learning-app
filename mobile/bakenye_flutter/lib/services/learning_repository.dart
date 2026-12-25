@@ -9,6 +9,8 @@ class MobileLearningCourse {
     required this.title,
     required this.description,
     required this.level,
+    required this.reviewStatus,
+    required this.isDemo,
   });
 
   final String id;
@@ -16,6 +18,8 @@ class MobileLearningCourse {
   final String title;
   final String description;
   final String level;
+  final String reviewStatus;
+  final bool isDemo;
 
   factory MobileLearningCourse.fromMap(Map<String, dynamic> map) =>
       MobileLearningCourse(
@@ -24,6 +28,8 @@ class MobileLearningCourse {
         title: map['title'] as String,
         description: (map['description'] as String?) ?? '',
         level: (map['level'] as String?) ?? 'beginner',
+        reviewStatus: (map['review_status'] as String?) ?? 'pending',
+        isDemo: map['is_demo'] as bool? ?? false,
       );
 }
 
@@ -38,6 +44,8 @@ class MobileLearningLesson {
     required this.estimatedMinutes,
     required this.xpReward,
     required this.content,
+    required this.reviewStatus,
+    required this.isDemo,
   });
 
   final String id;
@@ -49,6 +57,8 @@ class MobileLearningLesson {
   final int estimatedMinutes;
   final int xpReward;
   final List<Map<String, dynamic>> content;
+  final String reviewStatus;
+  final bool isDemo;
 
   factory MobileLearningLesson.fromMap(Map<String, dynamic> map) =>
       MobileLearningLesson(
@@ -64,6 +74,8 @@ class MobileLearningLesson {
             .whereType<Map>()
             .map((block) => Map<String, dynamic>.from(block))
             .toList(growable: false),
+        reviewStatus: (map['review_status'] as String?) ?? 'pending',
+        isDemo: map['is_demo'] as bool? ?? false,
       );
 }
 
@@ -227,7 +239,7 @@ class LearningRepository {
   Future<List<MobileLearningCourse>> getPublishedCourses() async {
     final rows = await _client
         .from('learning_courses')
-        .select('id, slug, title, description, level')
+        .select('id, slug, title, description, level, review_status, is_demo')
         .eq('status', 'published')
         .order('sort_order')
         .order('title');
@@ -239,7 +251,7 @@ class LearningRepository {
   Future<List<MobileLearningLesson>> getPublishedLessons(String courseId) async {
     final rows = await _client
         .from('learning_lessons')
-        .select('id, course_id, slug, title, summary, lesson_order, estimated_minutes, xp_reward, content')
+        .select('id, course_id, slug, title, summary, lesson_order, estimated_minutes, xp_reward, content, review_status, is_demo')
         .eq('course_id', courseId)
         .eq('status', 'published')
         .order('lesson_order');
