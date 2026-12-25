@@ -265,6 +265,16 @@ class LearningRepository {
         .toList(growable: false);
   }
 
+  Future<MobileLearningLesson?> getPublishedLessonById(String lessonId) async {
+    final row = await _client
+        .from('learning_lessons')
+        .select('id, course_id, slug, title, summary, lesson_order, estimated_minutes, xp_reward, content, review_status, is_demo')
+        .eq('id', lessonId)
+        .eq('status', 'published')
+        .maybeSingle();
+    return row == null ? null : MobileLearningLesson.fromMap(row);
+  }
+
   Future<List<MobileLearningExercise>> getPublishedExercises(
       String lessonId) async {
     final rows = await _client
