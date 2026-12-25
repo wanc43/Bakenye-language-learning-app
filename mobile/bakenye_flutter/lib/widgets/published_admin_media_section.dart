@@ -4,14 +4,39 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
 class PublishedAdminMediaSection extends StatelessWidget {
-  const PublishedAdminMediaSection({super.key, required this.area});
+  const PublishedAdminMediaSection({super.key, required this.area, this.targetRecordId});
   final String area;
+  final String? targetRecordId;
 
   Future<List<Map<String, dynamic>>> _load() async {
-    final rows = await Supabase.instance.client.from('admin_media_assets')
-        .select('id,title,description,media_type,mime_type,storage_path')
-        .eq('target_area', area).eq('review_status', 'approved')
-        .eq('is_published', true).order('published_at', ascending: false).limit(12);
+    final client = Supabase.instance.client;
+    final baseQuery = client.from('admin_media_assets')
+        .select('id,title,description,media_type,mime_type,storage_path,published_at')
+        .eq('target_area', area)
+        .eq('review_status', 'approved')
+        .eq('is_published', true);
+    final targetId = targetRecordId;
+    final rows = targetId == null
+        ? await baseQuery
+            .isFilter('target_record_id', null)
+            .order('published_at', ascending: false)
+            .limit(12)
+        : await Future.wait([
+            baseQuery
+                .isFilter('target_record_id', null)
+                .order('published_at', ascending: false)
+                .limit(12),
+            client.from('admin_media_assets')
+                .select('id,title,description,media_type,mime_type,storage_path,published_at')
+                .eq('target_area', area)
+                .eq('review_status', 'approved')
+                .eq('is_published', true)
+                .eq('target_record_id', targetId)
+                .order('published_at', ascending: false)
+                .limit(12),
+          ]).then((groups) => groups.expand((group) => group).toList());
+    rows.sort((a, b) => (b['published_at'] as String)
+        .compareTo(a['published_at'] as String));
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 

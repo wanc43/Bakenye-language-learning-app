@@ -504,6 +504,10 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                PublishedAdminMediaSection(
+                  area: 'learn',
+                  targetRecordId: widget.lesson.id,
+                ),
                 if (widget.lesson.content.isEmpty)
                   const _InfoMessage(text: 'This lesson has no published reading material.')
                 else

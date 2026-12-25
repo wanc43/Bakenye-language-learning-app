@@ -72,5 +72,10 @@ class _ArticlePage extends StatelessWidget {
       Text(article['summary']?.toString() ?? '', style: const TextStyle(fontSize: 16, height: 1.5)),
       const Divider(height: 30),
       Text(article['body']?.toString() ?? '', style: const TextStyle(fontSize: 16, height: 1.7)),
+      const SizedBox(height: 16),
+      PublishedAdminMediaSection(
+        area: 'news',
+        targetRecordId: article['id'].toString(),
+      ),
     ]));
 }
