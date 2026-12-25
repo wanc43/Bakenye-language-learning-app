@@ -90,6 +90,7 @@ class MobileLearningExercise {
     required this.options,
     required this.explanation,
     required this.points,
+    this.audioStoragePath = '',
   });
 
   final String id;
@@ -100,6 +101,7 @@ class MobileLearningExercise {
   final List<MobileLearningExerciseOption> options;
   final String explanation;
   final int points;
+  final String audioStoragePath;
 
   factory MobileLearningExercise.fromMap(Map<String, dynamic> map) =>
       MobileLearningExercise(
@@ -115,6 +117,7 @@ class MobileLearningExercise {
             .toList(growable: false),
         explanation: (map['explanation'] as String?) ?? '',
         points: (map['points'] as num?)?.toInt() ?? 1,
+        audioStoragePath: (map['audio_storage_path'] as String?) ?? '',
       );
 }
 
@@ -252,7 +255,7 @@ class LearningRepository {
       String lessonId) async {
     final rows = await _client
         .from('learning_exercises')
-        .select('id, lesson_id, exercise_order, exercise_type, prompt, options, explanation, points')
+        .select('id, lesson_id, exercise_order, exercise_type, prompt, options, explanation, points, audio_storage_path')
         .eq('lesson_id', lessonId)
         .order('exercise_order');
     return rows
@@ -281,6 +284,14 @@ class LearningRepository {
     return MobileLearningStreak.fromMap(
       Map<String, dynamic>.from(result as Map),
     );
+  }
+
+  Future<bool> checkExercise(String exerciseId, String answer) async {
+    final result = await _client.rpc('check_learning_exercise', params: {
+      'p_exercise_id': exerciseId,
+      'p_answer': answer,
+    });
+    return (result as Map)['correct'] as bool;
   }
 
   Future<MobileLearningAttemptResult> submitAttempt({
