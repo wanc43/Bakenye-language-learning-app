@@ -166,6 +166,54 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
     _lessons = widget.repository.getPublishedLessons(widget.course.id);
   }
 
+  Future<void> _openLesson(
+    MobileLearningLesson requestedLesson,
+    List<MobileLearningLesson> lessons,
+  ) async {
+    var lessonToOpen = requestedLesson;
+    if (Supabase.instance.client.auth.currentUser != null) {
+      try {
+        final progress = await widget.repository.getMyProgress();
+        final completedLessonIds = progress
+            .where((item) => item.completedAt != null)
+            .map((item) => item.lessonId)
+            .toSet();
+        final earlierLessons = lessons
+            .where((item) => item.order < requestedLesson.order)
+            .toList()
+          ..sort((a, b) => a.order.compareTo(b.order));
+        for (final earlierLesson in earlierLessons) {
+          if (!completedLessonIds.contains(earlierLesson.id)) {
+            lessonToOpen = earlierLesson;
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Complete "${earlierLesson.title}" before continuing. Opening it now.',
+                  ),
+                ),
+              );
+            }
+            break;
+          }
+        }
+      } catch (error, stackTrace) {
+        // Keep browsing available if progress cannot be loaded. The server
+        // remains authoritative and the lesson page explains any rejection.
+        debugPrint('Could not load course prerequisites: $error\n$stackTrace');
+      }
+    }
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PublishedLessonPage(
+          lesson: lessonToOpen,
+          repository: widget.repository,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.course.title)),
@@ -231,14 +279,7 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
                       ),
                       isThreeLine: lesson.summary.isNotEmpty,
                       trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => PublishedLessonPage(
-                            lesson: lesson,
-                            repository: widget.repository,
-                          ),
-                        ),
-                      ),
+                      onTap: () => _openLesson(lesson, lessons),
                     ),
                   ),
               ],
@@ -351,10 +392,23 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
       } catch (_) {
         // Keep the saved idempotency key; replaying it cannot double-count.
       }
-    } catch (_) {
+    } on PostgrestException catch (error, stackTrace) {
+      debugPrint(
+        'Learning attempt rejected by Supabase '
+        '(${error.code ?? 'unknown'}): ${error.message}\n$stackTrace',
+      );
+      if (mounted) {
+        final isPrerequisiteError = error.code == '55000' ||
+            error.message.toLowerCase().contains('previous lesson');
+        setState(() => _message = isPrerequisiteError
+            ? 'This lesson is locked until you pass the earlier lesson in this course. Your answers are saved. Return to the course and complete the first unfinished lesson, then retry here.'
+            : 'The learning server rejected this submission (code ${error.code ?? 'unknown'}). Your saved answers are safe; retry later or share this code with support.');
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Learning attempt submission failed: $error\n$stackTrace');
       if (mounted) {
         setState(() => _message =
-            'Your attempt could not be submitted. Check your connection and try again.');
+            'Submission failed (${error.runtimeType}). Your saved answers are safe. Check the app connection and retry.');
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
