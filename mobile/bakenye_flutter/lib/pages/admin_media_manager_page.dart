@@ -65,10 +65,14 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
     List<Map<String, dynamic>> newsTargets = [];
     try {
       final results = await Future.wait([
-        db.from('learning_lessons').select('id,title')
-            .eq('status', 'published').order('lesson_order'),
+        db.from('learning_lessons').select('id,title,learning_courses!inner(status)')
+            .eq('status', 'published')
+            .eq('learning_courses.status', 'published')
+            .order('lesson_order'),
         db.from('app_news').select('id,title')
-            .eq('is_published', true).order('published_at', ascending: false),
+            .eq('is_published', true)
+            .lte('published_at', DateTime.now().toUtc().toIso8601String())
+            .order('published_at', ascending: false),
       ]);
       lessonTargets = results[0].map((row) => Map<String, dynamic>.from(row)).toList();
       newsTargets = results[1].map((row) => Map<String, dynamic>.from(row)).toList();
