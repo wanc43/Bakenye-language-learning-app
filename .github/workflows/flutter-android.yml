@@ -11,10 +11,12 @@ on:
       - main
     paths:
       - 'mobile/bakenye_flutter/**'
+      - 'supabase/migrations/**'
       - '.github/workflows/flutter-android.yml'
   pull_request:
     paths:
       - 'mobile/bakenye_flutter/**'
+      - 'supabase/migrations/**'
       - '.github/workflows/flutter-android.yml'
   workflow_dispatch:
 

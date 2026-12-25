@@ -11,10 +11,12 @@ on:
       - feat/flutter-mobile-mainline
     paths:
       - 'mobile/bakenye_flutter/**'
+      - 'supabase/migrations/**'
       - '.github/workflows/flutter-windows.yml'
   pull_request:
     paths:
       - 'mobile/bakenye_flutter/**'
+      - 'supabase/migrations/**'
       - '.github/workflows/flutter-windows.yml'
   workflow_dispatch:
 
