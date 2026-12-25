@@ -112,3 +112,56 @@ class _PublishedMediaPreviewState extends State<_PublishedMediaPreview> {
     ]);
   }
 }
+
+
+/// Opens the exact published asset from an in-app notification.
+class PublishedAdminMediaPage extends StatefulWidget {
+  const PublishedAdminMediaPage({super.key, required this.assetId});
+  final String assetId;
+
+  @override
+  State<PublishedAdminMediaPage> createState() => _PublishedAdminMediaPageState();
+}
+
+class _PublishedAdminMediaPageState extends State<PublishedAdminMediaPage> {
+  late Future<Map<String, dynamic>?> asset = _load();
+
+  Future<Map<String, dynamic>?> _load() async {
+    final row = await Supabase.instance.client.from('admin_media_assets')
+        .select('id,title,description,media_type,storage_path,target_area')
+        .eq('id', widget.assetId)
+        .eq('review_status', 'approved')
+        .eq('is_published', true)
+        .maybeSingle();
+    return row == null ? null : Map<String, dynamic>.from(row);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Published media')),
+    body: FutureBuilder<Map<String, dynamic>?>(
+      future: asset,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return Center(child: TextButton(
+            onPressed: () => setState(() => asset = _load()),
+            child: const Text('Could not load media. Retry'),
+          ));
+        }
+        final item = snapshot.data;
+        if (item == null) return const Center(child: Text('This media is no longer available.'));
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(item['title'].toString(), style: Theme.of(context).textTheme.headlineSmall),
+            if (item['description'] != null) Text(item['description'].toString()),
+            _PublishedMediaTile(item: item),
+          ],
+        );
+      },
+    ),
+  );
+}
