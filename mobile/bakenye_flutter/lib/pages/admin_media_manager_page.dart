@@ -64,7 +64,7 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
       StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
         title: const Text('Upload media'),
         content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, maxLength: 160, decoration: const InputDecoration(labelText: 'Title')),
+          TextField(controller: title, maxLength: 160, onChanged: (_) => setDialog(() {}), decoration: const InputDecoration(labelText: 'Title')),
           TextField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'Description')),
           DropdownButtonFormField<String>(
             value: target, decoration: const InputDecoration(labelText: 'Destination'),
