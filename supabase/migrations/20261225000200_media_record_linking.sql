@@ -139,7 +139,7 @@ begin
         and asset.is_published = true;
     end if;
   elsif tg_table_name = 'app_news' then
-    if new.is_published is not true or new.published_at > now() then
+    if new.is_published is not true or new.published_at is null or new.published_at > now() then
       update public.admin_media_assets
       set is_published = false, published_at = null
       where target_record_type = 'news_article'
