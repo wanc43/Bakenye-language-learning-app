@@ -2,6 +2,7 @@
 -- A NULL target_record_id keeps the existing section-wide behavior.
 
 alter table public.admin_media_assets
+  add column if not exists target_record_id uuid,
   add column if not exists target_record_type text;
 
 alter table public.admin_media_assets
@@ -46,6 +47,10 @@ begin
       where lesson.id = new.target_record_id
         and lesson.status = 'published'
         and course.status = 'published'
+        and (
+          (lesson.review_status = 'approved' and lesson.is_demo = false)
+          or (lesson.review_status = 'demo' and lesson.is_demo = true)
+        )
         and (
           (course.review_status = 'approved' and course.is_demo = false)
           or (course.review_status = 'demo' and course.is_demo = true)
