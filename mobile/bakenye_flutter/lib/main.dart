@@ -415,7 +415,7 @@ class HomePage extends StatelessWidget {
         const Text(
           'Official learning materials and cultural records will be '
           'published by approved Bakenye administrators.',
-          style: TextStyle(color: Color(0xFF667085), height: 1.5),
+          style: TextStyle(height: 1.5),
         ),
       ],
     );
@@ -446,7 +446,7 @@ class _PreviewLearningPage extends StatelessWidget {
           const _SectionHeading(title: 'Learn Lukenye'),
           const SizedBox(height: 6),
           const Text('Choose a course and learn at your own pace.',
-              style: TextStyle(color: Color(0xFF667085))),
+              style: TextStyle()),
           const SizedBox(height: 16),
           _CourseCard(
             title: 'Lukenye foundations',
@@ -555,7 +555,7 @@ class _LessonPageState extends State<LessonPage> {
                   'official Lukenye language lesson.',
             ),
             const SizedBox(height: 16),
-            const Text('Welcome to Bakenye',
+            Text('Welcome to Bakenye',
                 style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold,
                     color: Color(0xFF142B45))),
             const SizedBox(height: 12),
@@ -624,10 +624,10 @@ class _CourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         elevation: 0,
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: Color(0xFFE8EBF0)),
+          side: BorderSide(color: Theme.of(context).dividerColor),
         ),
         child: ListTile(
           contentPadding: const EdgeInsets.all(16),
@@ -665,7 +665,7 @@ class _LessonTile extends StatelessWidget {
         child: ListTile(
           leading: Icon(
             enabled ? Icons.play_circle_outline_rounded : Icons.lock_clock_outlined,
-            color: const Color(0xFF142B45),
+            color: Theme.of(context).colorScheme.primary,
           ),
           title: Text(title),
           subtitle: Text(subtitle),
@@ -683,12 +683,12 @@ class _InfoNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF7E8),
+          color: Theme.of(context).colorScheme.secondaryContainer,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFF1E2C4)),
+          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         child: Text(text,
-            style: const TextStyle(color: Color(0xFF604B2B), height: 1.45)),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSecondaryContainer, height: 1.45)),
       );
 }
 
@@ -742,7 +742,7 @@ class HeritagePage extends StatelessWidget {
           const Text(
             'Choose a collection. Verified contributions will be added '
             'as they are reviewed by the community and authorized editors.',
-            style: TextStyle(color: Color(0xFF667085), height: 1.5),
+            style: TextStyle(height: 1.5),
           ),
           const SizedBox(height: 14),
           const _SectionHeading(title: 'Sample archive entries'),
@@ -755,7 +755,7 @@ class HeritagePage extends StatelessWidget {
             Card(
               elevation: 0,
               child: ListTile(
-                leading: const Icon(Icons.article_outlined, color: Color(0xFF142B45)),
+                leading: Icon(Icons.article_outlined, color: Theme.of(context).colorScheme.primary),
                 title: Text(record.title),
                 subtitle: Text('${record.category} · ${record.description}'),
                 isThreeLine: true,
@@ -803,15 +803,15 @@ class HeritagePage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF7E8),
+              color: Theme.of(context).colorScheme.secondaryContainer,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFF1E2C4)),
+              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.verified_user_outlined,
-                    color: Color(0xFF8A6A2E)),
+                    color: Theme.of(context).colorScheme.onSecondaryContainer),
                 SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -819,7 +819,7 @@ class HeritagePage extends StatelessWidget {
                     'will only be published with appropriate sources, '
                     'community review and permission.',
                     style: TextStyle(
-                      color: Color(0xFF604B2B),
+                      color: Theme.of(context).colorScheme.onSecondaryContainer,
                       height: 1.5,
                     ),
                   ),
@@ -845,10 +845,10 @@ class _HeritageCollectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         elevation: 0,
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(17),
-          side: const BorderSide(color: Color(0xFFE8EBF0)),
+          side: BorderSide(color: Theme.of(context).dividerColor),
         ),
         child: ListTile(
           contentPadding:
@@ -857,10 +857,10 @@ class _HeritageCollectionCard extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F3F7),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(icon, color: const Color(0xFF142B45)),
+            child: Icon(icon, color: Theme.of(context).colorScheme.primary),
           ),
           title: Text(
             title,
@@ -910,10 +910,10 @@ class _SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 19,
           fontWeight: FontWeight.bold,
-          color: Color(0xFF142B45),
+          color: Theme.of(context).colorScheme.primary,
         ),
       );
 }
@@ -938,7 +938,7 @@ class _FeatureCard extends StatelessWidget {
       color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Color(0xFFE8EBF0)),
+        side: BorderSide(color: Theme.of(context).dividerColor),
       ),
       child: Padding(
         padding: const EdgeInsets.all(17),
@@ -948,10 +948,10 @@ class _FeatureCard extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F3F7),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(icon, color: const Color(0xFF142B45)),
+              child: Icon(icon, color: Theme.of(context).colorScheme.primary),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -962,15 +962,15 @@ class _FeatureCard extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   Text(subtitle,
-                      style: const TextStyle(
-                          color: Color(0xFF667085), fontSize: 12)),
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                 ],
               ),
             ),
             const SizedBox(width: 8),
             Text(tag,
-                style: const TextStyle(
-                  color: Color(0xFF8A6A2E),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
                   fontSize: 9,
                   fontWeight: FontWeight.bold,
                   letterSpacing: .5,
