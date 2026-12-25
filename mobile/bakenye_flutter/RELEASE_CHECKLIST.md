@@ -27,7 +27,7 @@ This checklist separates automated verification from authenticated integration, 
 - [ ] Verify editor authorization and publishing workflow with separate learner and editor accounts.
 - [ ] Configure and test email confirmation, password recovery, redirect URLs and abuse protections.
 - [ ] Document and verify production backup/restore, rollback, monitoring, rate limits and incident recovery.
-- [ ] Resolve the age-policy mismatch before release: the intended audience is 13–25, while the live migration history includes an adult-only registration change. Confirm the product's final minimum age and guardian-consent requirements, then align Auth, database policies, community access and store declarations.
+- [ ] Verify the confirmed 18–25 registration policy across Auth, database policies, community access and store declarations. Do not restore registration for ages 13–17 or introduce guardian-consent registration without an explicit product decision.
 
 ## Current learning content snapshot
 
@@ -65,7 +65,7 @@ The 25-lesson beginner scaffold uses English instruction and temporary Luganda r
 
 - [ ] Publish a privacy policy explaining account data, progress storage, retention and deletion.
 - [ ] Define and test the account/data deletion process.
-- [ ] Complete age-appropriate design and safeguarding review for the confirmed audience and guardian-consent model.
+- [ ] Complete age-appropriate design and safeguarding review for the confirmed adult 18–25 audience; registration for ages 13–17 and guardian-consent registration are out of scope.
 - [ ] Complete Play Console data-safety declarations and content rating.
 - [ ] Configure Android release signing securely; keep signing keys and service credentials out of source control.
 - [ ] Build and verify a signed production AAB. The current CI artifact is a build verification artifact, not proof of Play Store signing readiness.
