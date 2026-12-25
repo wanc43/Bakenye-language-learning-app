@@ -591,7 +591,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
               );
             }
             final hasUnsupported = exercises.any((exercise) =>
-                exercise.type != 'multiple_choice' && exercise.type != 'true_false');
+                !const {'multiple_choice', 'true_false', 'fill_blank', 'sentence_construction', 'listening'}.contains(exercise.type));
             final answeredCount = exercises
                 .where((exercise) => (_answers[exercise.id] ?? '').isNotEmpty)
                 .length;
@@ -662,6 +662,8 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                   const SizedBox(height: 10),
                   if (_result == null) ...[
                     _ExerciseCard(
+                      key: ValueKey(exercises[_exerciseIndex].id),
+                      repository: widget.repository,
                       exercise: exercises[_exerciseIndex],
                       selectedId: _answers[exercises[_exerciseIndex].id],
                       enabled: !_submitting &&
@@ -899,48 +901,150 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
       );
 }
 
-class _ExerciseCard extends StatelessWidget {
+class _ExerciseCard extends StatefulWidget {
   const _ExerciseCard({
+    super.key,
     required this.exercise,
+    required this.repository,
     required this.selectedId,
     required this.enabled,
     required this.onSelected,
   });
 
   final MobileLearningExercise exercise;
+  final LearningRepository repository;
   final String? selectedId;
   final bool enabled;
   final ValueChanged<String> onSelected;
 
   @override
-  Widget build(BuildContext context) => Card(
-        elevation: 0,
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(exercise.prompt,
-                  style: const TextStyle(fontWeight: FontWeight.w600,
-                      fontSize: 16)),
-              const SizedBox(height: 8),
+  State<_ExerciseCard> createState() => _ExerciseCardState();
+}
+
+class _ExerciseCardState extends State<_ExerciseCard> {
+  bool? _correct;
+  bool _checking = false;
+  String? _error;
+  final List<String> _tokens = [];
+  final _input = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _input.text = widget.selectedId ?? '';
+    if (widget.exercise.type == 'sentence_construction' &&
+        (widget.selectedId ?? '').isNotEmpty) {
+      _tokens.addAll(widget.selectedId!.split(' '));
+    }
+  }
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _change(String value) {
+    setState(() {
+      _correct = null;
+      _error = null;
+    });
+    widget.onSelected(value);
+  }
+
+  Future<void> _check() async {
+    final answer = widget.selectedId ?? '';
+    if (answer.trim().isEmpty) return;
+    setState(() { _checking = true; _error = null; });
+    try {
+      final correct = await widget.repository.checkExercise(widget.exercise.id, answer);
+      if (mounted) setState(() => _correct = correct);
+    } catch (_) {
+      if (mounted) setState(() => _error =
+          'Could not check this answer. Sign in, verify your account eligibility, and retry.');
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final exercise = widget.exercise;
+    final editable = widget.enabled && !_checking;
+    final sentence = exercise.type == 'sentence_construction';
+    final blank = exercise.type == 'fill_blank';
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(exercise.prompt, style: const TextStyle(
+                fontWeight: FontWeight.w600, fontSize: 16)),
+            const SizedBox(height: 8),
+            if (exercise.type == 'listening')
+              _LessonAudioBlock(title: 'Listen to the recording',
+                storagePath: exercise.audioStoragePath, audioUrl: ''),
+            if (blank)
+              TextField(
+                controller: _input,
+                enabled: editable,
+                decoration: const InputDecoration(labelText: 'Your answer'),
+                onChanged: (value) => _change(value.trim()),
+              )
+            else if (sentence) ...[
+              Text(_tokens.isEmpty ? 'Select words in order' : _tokens.map((id) {
+                for (final option in exercise.options) {
+                  if (option.id == id) return option.label;
+                }
+                return id;
+              }).join(' ')),
+              Wrap(spacing: 8, children: [
+                for (final option in exercise.options)
+                  ActionChip(
+                    label: Text(option.label),
+                    onPressed: !editable || _tokens.contains(option.id) ? null : () {
+                      setState(() => _tokens.add(option.id));
+                      _change(_tokens.join(' '));
+                    },
+                  ),
+              ]),
+              TextButton(onPressed: !editable || _tokens.isEmpty ? null : () {
+                setState(() => _tokens.removeLast());
+                _change(_tokens.join(' '));
+              }, child: const Text('Undo last word')),
+            ] else
               for (final option in exercise.options)
                 RadioListTile<String>(
                   contentPadding: EdgeInsets.zero,
                   value: option.id,
-                  groupValue: selectedId,
-                  onChanged: enabled
-                      ? (value) {
-                          if (value != null) onSelected(value);
-                        }
-                      : null,
+                  groupValue: widget.selectedId,
+                  onChanged: editable ? (value) {
+                    if (value != null) _change(value);
+                  } : null,
                   title: Text(option.label),
                 ),
+            if (_correct != null) ...[
+              Text(_correct! ? 'Correct!' : 'Not quite. Try again.',
+                style: TextStyle(fontWeight: FontWeight.bold,
+                  color: _correct! ? Colors.green.shade700 : Colors.red.shade700)),
+              if (exercise.explanation.isNotEmpty)
+                Text('Explanation: ${exercise.explanation}'),
             ],
-          ),
+            if (_error != null) Text(_error!),
+            if (widget.enabled)
+              OutlinedButton(
+                onPressed: _checking || (widget.selectedId ?? '').trim().isEmpty
+                    ? null : _check,
+                child: Text(_checking ? 'Checking…' : 'Check answer'),
+              ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _CourseCard extends StatelessWidget {
