@@ -412,7 +412,9 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
             error.message.toLowerCase().contains('previous lesson');
         setState(() => _message = isPrerequisiteError
             ? 'This lesson is locked until you pass the earlier lesson in this course. Your answers are saved. Return to the course and complete the first unfinished lesson, then retry here.'
-            : 'The learning server rejected this submission (code ${error.code ?? 'unknown'}). Your saved answers are safe; retry later or share this code with support.');
+            : answersPersisted
+                ? 'The learning server rejected this submission (code ${error.code ?? 'unknown'}). Your answers are saved on this device; retry later or share this code with support.'
+                : 'This device could not save your answers, so the submission was not sent. Check device storage and try again.');
       }
     } catch (error, stackTrace) {
       debugPrint('Learning attempt submission failed: $error\\n$stackTrace');
