@@ -59,6 +59,44 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
     final title = TextEditingController();
     final description = TextEditingController();
     String target = 'learn';
+    String? targetRecordId;
+    String? targetRecordType;
+    List<Map<String, dynamic>> lessonTargets = [];
+    List<Map<String, dynamic>> newsTargets = [];
+    try {
+      final results = await Future.wait([
+        db.from('learning_lessons').select(
+          'id,title,review_status,is_demo,learning_courses!inner(status,review_status,is_demo)',
+        )
+            .eq('status', 'published')
+            .eq('learning_courses.status', 'published')
+            .order('lesson_order'),
+        db.from('app_news').select('id,title')
+            .eq('is_published', true)
+            .lte('published_at', DateTime.now().toUtc().toIso8601String())
+            .order('published_at', ascending: false),
+      ]);
+      lessonTargets = results[0].where((row) {
+        final course = Map<String, dynamic>.from(row['learning_courses'] as Map);
+        final lessonReview = row['review_status'];
+        final lessonIsDemo = row['is_demo'] == true;
+        final courseReview = course['review_status'];
+        final courseIsDemo = course['is_demo'] == true;
+        final lessonIsLearnerVisible =
+            (lessonReview == 'approved' && !lessonIsDemo) ||
+            (lessonReview == 'demo' && lessonIsDemo);
+        final courseIsLearnerVisible =
+            (courseReview == 'approved' && !courseIsDemo) ||
+            (courseReview == 'demo' && courseIsDemo);
+        return lessonIsLearnerVisible && courseIsLearnerVisible;
+      }).map((row) => Map<String, dynamic>.from(row)).toList();
+      newsTargets = results[1].map((row) => Map<String, dynamic>.from(row)).toList();
+    } catch (error) {
+      title.dispose();
+      description.dispose();
+      message('Could not load destination records: $error');
+      return;
+    }
     PlatformFile? file;
     final confirmed = await showDialog<bool>(context: context, builder: (ctx) =>
       StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
@@ -73,8 +111,45 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
               DropdownMenuItem(value: 'explore', child: Text('Explore')),
               DropdownMenuItem(value: 'news', child: Text('News')),
             ],
-            onChanged: (v) => setDialog(() => target = v ?? target),
+            onChanged: (v) => setDialog(() {
+              target = v ?? target;
+              targetRecordId = null;
+              targetRecordType = null;
+            }),
           ),
+          if (target != 'explore') ...[
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String?>(
+              value: targetRecordId,
+              hint: const Text('Entire section'),
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: target == 'learn' ? 'Attach to lesson' : 'Attach to news article',
+                helperText: 'Leave empty to show this media across the whole section.',
+              ),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('Entire section'),
+                ),
+                for (final record in target == 'learn' ? lessonTargets : newsTargets)
+                  DropdownMenuItem<String?>(
+                    value: record['id'].toString(),
+                    child: Text(record['title'].toString(), overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (value) => setDialog(() {
+                targetRecordId = value;
+                targetRecordType = value == null
+                    ? null
+                    : target == 'learn' ? 'learning_lesson' : 'news_article';
+              }),
+            ),
+          ] else
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('Explore media is shown across the Explore section.'),
+            ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
             icon: const Icon(Icons.attach_file),
@@ -120,7 +195,10 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
           fileOptions: FileOptions(contentType: contentType, upsert: false));
       await db.from('admin_media_assets').insert({
         'title': title.text.trim(), 'description': description.text.trim(),
-        'target_area': target, 'media_type': kind, 'mime_type': contentType,
+        'target_area': target,
+        'target_record_type': targetRecordType,
+        'target_record_id': targetRecordId,
+        'media_type': kind, 'mime_type': contentType,
         'file_size_bytes': bytes.length, 'bucket_id': 'admin-media',
         'storage_path': path, 'review_status': 'pending',
         'is_published': false, 'created_by': user.id,
@@ -242,6 +320,9 @@ class _MediaCard extends StatelessWidget {
           Chip(label: Text(status.toUpperCase())),
         ]),
         Text('${item['target_area'].toString().toUpperCase()} · ${item['media_type']} · ${((item['file_size_bytes'] as num).toInt()/1048576).toStringAsFixed(1)} MB'),
+        if (item['target_record_id'] != null)
+          Text('Attached to: ${item['target_record_type'] == 'learning_lesson' ? 'lesson' : 'news article'}',
+              style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
         if ((item['description'] ?? '').toString().isNotEmpty) Text(item['description'].toString()),
         const SizedBox(height: 8),
         FutureBuilder<String>(future: preview, builder: (context, snap) {
