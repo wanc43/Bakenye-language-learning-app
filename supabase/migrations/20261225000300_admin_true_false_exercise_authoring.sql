@@ -228,3 +228,47 @@ revoke all on function public.admin_create_learning_exercise(uuid, text, text, j
 grant execute on function public.admin_create_learning_exercise(uuid, text, text, jsonb, jsonb, text, integer) to authenticated;
 revoke all on function public.admin_update_learning_exercise(uuid, text, text, jsonb, jsonb, text, integer) from public, anon;
 grant execute on function public.admin_update_learning_exercise(uuid, text, text, jsonb, jsonb, text, integer) to authenticated;
+
+-- Backward-compatible overloads for older installed admin clients.
+-- Legacy calls continue to create/update multiple-choice exercises.
+create or replace function public.admin_create_learning_exercise(
+  p_lesson_id uuid,
+  p_prompt text,
+  p_options jsonb,
+  p_correct_answer jsonb,
+  p_explanation text default '',
+  p_points integer default 1
+)
+returns uuid
+language sql
+set search_path to ''
+as $function$
+  select public.admin_create_learning_exercise(
+    p_lesson_id, 'multiple_choice', p_prompt, p_options,
+    p_correct_answer, p_explanation, p_points
+  );
+$function$;
+
+create or replace function public.admin_update_learning_exercise(
+  p_exercise_id uuid,
+  p_prompt text,
+  p_options jsonb,
+  p_correct_answer jsonb,
+  p_explanation text default '',
+  p_points integer default 1
+)
+returns uuid
+language sql
+set search_path to ''
+as $function$
+  select public.admin_update_learning_exercise(
+    p_exercise_id, 'multiple_choice', p_prompt, p_options,
+    p_correct_answer, p_explanation, p_points
+  );
+$function$;
+
+revoke all on function public.admin_create_learning_exercise(uuid, text, jsonb, jsonb, text, integer) from public, anon;
+grant execute on function public.admin_create_learning_exercise(uuid, text, jsonb, jsonb, text, integer) to authenticated;
+revoke all on function public.admin_update_learning_exercise(uuid, text, jsonb, jsonb, text, integer) from public, anon;
+grant execute on function public.admin_update_learning_exercise(uuid, text, jsonb, jsonb, text, integer) to authenticated;
+
