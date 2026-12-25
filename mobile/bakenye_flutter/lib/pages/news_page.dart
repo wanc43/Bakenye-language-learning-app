@@ -53,14 +53,14 @@ class _NewsPageState extends State<NewsPage> {
         title: Text(item['title']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Padding(padding: const EdgeInsets.only(top: 6), child: Text(item['summary']?.toString() ?? '')),
         trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _ArticlePage(article: item))),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NewsArticlePage(article: item))),
       ))).toList());
     }),
   ]);
 }
 
-class _ArticlePage extends StatelessWidget {
-  const _ArticlePage({required this.article});
+class NewsArticlePage extends StatelessWidget {
+  const NewsArticlePage({super.key, required this.article});
   final Map<String,dynamic> article;
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('News')),

@@ -36,12 +36,12 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
-          const Text('Learn Lukenye',
+          Text('Learn Lukenye',
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold,
-                  color: Color(0xFF142B45))),
+                  color: Theme.of(context).colorScheme.primary)),
           const SizedBox(height: 6),
-          const Text('Courses published by the Bakenye learning team.',
-              style: TextStyle(color: Color(0xFF667085))),
+          Text('Courses published by the Bakenye learning team.',
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const PublishedAdminMediaSection(area: 'learn'),
           Align(
             alignment: Alignment.centerLeft,
@@ -168,6 +168,62 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
     _lessons = widget.repository.getPublishedLessons(widget.course.id);
   }
 
+  Future<void> _openLesson(
+    MobileLearningLesson requestedLesson,
+    List<MobileLearningLesson> lessons,
+  ) async {
+    var lessonToOpen = requestedLesson;
+    if (Supabase.instance.client.auth.currentUser != null) {
+      try {
+        final progress = await widget.repository.getMyProgress();
+        final completedLessonIds = progress
+            .where((item) => item.completedAt != null)
+            .map((item) => item.lessonId)
+            .toSet();
+        final courseIsReviewed =
+            (widget.course.reviewStatus == 'approved' && !widget.course.isDemo) ||
+            (widget.course.reviewStatus == 'demo' && widget.course.isDemo);
+        final earlierLessons = lessons
+            .where((item) =>
+                courseIsReviewed &&
+                item.order < requestedLesson.order &&
+                item.isDemo == widget.course.isDemo &&
+                ((item.reviewStatus == 'approved' && !item.isDemo) ||
+                    (item.reviewStatus == 'demo' && item.isDemo)))
+            .toList()
+          ..sort((a, b) => a.order.compareTo(b.order));
+        for (final earlierLesson in earlierLessons) {
+          if (!completedLessonIds.contains(earlierLesson.id)) {
+            lessonToOpen = earlierLesson;
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Complete "${earlierLesson.title}" before continuing. Opening it now.',
+                  ),
+                ),
+              );
+            }
+            break;
+          }
+        }
+      } catch (error, stackTrace) {
+        // Keep browsing available if progress cannot be loaded. The server
+        // remains authoritative and the lesson page explains any rejection.
+        debugPrint('Could not load course prerequisites: $error\n$stackTrace');
+      }
+    }
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PublishedLessonPage(
+          lesson: lessonToOpen,
+          repository: widget.repository,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.course.title)),
@@ -223,8 +279,8 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
                   Card(
                     elevation: 0,
                     child: ListTile(
-                      leading: const Icon(Icons.play_circle_outline_rounded,
-                          color: Color(0xFF142B45)),
+                      leading: Icon(Icons.play_circle_outline_rounded,
+                          color: Theme.of(context).colorScheme.primary),
                       title: Text(lesson.title),
                       subtitle: Text(
                         lesson.summary.isEmpty
@@ -233,14 +289,7 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
                       ),
                       isThreeLine: lesson.summary.isNotEmpty,
                       trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => PublishedLessonPage(
-                            lesson: lesson,
-                            repository: widget.repository,
-                          ),
-                        ),
-                      ),
+                      onTap: () => _openLesson(lesson, lessons),
                     ),
                   ),
               ],
@@ -269,6 +318,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
   final Map<String, String> _answers = {};
   bool _submitting = false;
   String? _pendingRequestId;
+  String? _pendingUserId;
   bool _restoringPendingAttempt = true;
   MobileLearningAttemptResult? _result;
   String? _message;
@@ -292,8 +342,16 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
         lessonId: widget.lesson.id,
       );
       if (!mounted) return;
+      if (Supabase.instance.client.auth.currentUser?.id != userId) {
+        setState(() {
+          _message = 'Your account changed while this saved attempt was loading. Reopen the lesson under the correct account.';
+          _restoringPendingAttempt = false;
+        });
+        return;
+      }
       setState(() {
         if (pending != null) {
+          _pendingUserId = userId;
           _pendingRequestId = pending.requestId;
           _answers.addAll(pending.answers);
           _message =
@@ -321,19 +379,27 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
           'Sign in from the Profile tab before submitting an exercise. Your lesson remains available to browse.');
       return;
     }
+    final userId = Supabase.instance.client.auth.currentUser!.id;
+    if (_pendingRequestId != null && _pendingUserId != userId) {
+      setState(() => _message =
+          'This saved attempt belongs to a different account. Reopen the lesson after signing back into the account that started it.');
+      return;
+    }
     setState(() {
       _submitting = true;
       _message = null;
     });
+    var answersPersisted = false;
     try {
-      final userId = Supabase.instance.client.auth.currentUser!.id;
       _pendingRequestId ??= LearningRepository.createRequestId();
+      _pendingUserId = userId;
       await PendingLearningAttemptStore.save(
         userId: userId,
         lessonId: widget.lesson.id,
         requestId: _pendingRequestId!,
         answers: Map<String, String>.from(_answers),
       );
+      answersPersisted = true;
       final result = await widget.repository.submitAttempt(
         lessonId: widget.lesson.id,
         answersByExerciseId: Map<String, dynamic>.from(_answers),
@@ -349,14 +415,35 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
           userId: userId,
           lessonId: widget.lesson.id,
         );
-        if (mounted) setState(() => _pendingRequestId = null);
+        if (mounted) {
+          setState(() {
+            _pendingRequestId = null;
+            _pendingUserId = null;
+          });
+        }
       } catch (_) {
         // Keep the saved idempotency key; replaying it cannot double-count.
       }
-    } catch (_) {
+    } on PostgrestException catch (error, stackTrace) {
+      debugPrint(
+        'Learning attempt rejected by Supabase '
+        '(${error.code ?? 'unknown'}): ${error.message}\n$stackTrace',
+      );
       if (mounted) {
-        setState(() => _message =
-            'Your attempt could not be submitted. Check your connection and try again.');
+        final isPrerequisiteError = error.code == '55000' ||
+            error.message.toLowerCase().contains('previous lesson');
+        setState(() => _message = isPrerequisiteError
+            ? 'This lesson is locked until you pass the earlier lesson in this course. Your answers are saved. Return to the course and complete the first unfinished lesson, then retry here.'
+            : answersPersisted
+                ? 'The learning server rejected this submission (code ${error.code ?? 'unknown'}). Your answers are saved on this device; retry later or share this code with support.'
+                : 'This device could not save your answers, so the submission was not sent. Check device storage and try again.');
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Learning attempt submission failed: $error\\n$stackTrace');
+      if (mounted) {
+        setState(() => _message = !answersPersisted
+            ? 'This device could not save your answers, so the submission was not sent. Check device storage and try again.'
+            : 'Submission failed (${error.runtimeType}). Your answers are saved on this device. Check the app connection and retry.');
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -366,6 +453,11 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
   Future<void> _discardPendingAttempt() async {
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null) return;
+    if (_pendingUserId != null && _pendingUserId != userId) {
+      setState(() => _message =
+          'Sign back into the account that started this attempt before discarding it.');
+      return;
+    }
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -393,6 +485,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
     if (!mounted) return;
     setState(() {
       _pendingRequestId = null;
+      _pendingUserId = null;
       _answers.clear();
       _message = null;
     });
@@ -405,9 +498,9 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
       case 'heading':
         return Padding(
           padding: const EdgeInsets.only(top: 18, bottom: 8),
-          child: Text(text, style: const TextStyle(
+          child: Text(text, style: TextStyle(
               fontSize: 20, fontWeight: FontWeight.bold,
-              color: Color(0xFF142B45))),
+              color: Theme.of(context).colorScheme.primary)),
         );
       case 'paragraph':
         return Padding(
@@ -417,7 +510,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
       case 'example':
         return Card(
           elevation: 0,
-          color: const Color(0xFFF1F3F7),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: ListTile(
             title: Text(block['label']?.toString() ?? 'Example'),
             subtitle: Text(text),
@@ -469,7 +562,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
         }
         return Card(
           elevation: 0,
-          color: const Color(0xFFF1F3F7),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           child: ListTile(
             leading: const Icon(Icons.add_photo_alternate_outlined),
             title: Text(block['alt']?.toString() ?? 'Lesson image placeholder'),
@@ -499,8 +592,14 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
               );
             }
             final exercises = snapshot.data ?? const <MobileLearningExercise>[];
-            final hasUnsupported = exercises.any((exercise) =>
-                exercise.type != 'multiple_choice' && exercise.type != 'true_false');
+            const supportedTypes = {
+              'multiple_choice',
+              'true_false',
+              'fill_in_the_blank',
+              'short_answer',
+            };
+            final hasUnsupported = exercises.any(
+                (exercise) => !supportedTypes.contains(exercise.type));
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -520,9 +619,9 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     const _InfoMessage(
                       text: 'An unconfirmed attempt is saved on this device. Retrying uses the same request ID, so a completed server submission will not be counted twice.',
                     ),
-                  const Text('Practice',
+                  Text('Practice',
                       style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold,
-                          color: Color(0xFF142B45))),
+                          color: Theme.of(context).colorScheme.primary)),
                   const SizedBox(height: 10),
                   for (final exercise in exercises)
                     _ExerciseCard(
@@ -538,7 +637,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     ),
                   if (hasUnsupported)
                     const _InfoMessage(
-                      text: 'This lesson contains an exercise format not yet supported on Android. Submission is disabled to avoid recording an incomplete attempt.',
+                      text: 'This lesson contains an exercise format not yet supported in the app. Submission is disabled to avoid recording an incomplete attempt.',
                     ),
                   if (_message != null)
                     Padding(
@@ -654,7 +753,7 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
   @override
   Widget build(BuildContext context) => Card(
         elevation: 0,
-        color: const Color(0xFFF1F3F7),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: ListTile(
           leading: const Icon(Icons.headphones_rounded),
           title: Text(widget.title),
@@ -696,18 +795,33 @@ class _ExerciseCard extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w600,
                       fontSize: 16)),
               const SizedBox(height: 8),
-              for (final option in exercise.options)
-                RadioListTile<String>(
-                  contentPadding: EdgeInsets.zero,
-                  value: option.id,
-                  groupValue: selectedId,
-                  onChanged: enabled
-                      ? (value) {
-                          if (value != null) onSelected(value);
-                        }
-                      : null,
-                  title: Text(option.label),
-                ),
+              if (exercise.type == 'fill_in_the_blank' ||
+                  exercise.type == 'short_answer')
+                TextFormField(
+                  key: ValueKey('answer-${exercise.id}'),
+                  initialValue: selectedId ?? '',
+                  enabled: enabled,
+                  onChanged: onSelected,
+                  decoration: InputDecoration(
+                    labelText: exercise.type == 'fill_in_the_blank'
+                        ? 'Your answer'
+                        : 'Write your answer',
+                    border: const OutlineInputBorder(),
+                  ),
+                )
+              else
+                for (final option in exercise.options)
+                  RadioListTile<String>(
+                    contentPadding: EdgeInsets.zero,
+                    value: option.id,
+                    groupValue: selectedId,
+                    onChanged: enabled
+                        ? (value) {
+                            if (value != null) onSelected(value);
+                          }
+                        : null,
+                    title: Text(option.label),
+                  ),
             ],
           ),
         ),
@@ -726,8 +840,8 @@ class _CourseCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         child: ListTile(
           contentPadding: const EdgeInsets.all(16),
-          leading: const CircleAvatar(
-            child: Icon(Icons.translate_rounded, color: Color(0xFF142B45)),
+          leading: CircleAvatar(
+            child: Icon(Icons.translate_rounded, color: Theme.of(context).colorScheme.primary),
           ),
           title: Text(course.title,
               style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -766,7 +880,7 @@ class _EmptyMessage extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 28),
         child: Text(message, textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFF667085), height: 1.5)),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5)),
       );
 }
 
@@ -779,11 +893,11 @@ class _InfoMessage extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF7E8),
+          color: Theme.of(context).colorScheme.secondaryContainer,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFF1E2C4)),
+          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         child: Text(text,
-            style: const TextStyle(color: Color(0xFF604B2B), height: 1.45)),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSecondaryContainer, height: 1.45)),
       );
 }
