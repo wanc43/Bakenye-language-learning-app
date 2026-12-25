@@ -60,7 +60,7 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
     final description = TextEditingController();
     String target = 'learn';
     String? targetRecordId;
-    String? targetRecordType = 'learning_lesson';
+    String? targetRecordType;
     List<Map<String, dynamic>> lessonTargets = [];
     List<Map<String, dynamic>> newsTargets = [];
     try {
@@ -95,9 +95,7 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
             onChanged: (v) => setDialog(() {
               target = v ?? target;
               targetRecordId = null;
-              targetRecordType = target == 'learn'
-                  ? 'learning_lesson'
-                  : target == 'news' ? 'news_article' : null;
+              targetRecordType = null;
             }),
           ),
           if (target != 'explore') ...[
@@ -120,7 +118,12 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
                     child: Text(record['title'].toString(), overflow: TextOverflow.ellipsis),
                   ),
               ],
-              onChanged: (value) => setDialog(() => targetRecordId = value),
+              onChanged: (value) => setDialog(() {
+                targetRecordId = value;
+                targetRecordType = value == null
+                    ? null
+                    : target == 'learn' ? 'learning_lesson' : 'news_article';
+              }),
             ),
           ] else
             const Padding(
