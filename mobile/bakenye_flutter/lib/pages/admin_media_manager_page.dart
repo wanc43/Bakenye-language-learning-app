@@ -65,7 +65,9 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
     List<Map<String, dynamic>> newsTargets = [];
     try {
       final results = await Future.wait([
-        db.from('learning_lessons').select('id,title,learning_courses!inner(status)')
+        db.from('learning_lessons').select(
+          'id,title,review_status,is_demo,learning_courses!inner(status,review_status,is_demo)',
+        )
             .eq('status', 'published')
             .eq('learning_courses.status', 'published')
             .order('lesson_order'),
@@ -74,7 +76,20 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
             .lte('published_at', DateTime.now().toUtc().toIso8601String())
             .order('published_at', ascending: false),
       ]);
-      lessonTargets = results[0].map((row) => Map<String, dynamic>.from(row)).toList();
+      lessonTargets = results[0].where((row) {
+        final course = Map<String, dynamic>.from(row['learning_courses'] as Map);
+        final lessonReview = row['review_status'];
+        final lessonIsDemo = row['is_demo'] == true;
+        final courseReview = course['review_status'];
+        final courseIsDemo = course['is_demo'] == true;
+        final lessonIsLearnerVisible =
+            (lessonReview == 'approved' && !lessonIsDemo) ||
+            (lessonReview == 'demo' && lessonIsDemo);
+        final courseIsLearnerVisible =
+            (courseReview == 'approved' && !courseIsDemo) ||
+            (courseReview == 'demo' && courseIsDemo);
+        return lessonIsLearnerVisible && courseIsLearnerVisible;
+      }).map((row) => Map<String, dynamic>.from(row)).toList();
       newsTargets = results[1].map((row) => Map<String, dynamic>.from(row)).toList();
     } catch (error) {
       title.dispose();
