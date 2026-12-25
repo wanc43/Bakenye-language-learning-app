@@ -316,6 +316,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
   final Map<String, String> _answers = {};
   bool _submitting = false;
   String? _pendingRequestId;
+  String? _pendingUserId;
   bool _restoringPendingAttempt = true;
   MobileLearningAttemptResult? _result;
   String? _message;
@@ -339,8 +340,16 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
         lessonId: widget.lesson.id,
       );
       if (!mounted) return;
+      if (Supabase.instance.client.auth.currentUser?.id != userId) {
+        setState(() {
+          _message = 'Your account changed while this saved attempt was loading. Reopen the lesson under the correct account.';
+          _restoringPendingAttempt = false;
+        });
+        return;
+      }
       setState(() {
         if (pending != null) {
+          _pendingUserId = userId;
           _pendingRequestId = pending.requestId;
           _answers.addAll(pending.answers);
           _message =
@@ -368,14 +377,20 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
           'Sign in from the Profile tab before submitting an exercise. Your lesson remains available to browse.');
       return;
     }
+    final userId = Supabase.instance.client.auth.currentUser!.id;
+    if (_pendingRequestId != null && _pendingUserId != userId) {
+      setState(() => _message =
+          'This saved attempt belongs to a different account. Reopen the lesson after signing back into the account that started it.');
+      return;
+    }
     setState(() {
       _submitting = true;
       _message = null;
     });
     var answersPersisted = false;
     try {
-      final userId = Supabase.instance.client.auth.currentUser!.id;
       _pendingRequestId ??= LearningRepository.createRequestId();
+      _pendingUserId = userId;
       await PendingLearningAttemptStore.save(
         userId: userId,
         lessonId: widget.lesson.id,
@@ -398,7 +413,12 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
           userId: userId,
           lessonId: widget.lesson.id,
         );
-        if (mounted) setState(() => _pendingRequestId = null);
+        if (mounted) {
+          setState(() {
+            _pendingRequestId = null;
+            _pendingUserId = null;
+          });
+        }
       } catch (_) {
         // Keep the saved idempotency key; replaying it cannot double-count.
       }
@@ -431,6 +451,11 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
   Future<void> _discardPendingAttempt() async {
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null) return;
+    if (_pendingUserId != null && _pendingUserId != userId) {
+      setState(() => _message =
+          'Sign back into the account that started this attempt before discarding it.');
+      return;
+    }
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -458,6 +483,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
     if (!mounted) return;
     setState(() {
       _pendingRequestId = null;
+      _pendingUserId = null;
       _answers.clear();
       _message = null;
     });
