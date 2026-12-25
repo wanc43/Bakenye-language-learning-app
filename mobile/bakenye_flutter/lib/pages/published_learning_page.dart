@@ -10,6 +10,7 @@ import 'learning_dashboard_page.dart';
 import 'demo_learning_page.dart';
 import 'vocabulary_page.dart';
 import 'listening_practice_page.dart';
+import '../widgets/published_admin_media_section.dart';
 
 class PublishedLearningPage extends StatefulWidget {
   const PublishedLearningPage({super.key});
@@ -41,6 +42,7 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
           const SizedBox(height: 6),
           const Text('Courses published by the Bakenye learning team.',
               style: TextStyle(color: Color(0xFF667085))),
+          const PublishedAdminMediaSection(area: 'learn'),
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
