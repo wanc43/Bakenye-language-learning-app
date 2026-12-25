@@ -398,6 +398,15 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
         answers: Map<String, String>.from(_answers),
       );
       answersPersisted = true;
+      // The auth session may change while the local persistence write is
+      // awaiting. Never submit the saved attempt under a different account.
+      if (Supabase.instance.client.auth.currentUser?.id != userId) {
+        if (mounted) {
+          setState(() => _message =
+              'Your account changed while this attempt was being saved. The attempt remains stored for the original account; sign back into that account to retry.');
+        }
+        return;
+      }
       final result = await widget.repository.submitAttempt(
         lessonId: widget.lesson.id,
         answersByExerciseId: Map<String, dynamic>.from(_answers),
