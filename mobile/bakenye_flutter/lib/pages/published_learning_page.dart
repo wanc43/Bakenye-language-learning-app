@@ -158,37 +158,68 @@ class PublishedCoursePage extends StatefulWidget {
 }
 
 class _PublishedCoursePageState extends State<PublishedCoursePage> {
-  late Future<List<MobileLearningLesson>> _lessons;
+  late Future<_CoursePathData> _path;
 
   @override
   void initState() {
     super.initState();
-    _lessons = widget.repository.getPublishedLessons(widget.course.id);
+    _path = _loadPath();
+  }
+
+  Future<_CoursePathData> _loadPath() async {
+    final lessons = await widget.repository.getPublishedLessons(widget.course.id);
+    final signedIn = Supabase.instance.client.auth.currentUser != null;
+    final progress = signedIn
+        ? await widget.repository.getMyProgress()
+        : const <MobileLearningProgress>[];
+    return _CoursePathData(
+      lessons: lessons,
+      signedIn: signedIn,
+      completed: {
+        for (final item in progress)
+          if (item.completedAt != null) item.lessonId,
+      },
+    );
+  }
+
+  void _reload() => setState(() => _path = _loadPath());
+
+  Future<void> _openLesson(MobileLearningLesson lesson) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PublishedLessonPage(
+          lesson: lesson,
+          repository: widget.repository,
+        ),
+      ),
+    );
+    if (mounted) _reload();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.course.title)),
-        body: FutureBuilder<List<MobileLearningLesson>>(
-          future: _lessons,
+        body: FutureBuilder<_CoursePathData>(
+          future: _path,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) {
               return _LoadMessage(
-                message: 'Lessons are unavailable. The learning database migration may still be pending; check your connection and retry.',
-                onRetry: () => setState(() {
-                  _lessons = widget.repository.getPublishedLessons(widget.course.id);
-                }),
+                message: 'The learning path could not be loaded. Check your connection and retry.',
+                onRetry: _reload,
               );
             }
-            final lessons = snapshot.data ?? const <MobileLearningLesson>[];
+            final data = snapshot.data!;
+            final lessons = data.lessons;
             if (lessons.isEmpty) {
               return const _EmptyMessage(
                 message: 'This course has no published lessons yet.',
               );
             }
+            final completed = lessons.where((l) => data.completed.contains(l.id)).length;
+            final next = lessons.indexWhere((l) => !data.completed.contains(l.id));
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -213,37 +244,90 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
                         Text(widget.course.description,
                             style: const TextStyle(color: Colors.white70)),
                       ],
+                      const SizedBox(height: 16),
+                      LinearProgressIndicator(
+                        value: completed / lessons.length,
+                        backgroundColor: Colors.white24,
+                        valueColor: const AlwaysStoppedAnimation(Color(0xFFD6A84F)),
+                      ),
+                      const SizedBox(height: 8),
+                      Text('$completed of ${lessons.length} lessons completed',
+                          style: const TextStyle(color: Colors.white70)),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                for (final lesson in lessons)
-                  Card(
-                    elevation: 0,
-                    child: ListTile(
-                      leading: const Icon(Icons.play_circle_outline_rounded,
-                          color: Color(0xFF142B45)),
-                      title: Text(lesson.title),
-                      subtitle: Text(
-                        lesson.summary.isEmpty
-                            ? '${lesson.estimatedMinutes} min · ${lesson.xpReward} XP'
-                            : '${lesson.summary}\n${lesson.estimatedMinutes} min · ${lesson.xpReward} XP',
-                      ),
-                      isThreeLine: lesson.summary.isNotEmpty,
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => PublishedLessonPage(
-                            lesson: lesson,
-                            repository: widget.repository,
-                          ),
-                        ),
-                      ),
-                    ),
+                const SizedBox(height: 12),
+                if (!data.signedIn)
+                  const _InfoMessage(text: 'Guest preview: all lessons are browsable. Sign in to save progress and follow the learning path.')
+                else if (next >= 0)
+                  FilledButton.icon(
+                    onPressed: () => _openLesson(lessons[next]),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Continue learning'),
+                  )
+                else
+                  const _InfoMessage(text: 'Course completed. You can review any lesson below.'),
+                const SizedBox(height: 16),
+                Text('Learning path', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                for (int i = 0; i < lessons.length; i++)
+                  _PathLessonTile(
+                    lesson: lessons[i],
+                    number: i + 1,
+                    completed: data.completed.contains(lessons[i].id),
+                    locked: data.signedIn && next >= 0 && i > next &&
+                        !data.completed.contains(lessons[i].id),
+                    onTap: () => _openLesson(lessons[i]),
                   ),
               ],
             );
           },
+        ),
+      );
+}
+
+class _CoursePathData {
+  const _CoursePathData({
+    required this.lessons,
+    required this.signedIn,
+    required this.completed,
+  });
+
+  final List<MobileLearningLesson> lessons;
+  final bool signedIn;
+  final Set<String> completed;
+}
+
+class _PathLessonTile extends StatelessWidget {
+  const _PathLessonTile({
+    required this.lesson,
+    required this.number,
+    required this.completed,
+    required this.locked,
+    required this.onTap,
+  });
+
+  final MobileLearningLesson lesson;
+  final int number;
+  final bool completed;
+  final bool locked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        elevation: 0,
+        child: ListTile(
+          leading: CircleAvatar(
+            child: Icon(completed ? Icons.check_rounded :
+                locked ? Icons.lock_outline : Icons.play_arrow_rounded),
+          ),
+          title: Text('$number. ${lesson.title}'),
+          subtitle: Text(
+            '${completed ? 'Completed' : locked ? 'Complete earlier lessons to unlock' : 'Ready'}'
+            ' · ${lesson.estimatedMinutes} min · ${lesson.xpReward} XP',
+          ),
+          trailing: Icon(locked ? Icons.lock_outline : Icons.chevron_right_rounded),
+          onTap: locked ? null : onTap,
         ),
       );
 }
