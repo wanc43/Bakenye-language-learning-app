@@ -25,6 +25,8 @@ void main() {
     );
     final lessons = lessonGroups.expand((group) => group).toList(growable: false);
     expect(lessons, isNotEmpty);
+    final linkedLesson = await repository.getPublishedLessonById(lessons.first.id);
+    expect(linkedLesson?.id, lessons.first.id);
 
     final exerciseGroups = <List<MobileLearningExercise>>[];
     for (var offset = 0; offset < lessons.length; offset += 8) {
