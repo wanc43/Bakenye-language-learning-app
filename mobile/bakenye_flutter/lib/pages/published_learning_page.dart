@@ -158,37 +158,68 @@ class PublishedCoursePage extends StatefulWidget {
 }
 
 class _PublishedCoursePageState extends State<PublishedCoursePage> {
-  late Future<List<MobileLearningLesson>> _lessons;
+  late Future<_CoursePathData> _path;
 
   @override
   void initState() {
     super.initState();
-    _lessons = widget.repository.getPublishedLessons(widget.course.id);
+    _path = _loadPath();
+  }
+
+  Future<_CoursePathData> _loadPath() async {
+    final lessons = await widget.repository.getPublishedLessons(widget.course.id);
+    final signedIn = Supabase.instance.client.auth.currentUser != null;
+    final progress = signedIn
+        ? await widget.repository.getMyProgress()
+        : const <MobileLearningProgress>[];
+    return _CoursePathData(
+      lessons: lessons,
+      signedIn: signedIn,
+      completed: {
+        for (final item in progress)
+          if (item.completedAt != null) item.lessonId,
+      },
+    );
+  }
+
+  void _reload() => setState(() => _path = _loadPath());
+
+  Future<void> _openLesson(MobileLearningLesson lesson) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PublishedLessonPage(
+          lesson: lesson,
+          repository: widget.repository,
+        ),
+      ),
+    );
+    if (mounted) _reload();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.course.title)),
-        body: FutureBuilder<List<MobileLearningLesson>>(
-          future: _lessons,
+        body: FutureBuilder<_CoursePathData>(
+          future: _path,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) {
               return _LoadMessage(
-                message: 'Lessons are unavailable. The learning database migration may still be pending; check your connection and retry.',
-                onRetry: () => setState(() {
-                  _lessons = widget.repository.getPublishedLessons(widget.course.id);
-                }),
+                message: 'The learning path could not be loaded. Check your connection and retry.',
+                onRetry: _reload,
               );
             }
-            final lessons = snapshot.data ?? const <MobileLearningLesson>[];
+            final data = snapshot.data!;
+            final lessons = data.lessons;
             if (lessons.isEmpty) {
               return const _EmptyMessage(
                 message: 'This course has no published lessons yet.',
               );
             }
+            final completed = lessons.where((l) => data.completed.contains(l.id)).length;
+            final next = lessons.indexWhere((l) => !data.completed.contains(l.id));
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -213,37 +244,90 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
                         Text(widget.course.description,
                             style: const TextStyle(color: Colors.white70)),
                       ],
+                      const SizedBox(height: 16),
+                      LinearProgressIndicator(
+                        value: completed / lessons.length,
+                        backgroundColor: Colors.white24,
+                        valueColor: const AlwaysStoppedAnimation(Color(0xFFD6A84F)),
+                      ),
+                      const SizedBox(height: 8),
+                      Text('$completed of ${lessons.length} lessons completed',
+                          style: const TextStyle(color: Colors.white70)),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                for (final lesson in lessons)
-                  Card(
-                    elevation: 0,
-                    child: ListTile(
-                      leading: const Icon(Icons.play_circle_outline_rounded,
-                          color: Color(0xFF142B45)),
-                      title: Text(lesson.title),
-                      subtitle: Text(
-                        lesson.summary.isEmpty
-                            ? '${lesson.estimatedMinutes} min · ${lesson.xpReward} XP'
-                            : '${lesson.summary}\n${lesson.estimatedMinutes} min · ${lesson.xpReward} XP',
-                      ),
-                      isThreeLine: lesson.summary.isNotEmpty,
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => PublishedLessonPage(
-                            lesson: lesson,
-                            repository: widget.repository,
-                          ),
-                        ),
-                      ),
-                    ),
+                const SizedBox(height: 12),
+                if (!data.signedIn)
+                  const _InfoMessage(text: 'Guest preview: all lessons are browsable. Sign in to save progress and follow the learning path.')
+                else if (next >= 0)
+                  FilledButton.icon(
+                    onPressed: () => _openLesson(lessons[next]),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Continue learning'),
+                  )
+                else
+                  const _InfoMessage(text: 'Course completed. You can review any lesson below.'),
+                const SizedBox(height: 16),
+                Text('Learning path', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                for (int i = 0; i < lessons.length; i++)
+                  _PathLessonTile(
+                    lesson: lessons[i],
+                    number: i + 1,
+                    completed: data.completed.contains(lessons[i].id),
+                    locked: data.signedIn && next >= 0 && i > next &&
+                        !data.completed.contains(lessons[i].id),
+                    onTap: () => _openLesson(lessons[i]),
                   ),
               ],
             );
           },
+        ),
+      );
+}
+
+class _CoursePathData {
+  const _CoursePathData({
+    required this.lessons,
+    required this.signedIn,
+    required this.completed,
+  });
+
+  final List<MobileLearningLesson> lessons;
+  final bool signedIn;
+  final Set<String> completed;
+}
+
+class _PathLessonTile extends StatelessWidget {
+  const _PathLessonTile({
+    required this.lesson,
+    required this.number,
+    required this.completed,
+    required this.locked,
+    required this.onTap,
+  });
+
+  final MobileLearningLesson lesson;
+  final int number;
+  final bool completed;
+  final bool locked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        elevation: 0,
+        child: ListTile(
+          leading: CircleAvatar(
+            child: Icon(completed ? Icons.check_rounded :
+                locked ? Icons.lock_outline : Icons.play_arrow_rounded),
+          ),
+          title: Text('$number. ${lesson.title}'),
+          subtitle: Text(
+            '${completed ? 'Completed' : locked ? 'Complete earlier lessons to unlock' : 'Ready'}'
+            ' · ${lesson.estimatedMinutes} min · ${lesson.xpReward} XP',
+          ),
+          trailing: Icon(locked ? Icons.lock_outline : Icons.chevron_right_rounded),
+          onTap: locked ? null : onTap,
         ),
       );
 }
@@ -265,6 +349,7 @@ class PublishedLessonPage extends StatefulWidget {
 class _PublishedLessonPageState extends State<PublishedLessonPage> {
   late Future<List<MobileLearningExercise>> _exercises;
   final Map<String, String> _answers = {};
+  int _exerciseIndex = 0;
   bool _submitting = false;
   String? _pendingRequestId;
   bool _restoringPendingAttempt = true;
@@ -497,8 +582,27 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
               );
             }
             final exercises = snapshot.data ?? const <MobileLearningExercise>[];
+            if (_result != null) {
+              return _LessonResultView(
+                result: _result!,
+                exercises: exercises,
+                answers: _answers,
+                onDone: () => Navigator.of(context).pop(),
+              );
+            }
             final hasUnsupported = exercises.any((exercise) =>
-                exercise.type != 'multiple_choice' && exercise.type != 'true_false');
+                !const {'multiple_choice', 'true_false', 'fill_blank', 'sentence_construction', 'listening'}.contains(exercise.type));
+            // A listening question without an approved recording must never be
+            // answerable or count toward a graded attempt.
+            final hasUnavailableListening = exercises.any((exercise) =>
+                exercise.type == 'listening' &&
+                exercise.audioStoragePath.trim().isEmpty);
+            final answeredCount = exercises
+                .where((exercise) => (_answers[exercise.id] ?? '').isNotEmpty)
+                .length;
+            final answerProgress = exercises.isEmpty
+                ? 0.0
+                : answeredCount / exercises.length;
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -514,25 +618,96 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     const _InfoMessage(
                       text: 'An unconfirmed attempt is saved on this device. Retrying uses the same request ID, so a completed server submission will not be counted twice.',
                     ),
-                  const Text('Practice',
-                      style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold,
-                          color: Color(0xFF142B45))),
+                  Card(
+                    elevation: 0,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text('Practice',
+                                  style: TextStyle(
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF142B45))),
+                              Text(
+                                '$answeredCount/${exercises.length} answered',
+                                style: const TextStyle(
+                                    color: Color(0xFF667085),
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: LinearProgressIndicator(
+                              value: answerProgress,
+                              minHeight: 8,
+                              backgroundColor: const Color(0xFFE8ECF2),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                  Color(0xFFD6A84F)),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            answeredCount == exercises.length
+                                ? 'All questions answered. Submit when you are ready.'
+                                : 'Answer each question to complete this practice.',
+                            style: const TextStyle(
+                                color: Color(0xFF667085), fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 10),
-                  for (final exercise in exercises)
+                  if (_result == null) ...[
                     _ExerciseCard(
-                      exercise: exercise,
-                      selectedId: _answers[exercise.id],
-                      enabled: _result == null &&
-                          !_submitting &&
+                      key: ValueKey(exercises[_exerciseIndex].id),
+                      repository: widget.repository,
+                      exercise: exercises[_exerciseIndex],
+                      selectedId: _answers[exercises[_exerciseIndex].id],
+                      enabled: !_submitting &&
                           !_restoringPendingAttempt &&
                           _pendingRequestId == null,
                       onSelected: (value) => setState(() {
-                        _answers[exercise.id] = value;
+                        _answers[exercises[_exerciseIndex].id] = value;
                       }),
                     ),
+                    Row(
+                      children: [
+                        OutlinedButton(
+                          onPressed: _exerciseIndex == 0 || _submitting
+                              ? null
+                              : () => setState(() => _exerciseIndex--),
+                          child: const Text('Previous'),
+                        ),
+                        const Spacer(),
+                        Text('Question ${_exerciseIndex + 1} of ${exercises.length}'),
+                        const Spacer(),
+                        if (_exerciseIndex < exercises.length - 1)
+                          FilledButton(
+                            onPressed: _submitting ||
+                                    _restoringPendingAttempt ||
+                                    (_answers[exercises[_exerciseIndex].id] ?? '').isEmpty
+                                ? null
+                                : () => setState(() => _exerciseIndex++),
+                            child: const Text('Next'),
+                          ),
+                      ],
+                    ),
+                  ],
                   if (hasUnsupported)
                     const _InfoMessage(
-                      text: 'This lesson contains an exercise format not yet supported on Android. Submission is disabled to avoid recording an incomplete attempt.',
+                      text: 'This lesson contains an exercise format not yet supported in this app. Submission is disabled to avoid recording an incomplete attempt.',
+                    ),
+                  if (hasUnavailableListening)
+                    const _InfoMessage(
+                      text: 'This lesson includes a listening question, but its approved recording has not been uploaded. Listening answers and lesson submission are disabled until the recording is available.',
                     ),
                   if (_message != null)
                     Padding(
@@ -553,7 +728,9 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     onPressed: _submitting ||
                             _restoringPendingAttempt ||
                             _result != null ||
-                            hasUnsupported
+                            _exerciseIndex != exercises.length - 1 ||
+                            hasUnsupported ||
+                            hasUnavailableListening
                         ? null
                         : () => _submit(exercises),
                     child: Text(_submitting ? 'Submitting…' : 'Submit answers'),
@@ -572,6 +749,76 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
           },
         ),
       );
+}
+
+/// Results are based on the server's aggregate grade. Explanations are
+/// published learning content, not per-question correctness judgments.
+class _LessonResultView extends StatelessWidget {
+  const _LessonResultView({
+    required this.result,
+    required this.exercises,
+    required this.answers,
+    required this.onDone,
+  });
+
+  final MobileLearningAttemptResult result;
+  final List<MobileLearningExercise> exercises;
+  final Map<String, String> answers;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Icon(result.passed ? Icons.emoji_events_outlined : Icons.school_outlined,
+              size: 64, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(height: 12),
+          Text(result.passed ? 'Lesson passed' : 'Keep practising',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 8),
+          Text('${result.score}% · ${result.correctCount}/${result.questionCount} correct',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text('+${result.xpAwarded} XP earned',
+              textAlign: TextAlign.center),
+          const SizedBox(height: 20),
+          FilledButton(onPressed: onDone, child: const Text('Back to lessons')),
+          const SizedBox(height: 20),
+          Text('Review your answers', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 8),
+          const Text('Review the published explanations below. Individual correctness is not returned by the grading service.'),
+          const SizedBox(height: 12),
+          for (final exercise in exercises)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(exercise.prompt,
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Text('Your answer: ${_answerLabel(exercise)}'),
+                    if (exercise.explanation.trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text('Explanation: ${exercise.explanation}'),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+
+  String _answerLabel(MobileLearningExercise exercise) {
+    final selected = answers[exercise.id];
+    for (final option in exercise.options) {
+      if (option.id == selected) return option.label;
+    }
+    return selected ?? 'No answer';
+  }
 }
 
 class _LessonAudioBlock extends StatefulWidget {
@@ -664,48 +911,157 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
       );
 }
 
-class _ExerciseCard extends StatelessWidget {
+class _ExerciseCard extends StatefulWidget {
   const _ExerciseCard({
+    super.key,
     required this.exercise,
+    required this.repository,
     required this.selectedId,
     required this.enabled,
     required this.onSelected,
   });
 
   final MobileLearningExercise exercise;
+  final LearningRepository repository;
   final String? selectedId;
   final bool enabled;
   final ValueChanged<String> onSelected;
 
   @override
-  Widget build(BuildContext context) => Card(
-        elevation: 0,
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(exercise.prompt,
-                  style: const TextStyle(fontWeight: FontWeight.w600,
-                      fontSize: 16)),
-              const SizedBox(height: 8),
+  State<_ExerciseCard> createState() => _ExerciseCardState();
+}
+
+class _ExerciseCardState extends State<_ExerciseCard> {
+  bool? _correct;
+  bool _checking = false;
+  String? _error;
+  final List<String> _tokens = [];
+  final _input = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _input.text = widget.selectedId ?? '';
+    if (widget.exercise.type == 'sentence_construction' &&
+        (widget.selectedId ?? '').isNotEmpty) {
+      _tokens.addAll(widget.selectedId!.split(' '));
+    }
+  }
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _change(String value) {
+    setState(() {
+      _correct = null;
+      _error = null;
+    });
+    widget.onSelected(value);
+  }
+
+  Future<void> _check() async {
+    final answer = widget.selectedId ?? '';
+    if (answer.trim().isEmpty) return;
+    setState(() { _checking = true; _error = null; });
+    try {
+      final correct = await widget.repository.checkExercise(widget.exercise.id, answer);
+      if (mounted) setState(() => _correct = correct);
+    } catch (_) {
+      if (mounted) setState(() => _error =
+          'Could not check this answer. Sign in, verify your account eligibility, and retry.');
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final exercise = widget.exercise;
+    final hasListeningAudio = exercise.audioStoragePath.trim().isNotEmpty;
+    final editable = widget.enabled && !_checking &&
+        (exercise.type != 'listening' || hasListeningAudio);
+    final sentence = exercise.type == 'sentence_construction';
+    final blank = exercise.type == 'fill_blank';
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(exercise.prompt, style: const TextStyle(
+                fontWeight: FontWeight.w600, fontSize: 16)),
+            const SizedBox(height: 8),
+            if (exercise.type == 'listening') ...[
+              _LessonAudioBlock(title: 'Listen to the recording',
+                storagePath: exercise.audioStoragePath, audioUrl: ''),
+              if (!hasListeningAudio)
+                const _InfoMessage(
+                  text: 'This question is locked until a speaker-approved recording is added.',
+                ),
+            ],
+            if (blank)
+              TextField(
+                controller: _input,
+                enabled: editable,
+                decoration: const InputDecoration(labelText: 'Your answer'),
+                onChanged: (value) => _change(value.trim()),
+              )
+            else if (sentence) ...[
+              Text(_tokens.isEmpty ? 'Select words in order' : _tokens.map((id) {
+                for (final option in exercise.options) {
+                  if (option.id == id) return option.label;
+                }
+                return id;
+              }).join(' ')),
+              Wrap(spacing: 8, children: [
+                for (final option in exercise.options)
+                  ActionChip(
+                    label: Text(option.label),
+                    onPressed: !editable || _tokens.contains(option.id) ? null : () {
+                      setState(() => _tokens.add(option.id));
+                      _change(_tokens.join(' '));
+                    },
+                  ),
+              ]),
+              TextButton(onPressed: !editable || _tokens.isEmpty ? null : () {
+                setState(() => _tokens.removeLast());
+                _change(_tokens.join(' '));
+              }, child: const Text('Undo last word')),
+            ] else
               for (final option in exercise.options)
                 RadioListTile<String>(
                   contentPadding: EdgeInsets.zero,
                   value: option.id,
-                  groupValue: selectedId,
-                  onChanged: enabled
-                      ? (value) {
-                          if (value != null) onSelected(value);
-                        }
-                      : null,
+                  groupValue: widget.selectedId,
+                  onChanged: editable ? (value) {
+                    if (value != null) _change(value);
+                  } : null,
                   title: Text(option.label),
                 ),
+            if (_correct != null) ...[
+              Text(_correct! ? 'Correct!' : 'Not quite. Try again.',
+                style: TextStyle(fontWeight: FontWeight.bold,
+                  color: _correct! ? Colors.green.shade700 : Colors.red.shade700)),
+              if (exercise.explanation.isNotEmpty)
+                Text('Explanation: ${exercise.explanation}'),
             ],
-          ),
+            if (_error != null) Text(_error!),
+            if (widget.enabled && (exercise.type != 'listening' || hasListeningAudio))
+              OutlinedButton(
+                onPressed: _checking || (widget.selectedId ?? '').trim().isEmpty
+                    ? null : _check,
+                child: Text(_checking ? 'Checking…' : 'Check answer'),
+              ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _CourseCard extends StatelessWidget {
