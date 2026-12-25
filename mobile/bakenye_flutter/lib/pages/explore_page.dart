@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'vocabulary_page.dart';
 import 'documents_page.dart';
 import 'contributor_verification_page.dart';
+import '../widgets/published_admin_media_section.dart';
 
 class ExplorePage extends StatefulWidget {
   const ExplorePage({super.key, required this.supabaseConfigured, this.onOpenMusic});
@@ -80,6 +81,7 @@ class _ExplorePageState extends State<ExplorePage> {
         ]),
       ),
       const SizedBox(height: 20),
+      const PublishedAdminMediaSection(area: 'explore'),
       const Text('Explore collections', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
       _CollectionTile(icon: Icons.menu_book_rounded, title: 'Cultural articles & stories', detail: 'Documented traditions, personal accounts and community stories.', selected: _selectedRecordType == 'article', onTap: () => setState(() => _selectedRecordType = 'article')),

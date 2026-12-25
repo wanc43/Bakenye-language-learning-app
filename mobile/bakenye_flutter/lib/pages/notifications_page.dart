@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../widgets/published_admin_media_section.dart';
+
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key, required this.supabaseConfigured});
   final bool supabaseConfigured;
@@ -41,6 +43,22 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (mounted) setState(() => _items = _load());
   }
 
+  Future<void> _open(Map<String, dynamic> item) async {
+    final id = item['entity_id']?.toString();
+    if (item['notification_type'] == 'admin_media_published' && id != null) {
+      // Mark read before navigation; a failed write must not block opening.
+      try {
+        await _markRead(item);
+      } catch (_) {}
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => PublishedAdminMediaPage(assetId: id),
+      ));
+    } else {
+      await _markRead(item);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Notifications')),
@@ -69,7 +87,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 title: Text(item['title']?.toString() ?? 'Bakenye update'),
                 subtitle: Text(item['body']?.toString() ?? ''),
                 trailing: item['is_read'] == true ? null : const Icon(Icons.circle, size: 9, color: Colors.blue),
-                onTap: () => _markRead(item),
+                onTap: () => _open(item),
               ),
             );
           },

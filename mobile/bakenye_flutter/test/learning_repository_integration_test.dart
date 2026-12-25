@@ -34,10 +34,20 @@ void main() {
       ));
     }
     expect(exerciseGroups.length, lessons.length);
-    expect(exerciseGroups.every((group) => group.isNotEmpty), isTrue);
+    final lessonsWithoutExercises = [
+      for (var index = 0; index < exerciseGroups.length; index++)
+        if (exerciseGroups[index].isEmpty) lessons[index].id,
+    ];
     expect(
-      exerciseGroups.expand((group) => group)
-          .every((exercise) => exercise.options.isNotEmpty),
+      lessonsWithoutExercises,
+      isEmpty,
+      reason: 'Published lessons returned without exercises: $lessonsWithoutExercises',
+    );
+    expect(
+      exerciseGroups.expand((group) => group).every((exercise) {
+        // Fill-in-the-blank exercises accept typed answers and need no choices.
+        return exercise.type == 'fill_blank' || exercise.options.isNotEmpty;
+      }),
       isTrue,
     );
   }, timeout: const Timeout(Duration(seconds: 45)));
