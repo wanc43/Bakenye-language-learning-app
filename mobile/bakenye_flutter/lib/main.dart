@@ -145,9 +145,6 @@ class _BakenyeAppState extends State<BakenyeApp> {
       popupMenuTheme: PopupMenuThemeData(
         color: isDark ? const Color(0xFF1B2634) : Colors.white,
       ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: isDark ? const Color(0xFF1B2634) : Colors.white,
-      ),
     );
   }
 
