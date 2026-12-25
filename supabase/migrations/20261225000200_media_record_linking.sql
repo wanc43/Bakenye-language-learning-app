@@ -42,8 +42,14 @@ begin
     if not exists (
       select 1
       from public.learning_lessons lesson
+      join public.learning_courses course on course.id = lesson.course_id
       where lesson.id = new.target_record_id
         and lesson.status = 'published'
+        and course.status = 'published'
+        and (
+          (course.review_status = 'approved' and course.is_demo = false)
+          or (course.review_status = 'demo' and course.is_demo = true)
+        )
     ) then
       raise exception 'The selected learning lesson does not exist or is not published.';
     end if;
@@ -57,6 +63,7 @@ begin
       from public.app_news article
       where article.id = new.target_record_id
         and article.is_published = true
+        and article.published_at <= now()
     ) then
       raise exception 'The selected news article does not exist or is not published.';
     end if;
