@@ -125,7 +125,7 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
               Container(
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: const Color(0xFF142B45),
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: const Column(
