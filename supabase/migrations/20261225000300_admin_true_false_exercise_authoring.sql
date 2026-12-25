@@ -33,8 +33,20 @@ begin
   if nullif(btrim(p_prompt), '') is null then
     raise exception 'Exercise prompt is required' using errcode = '22023';
   end if;
-  if jsonb_typeof(p_options) <> 'array' or jsonb_array_length(p_options) < 2 then
+  if jsonb_typeof(p_options) is distinct from 'array' then
+    raise exception 'Exercise options must be a JSON array' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_options) < 2 then
     raise exception 'At least two exercise options are required' using errcode = '22023';
+  end if;
+  if exists (
+    select 1
+    from jsonb_array_elements(p_options) option_row
+    where jsonb_typeof(option_row) <> 'object'
+       or nullif(btrim(option_row->>'id'), '') is null
+       or nullif(btrim(option_row->>'label'), '') is null
+  ) then
+    raise exception 'Every option needs a non-empty ID and label' using errcode = '22023';
   end if;
   if p_exercise_type = 'true_false' and jsonb_array_length(p_options) <> 2 then
     raise exception 'True/false exercises require exactly two options' using errcode = '22023';
@@ -133,8 +145,20 @@ begin
   if nullif(btrim(p_prompt), '') is null then
     raise exception 'Exercise prompt is required' using errcode = '22023';
   end if;
-  if jsonb_typeof(p_options) <> 'array' or jsonb_array_length(p_options) < 2 then
+  if jsonb_typeof(p_options) is distinct from 'array' then
+    raise exception 'Exercise options must be a JSON array' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_options) < 2 then
     raise exception 'At least two exercise options are required' using errcode = '22023';
+  end if;
+  if exists (
+    select 1
+    from jsonb_array_elements(p_options) option_row
+    where jsonb_typeof(option_row) <> 'object'
+       or nullif(btrim(option_row->>'id'), '') is null
+       or nullif(btrim(option_row->>'label'), '') is null
+  ) then
+    raise exception 'Every option needs a non-empty ID and label' using errcode = '22023';
   end if;
   if p_exercise_type = 'true_false' and jsonb_array_length(p_options) <> 2 then
     raise exception 'True/false exercises require exactly two options' using errcode = '22023';
