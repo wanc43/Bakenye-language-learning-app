@@ -118,7 +118,12 @@ class MobileLearningExercise {
         id: map['id'] as String,
         lessonId: map['lesson_id'] as String,
         order: (map['exercise_order'] as num).toInt(),
-        type: map['exercise_type'] as String,
+        type: switch (map['exercise_type'] as String) {
+          // The published database still contains the legacy name. Normalize
+          // it at the repository boundary so every UI uses one canonical type.
+          'fill_blank' => 'fill_in_the_blank',
+          final type => type,
+        },
         prompt: map['prompt'] as String,
         options: (map['options'] as List<dynamic>? ?? const [])
             .whereType<Map>()
