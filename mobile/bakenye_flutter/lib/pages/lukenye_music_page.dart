@@ -152,9 +152,9 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
                 ),
               ),
               const SizedBox(height: 22),
-              const Text('Music collection',
+              Text('Music collection',
                   style: TextStyle(
-                      color: Color(0xFF142B45),
+                      color: Theme.of(context).colorScheme.primary,
                       fontSize: 20,
                       fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
@@ -184,13 +184,13 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
                     margin: const EdgeInsets.only(bottom: 10),
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: const Color(0xFFF1F3F7),
+                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                         child: Icon(
                           _playingId == track['id'] &&
                                   _playerState == PlayerState.playing
                               ? Icons.equalizer_rounded
                               : Icons.music_note_rounded,
-                          color: const Color(0xFF142B45),
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                       title: Text(track['title'] as String,
@@ -215,7 +215,7 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
                                     ? Icons.pause_circle_filled_rounded
                                     : Icons.play_circle_fill_rounded,
                                 size: 34,
-                                color: const Color(0xFF142B45),
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                               onPressed: () => _toggleTrack(track),
                             )
@@ -256,21 +256,21 @@ class _MusicMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         elevation: 0,
-        color: const Color(0xFFFFF7E8),
+        color: Theme.of(context).colorScheme.secondaryContainer,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: const Color(0xFF8A6A2E)),
+              Icon(icon, color: Theme.of(context).colorScheme.onSecondaryContainer),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(message,
-                        style: const TextStyle(
-                            color: Color(0xFF604B2B), height: 1.5)),
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSecondaryContainer, height: 1.5)),
                     if (action != null) action!,
                   ],
                 ),
