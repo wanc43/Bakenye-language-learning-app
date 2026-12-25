@@ -178,8 +178,16 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
             .where((item) => item.completedAt != null)
             .map((item) => item.lessonId)
             .toSet();
+        final courseIsReviewed =
+            (widget.course.reviewStatus == 'approved' && !widget.course.isDemo) ||
+            (widget.course.reviewStatus == 'demo' && widget.course.isDemo);
         final earlierLessons = lessons
-            .where((item) => item.order < requestedLesson.order)
+            .where((item) =>
+                courseIsReviewed &&
+                item.order < requestedLesson.order &&
+                item.isDemo == widget.course.isDemo &&
+                ((item.reviewStatus == 'approved' && !item.isDemo) ||
+                    (item.reviewStatus == 'demo' && item.isDemo)))
             .toList()
           ..sort((a, b) => a.order.compareTo(b.order));
         for (final earlierLesson in earlierLessons) {
@@ -364,6 +372,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
       _submitting = true;
       _message = null;
     });
+    var answersPersisted = false;
     try {
       final userId = Supabase.instance.client.auth.currentUser!.id;
       _pendingRequestId ??= LearningRepository.createRequestId();
@@ -373,6 +382,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
         requestId: _pendingRequestId!,
         answers: Map<String, String>.from(_answers),
       );
+      answersPersisted = true;
       final result = await widget.repository.submitAttempt(
         lessonId: widget.lesson.id,
         answersByExerciseId: Map<String, dynamic>.from(_answers),
@@ -405,10 +415,11 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
             : 'The learning server rejected this submission (code ${error.code ?? 'unknown'}). Your saved answers are safe; retry later or share this code with support.');
       }
     } catch (error, stackTrace) {
-      debugPrint('Learning attempt submission failed: $error\n$stackTrace');
+      debugPrint('Learning attempt submission failed: $error\\n$stackTrace');
       if (mounted) {
-        setState(() => _message =
-            'Submission failed (${error.runtimeType}). Your saved answers are safe. Check the app connection and retry.');
+        setState(() => _message = !answersPersisted
+            ? 'This device could not save your answers, so the submission was not sent. Check device storage and try again.'
+            : 'Submission failed (${error.runtimeType}). Your answers are saved on this device. Check the app connection and retry.');
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -551,8 +562,14 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
               );
             }
             final exercises = snapshot.data ?? const <MobileLearningExercise>[];
-            final hasUnsupported = exercises.any((exercise) =>
-                exercise.type != 'multiple_choice' && exercise.type != 'true_false');
+            const supportedTypes = {
+              'multiple_choice',
+              'true_false',
+              'fill_in_the_blank',
+              'short_answer',
+            };
+            final hasUnsupported = exercises.any(
+                (exercise) => !supportedTypes.contains(exercise.type));
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -586,7 +603,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     ),
                   if (hasUnsupported)
                     const _InfoMessage(
-                      text: 'This lesson contains an exercise format not yet supported on Android. Submission is disabled to avoid recording an incomplete attempt.',
+                      text: 'This lesson contains an exercise format not yet supported in the app. Submission is disabled to avoid recording an incomplete attempt.',
                     ),
                   if (_message != null)
                     Padding(
@@ -744,18 +761,33 @@ class _ExerciseCard extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w600,
                       fontSize: 16)),
               const SizedBox(height: 8),
-              for (final option in exercise.options)
-                RadioListTile<String>(
-                  contentPadding: EdgeInsets.zero,
-                  value: option.id,
-                  groupValue: selectedId,
-                  onChanged: enabled
-                      ? (value) {
-                          if (value != null) onSelected(value);
-                        }
-                      : null,
-                  title: Text(option.label),
-                ),
+              if (exercise.type == 'fill_in_the_blank' ||
+                  exercise.type == 'short_answer')
+                TextFormField(
+                  key: ValueKey('answer-${exercise.id}'),
+                  initialValue: selectedId ?? '',
+                  enabled: enabled,
+                  onChanged: onSelected,
+                  decoration: InputDecoration(
+                    labelText: exercise.type == 'fill_in_the_blank'
+                        ? 'Your answer'
+                        : 'Write your answer',
+                    border: const OutlineInputBorder(),
+                  ),
+                )
+              else
+                for (final option in exercise.options)
+                  RadioListTile<String>(
+                    contentPadding: EdgeInsets.zero,
+                    value: option.id,
+                    groupValue: selectedId,
+                    onChanged: enabled
+                        ? (value) {
+                            if (value != null) onSelected(value);
+                          }
+                        : null,
+                    title: Text(option.label),
+                  ),
             ],
           ),
         ),
