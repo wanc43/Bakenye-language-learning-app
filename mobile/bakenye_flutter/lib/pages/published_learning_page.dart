@@ -592,6 +592,11 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
             }
             final hasUnsupported = exercises.any((exercise) =>
                 !const {'multiple_choice', 'true_false', 'fill_blank', 'sentence_construction', 'listening'}.contains(exercise.type));
+            // A listening question without an approved recording must never be
+            // answerable or count toward a graded attempt.
+            final hasUnavailableListening = exercises.any((exercise) =>
+                exercise.type == 'listening' &&
+                exercise.audioStoragePath.trim().isEmpty);
             final answeredCount = exercises
                 .where((exercise) => (_answers[exercise.id] ?? '').isNotEmpty)
                 .length;
@@ -700,6 +705,10 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     const _InfoMessage(
                       text: 'This lesson contains an exercise format not yet supported in this app. Submission is disabled to avoid recording an incomplete attempt.',
                     ),
+                  if (hasUnavailableListening)
+                    const _InfoMessage(
+                      text: 'This lesson includes a listening question, but its approved recording has not been uploaded. Listening answers and lesson submission are disabled until the recording is available.',
+                    ),
                   if (_message != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
@@ -720,7 +729,8 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                             _restoringPendingAttempt ||
                             _result != null ||
                             _exerciseIndex != exercises.length - 1 ||
-                            hasUnsupported
+                            hasUnsupported ||
+                            hasUnavailableListening
                         ? null
                         : () => _submit(exercises),
                     child: Text(_submitting ? 'Submitting…' : 'Submit answers'),
@@ -970,7 +980,9 @@ class _ExerciseCardState extends State<_ExerciseCard> {
   @override
   Widget build(BuildContext context) {
     final exercise = widget.exercise;
-    final editable = widget.enabled && !_checking;
+    final hasListeningAudio = exercise.audioStoragePath.trim().isNotEmpty;
+    final editable = widget.enabled && !_checking &&
+        (exercise.type != 'listening' || hasListeningAudio);
     final sentence = exercise.type == 'sentence_construction';
     final blank = exercise.type == 'fill_blank';
     return Card(
@@ -984,9 +996,14 @@ class _ExerciseCardState extends State<_ExerciseCard> {
             Text(exercise.prompt, style: const TextStyle(
                 fontWeight: FontWeight.w600, fontSize: 16)),
             const SizedBox(height: 8),
-            if (exercise.type == 'listening')
+            if (exercise.type == 'listening') ...[
               _LessonAudioBlock(title: 'Listen to the recording',
                 storagePath: exercise.audioStoragePath, audioUrl: ''),
+              if (!hasListeningAudio)
+                const _InfoMessage(
+                  text: 'This question is locked until a speaker-approved recording is added.',
+                ),
+            ],
             if (blank)
               TextField(
                 controller: _input,
@@ -1034,7 +1051,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                 Text('Explanation: ${exercise.explanation}'),
             ],
             if (_error != null) Text(_error!),
-            if (widget.enabled)
+            if (widget.enabled && (exercise.type != 'listening' || hasListeningAudio))
               OutlinedButton(
                 onPressed: _checking || (widget.selectedId ?? '').trim().isEmpty
                     ? null : _check,
