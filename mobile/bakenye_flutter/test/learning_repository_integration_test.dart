@@ -35,11 +35,18 @@ void main() {
     }
     expect(exerciseGroups.length, lessons.length);
     expect(exerciseGroups.every((group) => group.isNotEmpty), isTrue);
-    expect(
-      exerciseGroups.expand((group) => group)
-          .every((exercise) => exercise.options.isNotEmpty),
-      isTrue,
-    );
+
+    // Fill-in-the-blank exercises accept typed input and intentionally have no
+    // choice list. All choice-based exercise types must expose their options.
+    for (final exercise in exerciseGroups.expand((group) => group)) {
+      if (exercise.type == 'fill_blank') {
+        expect(exercise.options, isEmpty,
+            reason: 'Fill-in-the-blank uses typed input, not choice options.');
+      } else {
+        expect(exercise.options, isNotEmpty,
+            reason: '${exercise.type} must expose selectable options.');
+      }
+    }
   }, timeout: const Timeout(Duration(seconds: 45)));
 
   test('beginner bridge course exposes all 25 lessons and practice questions', () async {
