@@ -36,8 +36,10 @@ void main() {
     expect(exerciseGroups.length, lessons.length);
     expect(exerciseGroups.every((group) => group.isNotEmpty), isTrue);
     expect(
-      exerciseGroups.expand((group) => group)
-          .every((exercise) => exercise.options.isNotEmpty),
+      exerciseGroups.expand((group) => group).every((exercise) {
+        // Fill-in-the-blank exercises accept typed answers and need no choices.
+        return exercise.type == 'fill_blank' || exercise.options.isNotEmpty;
+      }),
       isTrue,
     );
   }, timeout: const Timeout(Duration(seconds: 45)));
