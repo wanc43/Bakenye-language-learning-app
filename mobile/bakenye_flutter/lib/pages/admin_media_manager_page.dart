@@ -80,36 +80,42 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
             icon: const Icon(Icons.attach_file),
             label: Text(file?.name ?? 'Choose image, audio or video'),
             onPressed: () async {
-              final picked = await FilePicker.platform.pickFiles(
-                type: FileType.custom, withData: true,
+              final picked = await FilePicker.pickFile(
+                type: FileType.custom,
                 allowedExtensions: ['jpg','jpeg','png','webp','mp3','m4a','mp4a','wav','ogg','mp4','webm','mov'],
               );
-              if (picked != null && picked.files.isNotEmpty) setDialog(() => file = picked.files.single);
+              if (picked != null) setDialog(() => file = picked);
             },
           ),
-          if (file != null) Text('\${file!.name} · \${(file!.size / 1048576).toStringAsFixed(1)} MB'),
+          if (file != null) Text(file!.name),
           const Text('Maximum 50 MB. Uploads remain unpublished until reviewed.', style: TextStyle(fontSize: 12)),
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            onPressed: title.text.trim().length < 2 || file?.bytes == null ? null : () => Navigator.pop(ctx, true),
+            onPressed: title.text.trim().length < 2 || file == null ? null : () => Navigator.pop(ctx, true),
             child: const Text('Upload'),
           ),
         ],
       )),
     );
-    if (confirmed != true || file?.bytes == null) { title.dispose(); description.dispose(); return; }
+    if (confirmed != true || file == null) { title.dispose(); description.dispose(); return; }
 
     setState(() => busy = true);
     String? path;
     try {
-      final bytes = file!.bytes!;
-      if (bytes.isEmpty || bytes.length > 50 * 1024 * 1024) throw StateError('File must be between 1 byte and 50 MB.');
+      final fileSize = file!.lengthSync() ?? await file!.length();
+      if (fileSize <= 0 || fileSize > 50 * 1024 * 1024) {
+        throw StateError('File must be between 1 byte and 50 MB.');
+      }
+      final bytes = await file!.readAsBytes();
+      if (bytes.length != fileSize) {
+        throw StateError('The selected file could not be read completely.');
+      }
       final contentType = mime(file!.extension ?? '');
       final kind = contentType.startsWith('image/') ? 'image' : contentType.startsWith('audio/') ? 'audio' : 'video';
       final safe = file!.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-      path = '\${user.id}/$target/\${DateTime.now().microsecondsSinceEpoch}-$safe';
+      path = '${user.id}/$target/${DateTime.now().microsecondsSinceEpoch}-$safe';
       await db.storage.from('admin-media').uploadBinary(path, bytes,
           fileOptions: FileOptions(contentType: contentType, upsert: false));
       await db.from('admin_media_assets').insert({
@@ -160,7 +166,7 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
     if (item['is_published'] == true) { message('Unpublish this item before deleting.'); return; }
     final yes = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('Delete media?'),
-      content: Text('Delete "\${item['title']}" and its stored file?'),
+      content: Text('Delete "${item['title']}" and its stored file?'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
@@ -196,7 +202,7 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
           future: assets,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-            if (snapshot.hasError) return Center(child: Text('Could not load media: \${snapshot.error}'));
+            if (snapshot.hasError) return Center(child: Text('Could not load media: ${snapshot.error}'));
             final rows = (snapshot.data ?? []).where((e) => area == 'all' || e['target_area'] == area).toList();
             if (rows.isEmpty) return const Center(child: Text('No media uploaded yet.'));
             return ListView.builder(
@@ -235,7 +241,7 @@ class _MediaCard extends StatelessWidget {
           Expanded(child: Text(item['title'].toString(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
           Chip(label: Text(status.toUpperCase())),
         ]),
-        Text('\${item['target_area'].toString().toUpperCase()} · \${item['media_type']} · \${((item['file_size_bytes'] as num).toInt()/1048576).toStringAsFixed(1)} MB'),
+        Text('${item['target_area'].toString().toUpperCase()} · ${item['media_type']} · ${((item['file_size_bytes'] as num).toInt()/1048576).toStringAsFixed(1)} MB'),
         if ((item['description'] ?? '').toString().isNotEmpty) Text(item['description'].toString()),
         const SizedBox(height: 8),
         FutureBuilder<String>(future: preview, builder: (context, snap) {
