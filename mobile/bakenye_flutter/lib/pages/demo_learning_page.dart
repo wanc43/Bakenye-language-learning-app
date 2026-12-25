@@ -13,8 +13,8 @@ class DemoLearningPage extends StatelessWidget {
           children: [
             const _DemoNotice(),
             const SizedBox(height: 16),
-            const Text('Sample courses',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF142B45))),
+            Text('Sample courses',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
             const SizedBox(height: 8),
             for (final course in demoCourses)
               Card(
@@ -31,8 +31,8 @@ class DemoLearningPage extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 12),
-            const Text('Demo lessons run locally. They do not create learner records, award XP, or change the published Supabase catalogue.',
-                style: TextStyle(color: Color(0xFF667085), height: 1.5)),
+            Text('Demo lessons run locally. They do not create learner records, award XP, or change the published Supabase catalogue.',
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.5)),
           ],
         ),
       );
@@ -91,7 +91,7 @@ class _DemoLessonPageState extends State<DemoLessonPage> {
             const _DemoNotice(),
             const SizedBox(height: 16),
             Text(widget.lesson.title,
-                style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: Color(0xFF142B45))),
+                style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: Color(0xFF142B45))),
             const SizedBox(height: 8),
             Text('${widget.lesson.duration} minutes · Demo only',
                 style: const TextStyle(color: Color(0xFF667085))),
@@ -144,19 +144,19 @@ class _DemoNotice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF7E8),
+          color: Theme.of(context).colorScheme.secondaryContainer,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFF1E2C4)),
+          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         ),
-        child: const Row(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.science_outlined, color: Color(0xFF8A6A2E)),
+            Icon(Icons.science_outlined, color: Theme.of(context).colorScheme.onSecondaryContainer),
             SizedBox(width: 10),
             Expanded(
               child: Text(
                 'DEMO CONTENT · These English examples demonstrate the app experience only. They are not published Lukenye lessons or authentic cultural records.',
-                style: TextStyle(color: Color(0xFF604B2B), height: 1.45),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSecondaryContainer, height: 1.45),
               ),
             ),
           ],
