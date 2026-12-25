@@ -1,0 +1,114 @@
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:video_player/video_player.dart';
+
+class PublishedAdminMediaSection extends StatelessWidget {
+  const PublishedAdminMediaSection({super.key, required this.area});
+  final String area;
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final rows = await Supabase.instance.client.from('admin_media_assets')
+        .select('id,title,description,media_type,mime_type,storage_path')
+        .eq('target_area', area).eq('review_status', 'approved')
+        .eq('is_published', true).order('published_at', ascending: false).limit(12);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: _load(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError || (snapshot.hasData && snapshot.data!.isEmpty)) return const SizedBox.shrink();
+      if (!snapshot.hasData) return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12), child: LinearProgressIndicator());
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Official ' + area[0].toUpperCase() + area.substring(1) + ' media',
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        for (final item in snapshot.data!) _PublishedMediaTile(item: item),
+        const SizedBox(height: 14),
+      ]);
+    },
+  );
+}
+
+class _PublishedMediaTile extends StatelessWidget {
+  const _PublishedMediaTile({required this.item});
+  final Map<String, dynamic> item;
+  Future<String> _url() => Supabase.instance.client.storage.from('admin-media')
+      .createSignedUrl(item['storage_path'].toString(), 900);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String>(
+    future: _url(),
+    builder: (context, snapshot) {
+      final type = item['media_type'].toString();
+      return Card(elevation: 0, child: ListTile(
+        leading: Icon(type == 'image' ? Icons.image_outlined :
+            type == 'audio' ? Icons.headphones : Icons.play_circle_outline, size: 30),
+        title: Text(item['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text(item['description']?.toString() ?? ''),
+        trailing: snapshot.hasData ? IconButton(
+          tooltip: 'Preview media', icon: const Icon(Icons.play_arrow_rounded),
+          onPressed: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
+            title: Text(item['title'].toString()),
+            content: SizedBox(width: 520, child: _PublishedMediaPreview(url: snapshot.data!, type: type)),
+          )),
+        ) : const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+      ));
+    },
+  );
+}
+
+class _PublishedMediaPreview extends StatefulWidget {
+  const _PublishedMediaPreview({required this.url, required this.type});
+  final String url;
+  final String type;
+  @override
+  State<_PublishedMediaPreview> createState() => _PublishedMediaPreviewState();
+}
+
+class _PublishedMediaPreviewState extends State<_PublishedMediaPreview> {
+  VideoPlayerController? video;
+  final audio = AudioPlayer();
+  bool playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.type == 'video') {
+      video = VideoPlayerController.networkUrl(Uri.parse(widget.url))
+        ..initialize().then((_) { if (mounted) setState(() {}); });
+    }
+    audio.onPlayerStateChanged.listen((state) {
+      if (mounted) setState(() => playing = state == PlayerState.playing);
+    });
+  }
+
+  @override
+  void dispose() { video?.dispose(); audio.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.type == 'image') return Image.network(widget.url, fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => const Text('Image unavailable.'));
+    if (widget.type == 'video') {
+      if (video == null || !video!.value.isInitialized) {
+        return const SizedBox(height: 120, child: Center(child: CircularProgressIndicator()));
+      }
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        AspectRatio(aspectRatio: video!.value.aspectRatio, child: VideoPlayer(video!)),
+        IconButton(onPressed: () => setState(() =>
+            video!.value.isPlaying ? video!.pause() : video!.play()),
+            icon: Icon(video!.value.isPlaying ? Icons.pause : Icons.play_arrow)),
+      ]);
+    }
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      IconButton(onPressed: () async {
+        if (playing) { await audio.pause(); } else { await audio.play(UrlSource(widget.url)); }
+      }, icon: Icon(playing ? Icons.pause_circle : Icons.play_circle)),
+      const Text('Audio recording'),
+    ]);
+  }
+}
