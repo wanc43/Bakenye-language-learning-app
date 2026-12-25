@@ -782,7 +782,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       if (value == 'delete') _deleteExercise(exercise);
                     },
                     itemBuilder: (_) => [
-                      if (exercise['exercise_type'] == 'multiple_choice')
+                      if (['multiple_choice', 'true_false'].contains(exercise['exercise_type']))
                         const PopupMenuItem(value: 'edit', child: Text('Edit exercise')),
                       const PopupMenuItem(value: 'delete', child: Text('Delete exercise')),
                     ],
