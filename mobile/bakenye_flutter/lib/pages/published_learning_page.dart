@@ -498,6 +498,14 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
               );
             }
             final exercises = snapshot.data ?? const <MobileLearningExercise>[];
+            if (_result != null) {
+              return _LessonResultView(
+                result: _result!,
+                exercises: exercises,
+                answers: _answers,
+                onDone: () => Navigator.of(context).pop(),
+              );
+            }
             final hasUnsupported = exercises.any((exercise) =>
                 exercise.type != 'multiple_choice' && exercise.type != 'true_false');
             final answeredCount = exercises
@@ -645,6 +653,76 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
           },
         ),
       );
+}
+
+/// Results are based on the server's aggregate grade. Explanations are
+/// published learning content, not per-question correctness judgments.
+class _LessonResultView extends StatelessWidget {
+  const _LessonResultView({
+    required this.result,
+    required this.exercises,
+    required this.answers,
+    required this.onDone,
+  });
+
+  final MobileLearningAttemptResult result;
+  final List<MobileLearningExercise> exercises;
+  final Map<String, String> answers;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Icon(result.passed ? Icons.emoji_events_outlined : Icons.school_outlined,
+              size: 64, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(height: 12),
+          Text(result.passed ? 'Lesson passed' : 'Keep practising',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 8),
+          Text('${result.score}% · ${result.correctCount}/${result.questionCount} correct',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text('+${result.xpAwarded} XP earned',
+              textAlign: TextAlign.center),
+          const SizedBox(height: 20),
+          FilledButton(onPressed: onDone, child: const Text('Back to lessons')),
+          const SizedBox(height: 20),
+          Text('Review your answers', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 8),
+          const Text('Review the published explanations below. Individual correctness is not returned by the grading service.'),
+          const SizedBox(height: 12),
+          for (final exercise in exercises)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(exercise.prompt,
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Text('Your answer: ${_answerLabel(exercise)}'),
+                    if (exercise.explanation.trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text('Explanation: ${exercise.explanation}'),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+
+  String _answerLabel(MobileLearningExercise exercise) {
+    final selected = answers[exercise.id];
+    for (final option in exercise.options) {
+      if (option.id == selected) return option.label;
+    }
+    return selected ?? 'No answer';
+  }
 }
 
 class _LessonAudioBlock extends StatefulWidget {
