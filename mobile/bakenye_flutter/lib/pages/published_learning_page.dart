@@ -253,23 +253,23 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF142B45),
+                    color: Theme.of(context).colorScheme.primaryContainer,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(widget.course.level.toUpperCase(),
-                          style: const TextStyle(color: Color(0xFFD6A84F),
+                          style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer,
                               fontWeight: FontWeight.bold)),
                       const SizedBox(height: 10),
                       Text(widget.course.title,
-                          style: const TextStyle(color: Colors.white,
+                          style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer,
                               fontSize: 23, fontWeight: FontWeight.bold)),
                       if (widget.course.description.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Text(widget.course.description,
-                            style: const TextStyle(color: Colors.white70)),
+                            style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer)),
                       ],
                     ],
                   ),
