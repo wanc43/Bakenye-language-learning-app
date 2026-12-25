@@ -38,6 +38,11 @@ begin
     return new;
   end if;
 
+  -- Validate only when an attached asset is being made learner-visible.
+  if new.is_published is not true or new.review_status <> 'approved' then
+    return new;
+  end if;
+
   if new.target_area = 'learn'
      and new.target_record_type = 'learning_lesson' then
     if not exists (
@@ -83,10 +88,83 @@ revoke all on function private.validate_admin_media_target() from public, anon, 
 
 drop trigger if exists validate_admin_media_target on public.admin_media_assets;
 create trigger validate_admin_media_target
-before insert or update of target_area, target_record_type, target_record_id
+before insert or update of target_area, target_record_type, target_record_id,
+  is_published, review_status
 on public.admin_media_assets
 for each row execute function private.validate_admin_media_target();
 
 create index if not exists admin_media_assets_record_publication_idx
   on public.admin_media_assets (target_area, target_record_type, target_record_id, published_at desc)
   where review_status = 'approved' and is_published = true;
+
+
+-- If a linked destination later becomes unavailable to learners, immediately
+-- unpublish its attached media so notifications and learner queries cannot
+-- expose stale destinations.
+create or replace function private.unpublish_invalid_linked_admin_media()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_table_name = 'learning_lessons' then
+    if not (
+      new.status = 'published'
+      and (
+        (new.review_status = 'approved' and new.is_demo = false)
+        or (new.review_status = 'demo' and new.is_demo = true)
+      )
+    ) then
+      update public.admin_media_assets
+      set is_published = false, published_at = null
+      where target_record_type = 'learning_lesson'
+        and target_record_id = new.id
+        and is_published = true;
+    end if;
+  elsif tg_table_name = 'learning_courses' then
+    if not (
+      new.status = 'published'
+      and (
+        (new.review_status = 'approved' and new.is_demo = false)
+        or (new.review_status = 'demo' and new.is_demo = true)
+      )
+    ) then
+      update public.admin_media_assets asset
+      set is_published = false, published_at = null
+      from public.learning_lessons lesson
+      where asset.target_record_type = 'learning_lesson'
+        and asset.target_record_id = lesson.id
+        and lesson.course_id = new.id
+        and asset.is_published = true;
+    end if;
+  elsif tg_table_name = 'app_news' then
+    if new.is_published is not true or new.published_at > now() then
+      update public.admin_media_assets
+      set is_published = false, published_at = null
+      where target_record_type = 'news_article'
+        and target_record_id = new.id
+        and is_published = true;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.unpublish_invalid_linked_admin_media()
+  from public, anon, authenticated;
+
+drop trigger if exists unpublish_invalid_media_for_lesson on public.learning_lessons;
+create trigger unpublish_invalid_media_for_lesson
+after update of status, review_status, is_demo on public.learning_lessons
+for each row execute function private.unpublish_invalid_linked_admin_media();
+
+drop trigger if exists unpublish_invalid_media_for_course on public.learning_courses;
+create trigger unpublish_invalid_media_for_course
+after update of status, review_status, is_demo on public.learning_courses
+for each row execute function private.unpublish_invalid_linked_admin_media();
+
+drop trigger if exists unpublish_invalid_media_for_news on public.app_news;
+create trigger unpublish_invalid_media_for_news
+after update of is_published, published_at on public.app_news
+for each row execute function private.unpublish_invalid_linked_admin_media();
