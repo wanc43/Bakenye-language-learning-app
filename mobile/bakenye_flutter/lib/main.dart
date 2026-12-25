@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'pages/account_page.dart';
 import 'pages/demo_learning_page.dart';
@@ -60,45 +61,125 @@ class BakenyeScrollBehavior extends MaterialScrollBehavior {
   }
 }
 
-class BakenyeApp extends StatelessWidget {
+class BakenyeApp extends StatefulWidget {
   const BakenyeApp({super.key, this.supabaseConfigured = false});
 
   final bool supabaseConfigured;
 
   @override
-  Widget build(BuildContext context) {
+  State<BakenyeApp> createState() => _BakenyeAppState();
+}
+
+class _BakenyeAppState extends State<BakenyeApp> {
+  static const _themePreferenceKey = 'bakenye_theme_mode';
+  ThemeMode _themeMode = ThemeMode.light;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreThemePreference();
+  }
+
+  Future<void> _restoreThemePreference() async {
+    final preferences = await SharedPreferences.getInstance();
+    final savedMode = preferences.getString(_themePreferenceKey);
+    if (!mounted) return;
+    setState(() {
+      _themeMode = savedMode == 'dark' ? ThemeMode.dark : ThemeMode.light;
+    });
+  }
+
+  Future<void> _toggleTheme() async {
+    final nextMode =
+        _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    setState(() => _themeMode = nextMode);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      _themePreferenceKey,
+      nextMode == ThemeMode.dark ? 'dark' : 'light',
+    );
+  }
+
+  ThemeData _buildTheme(Brightness brightness) {
     const navy = Color(0xFF142B45);
     const gold = Color(0xFFD6A84F);
+    final isDark = brightness == Brightness.dark;
+    final scheme = ColorScheme.fromSeed(
+      seedColor: navy,
+      brightness: brightness,
+      primary: isDark ? const Color(0xFFE5B95F) : navy,
+      secondary: gold,
+      surface: isDark ? const Color(0xFF171F2B) : const Color(0xFFF7F8FA),
+    );
 
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor:
+          isDark ? const Color(0xFF101722) : const Color(0xFFF7F8FA),
+      canvasColor: isDark ? const Color(0xFF171F2B) : Colors.white,
+      cardColor: isDark ? const Color(0xFF1B2634) : Colors.white,
+      appBarTheme: AppBarTheme(
+        backgroundColor:
+            isDark ? const Color(0xFF101722) : const Color(0xFFF7F8FA),
+        foregroundColor: isDark ? Colors.white : navy,
+        elevation: 0,
+        centerTitle: false,
+      ),
+      dividerTheme: DividerThemeData(
+        color: isDark ? const Color(0xFF344253) : const Color(0xFFE5E9EF),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: isDark ? const Color(0xFF171F2B) : Colors.white,
+        indicatorColor: isDark
+            ? const Color(0xFF39485B)
+            : const Color(0xFFE8EDF4),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: isDark ? const Color(0xFF101722) : null,
+        indicatorColor: isDark
+            ? const Color(0xFF39485B)
+            : const Color(0xFFE8EDF4),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: isDark ? const Color(0xFF1B2634) : Colors.white,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: isDark ? const Color(0xFF1B2634) : Colors.white,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Bakenye',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const BakenyeScrollBehavior(),
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: navy,
-          primary: navy,
-          secondary: gold,
-          surface: const Color(0xFFF7F8FA),
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF7F8FA),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF7F8FA),
-          foregroundColor: navy,
-          elevation: 0,
-          centerTitle: false,
-        ),
+      theme: _buildTheme(Brightness.light),
+      darkTheme: _buildTheme(Brightness.dark),
+      themeMode: _themeMode,
+      home: BakenyeShell(
+        supabaseConfigured: widget.supabaseConfigured,
+        themeMode: _themeMode,
+        onToggleTheme: _toggleTheme,
       ),
-      home: BakenyeShell(supabaseConfigured: supabaseConfigured),
     );
   }
 }
 
 class BakenyeShell extends StatefulWidget {
-  const BakenyeShell({super.key, this.supabaseConfigured = false});
+  const BakenyeShell({
+    super.key,
+    this.supabaseConfigured = false,
+    required this.themeMode,
+    required this.onToggleTheme,
+  });
 
   final bool supabaseConfigured;
+  final ThemeMode themeMode;
+  final VoidCallback onToggleTheme;
 
   @override
   State<BakenyeShell> createState() => _BakenyeShellState();
@@ -158,6 +239,17 @@ class _BakenyeShellState extends State<BakenyeShell> {
       appBar: AppBar(
         title: const Text('BAKENYE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
         actions: [
+          IconButton(
+            tooltip: widget.themeMode == ThemeMode.dark
+                ? 'Switch to light theme'
+                : 'Switch to dark theme',
+            onPressed: widget.onToggleTheme,
+            icon: Icon(
+              widget.themeMode == ThemeMode.dark
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded,
+            ),
+          ),
           _NotificationAction(supabaseConfigured: widget.supabaseConfigured),
           if (MediaQuery.sizeOf(context).width < 900)
             PopupMenuButton<int>(
