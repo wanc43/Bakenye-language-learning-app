@@ -16,6 +16,7 @@ on:
   pull_request:
     paths:
       - 'mobile/bakenye_flutter/**'
+      - 'supabase/migrations/**'
       - '.github/workflows/flutter-windows.yml'
   workflow_dispatch:
 
