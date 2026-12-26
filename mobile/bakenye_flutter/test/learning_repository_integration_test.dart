@@ -123,6 +123,16 @@ void main() {
     );
   }, timeout: const Timeout(Duration(seconds: 45)));
 
+  test('listening media with a missing storage object is not playable', () async {
+    final playable = await repository.hasPlayableAudioContent([
+      {
+        'type': 'audio',
+        'storage_path': 'phase-2-validation/missing-object-should-not-exist.mp3',
+      },
+    ]);
+    expect(playable, isFalse);
+  }, timeout: const Timeout(Duration(seconds: 20)));
+
   test('anonymous client cannot read protected answer keys', () async {
     await expectLater(
       client.from('learning_answer_keys').select('exercise_id,correct_answer'),
