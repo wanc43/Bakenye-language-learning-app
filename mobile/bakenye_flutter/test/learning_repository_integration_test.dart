@@ -52,6 +52,7 @@ void main() {
       'fill_in_the_blank',
       'short_answer',
       'listening',
+      'sentence_construction',
     };
     final lessonById = {for (final lesson in lessons) lesson.id: lesson};
     for (final exercise in exerciseGroups.expand((group) => group)) {
@@ -61,11 +62,16 @@ void main() {
         reason: 'Published exercise ${exercise.id} has unsupported type ${exercise.type}.',
       );
       if (exercise.type == 'listening') {
-        final lesson = lessonById[exercise.lessonId];
+        final lesson = lessonById[exercise.lessonId]!;
+        // Published demo content can intentionally have a listening placeholder.
+        // The learner UI must keep submission locked until approved audio exists.
         expect(
-          lesson?.content.any((block) => block['type'] == 'audio'),
-          isTrue,
-          reason: 'Listening exercise ${exercise.id} must have a lesson audio block.',
+          LearningRepository.canSubmitExercises(
+            exerciseGroups[lessons.indexWhere((item) => item.id == exercise.lessonId)],
+            lesson.content,
+          ),
+          LearningRepository.hasPlayableAudioContent(lesson.content),
+          reason: 'Listening submission must match the availability of lesson audio.',
         );
       }
       if (exercise.type == 'fill_in_the_blank' ||
