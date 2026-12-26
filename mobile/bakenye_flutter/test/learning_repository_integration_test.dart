@@ -65,6 +65,11 @@ void main() {
     final lessons = await repository.getPublishedLessons(course.id);
     // The final scaffold lesson can remain pending review and is intentionally hidden from learners.
     expect(lessons.length, greaterThanOrEqualTo(24));
+    expect(
+      lessons.every((lesson) => lesson.reviewStatus == 'approved'),
+      isTrue,
+      reason: 'Learner-visible lessons must all have approved review status.',
+    );
 
     for (final lesson in lessons) {
       final vocabulary = lesson.content
