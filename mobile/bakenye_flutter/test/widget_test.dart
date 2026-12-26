@@ -327,6 +327,18 @@ void main() {
         expected: 'False',
         answer: 'false',
       ),
+      (
+        exercise: exercise(
+          id: 'listening',
+          type: 'listening',
+          options: [
+            {'id': 'word-a', 'label': 'Meaning A'},
+            {'id': 'word-b', 'label': 'Meaning B'},
+          ],
+        ),
+        expected: 'Meaning B',
+        answer: 'word-b',
+      ),
     ];
 
     for (final item in cases) {
