@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bakenye/main.dart';
 import 'package:bakenye/services/learning_repository.dart';
 import 'package:bakenye/services/pending_learning_attempt_store.dart';
+import 'package:bakenye/widgets/learning_exercise_card.dart';
 
 void main() {
   setUp(() {
@@ -279,6 +280,131 @@ void main() {
       ),
       isNull,
     );
+  });
+
+
+  MobileLearningExercise exercise({
+    required String id,
+    required String type,
+    List<Map<String, String>> options = const [],
+  }) =>
+      MobileLearningExercise.fromMap({
+        'id': id,
+        'lesson_id': 'lesson-1',
+        'exercise_order': 1,
+        'exercise_type': type,
+        'prompt': 'Practice question',
+        'options': options,
+        'explanation': '',
+        'points': 1,
+      });
+
+  testWidgets('multiple-choice and true/false render selectable options',
+      (WidgetTester tester) async {
+    final selected = <String>[];
+    final cases = [
+      (
+        exercise: exercise(
+          id: 'mcq',
+          type: 'multiple_choice',
+          options: [
+            {'id': 'a', 'label': 'Choice A'},
+            {'id': 'b', 'label': 'Choice B'},
+          ],
+        ),
+        expected: 'Choice B',
+        answer: 'b',
+      ),
+      (
+        exercise: exercise(
+          id: 'tf',
+          type: 'true_false',
+          options: [
+            {'id': 'true', 'label': 'True'},
+            {'id': 'false', 'label': 'False'},
+          ],
+        ),
+        expected: 'False',
+        answer: 'false',
+      ),
+    ];
+
+    for (final item in cases) {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: LearningExerciseCard(
+            exercise: item.exercise,
+            selectedId: null,
+            enabled: true,
+            onSelected: selected.add,
+          ),
+        ),
+      ));
+      expect(find.text(item.expected), findsOneWidget);
+      await tester.tap(find.text(item.expected));
+      await tester.pump();
+      expect(selected.last, item.answer);
+    }
+  });
+
+  testWidgets('fill-in-the-blank and short-answer accept typed responses',
+      (WidgetTester tester) async {
+    final selected = <String>[];
+    for (final item in [
+      (type: 'fill_blank', label: 'Your answer', answer: 'Lukenye'),
+      (type: 'short_answer', label: 'Write your answer', answer: 'A full response'),
+    ]) {
+      final itemExercise = exercise(id: item.type, type: item.type);
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: LearningExerciseCard(
+            exercise: itemExercise,
+            selectedId: null,
+            enabled: true,
+            onSelected: selected.add,
+          ),
+        ),
+      ));
+      expect(find.text(item.label), findsOneWidget);
+      await tester.enterText(
+        find.byKey(ValueKey('answer-${item.type}')),
+        item.answer,
+      );
+      expect(selected.last, item.answer);
+    }
+  });
+
+  testWidgets('exercise card displays server grading feedback and explanation',
+      (WidgetTester tester) async {
+    final itemExercise = exercise(
+      id: 'feedback',
+      type: 'true_false',
+      options: [
+        {'id': 'true', 'label': 'True'},
+        {'id': 'false', 'label': 'False'},
+      ],
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: LearningExerciseCard(
+          exercise: itemExercise,
+          selectedId: 'true',
+          enabled: false,
+          onSelected: (_) {},
+          feedback: {
+            'correct': false,
+            'explanation': 'Review the lesson before trying again.',
+          },
+        ),
+      ),
+    ));
+
+    expect(find.text('Incorrect'), findsOneWidget);
+    expect(find.text('Review the lesson before trying again.'), findsOneWidget);
+    final radio = tester.widget<RadioListTile<String>>(
+      find.widgetWithText(RadioListTile<String>, 'True'),
+    );
+    expect(radio.onChanged, isNull);
   });
 
 }
