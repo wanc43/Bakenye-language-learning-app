@@ -602,15 +602,13 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
               );
             }
             final exercises = snapshot.data ?? const <MobileLearningExercise>[];
-            const supportedTypes = {
-              'multiple_choice',
-              'true_false',
-              'fill_in_the_blank',
-              'short_answer',
-              'listening',
-            };
-            final hasUnsupported = exercises.any(
-                (exercise) => !supportedTypes.contains(exercise.type));
+            final hasListeningWithoutAudio =
+                exercises.any((exercise) => exercise.type == 'listening') &&
+                !LearningRepository.hasPlayableAudioContent(widget.lesson.content);
+            final hasUnsupported = !LearningRepository.canSubmitExercises(
+              exercises,
+              widget.lesson.content,
+            );
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -647,7 +645,11 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                         _answers[exercise.id] = value;
                       }),
                     ),
-                  if (hasUnsupported)
+                  if (hasListeningWithoutAudio)
+                    const _InfoMessage(
+                      text: 'This listening exercise is waiting for an approved audio recording. You can review the lesson, but submission stays locked until the recording is added.',
+                    )
+                  else if (hasUnsupported)
                     const _InfoMessage(
                       text: 'This lesson contains an exercise format not yet supported in the app. Submission is disabled to avoid recording an incomplete attempt.',
                     ),
