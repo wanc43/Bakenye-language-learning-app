@@ -50,37 +50,16 @@ export default function RolesView({ currentUserRoleProp, currentUserEmailProp }:
       if (client) {
         const { data: { user } } = await client.auth.getUser();
         if (user) {
-          setCurrentUserEmail(user.email);
-          const { data, error } = await client
-            .from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .maybeSingle();
-          if (!error && data) {
-            setCurrentUserRole(data.role as any);
-            return;
-          }
-        }
-      }
-      
-      // Sandbox fallback mode check
-      const stored = localStorage.getItem('bakenye_demo_users');
-      if (stored) {
-        const demoUsers = JSON.parse(stored);
-        const activeEmail = 'aaronwancha@gmail.com'; // Admin default session
-        setCurrentUserEmail(activeEmail);
-        const matched = demoUsers.find((u: any) => u.email === activeEmail);
-        if (matched) {
-          setCurrentUserRole(matched.role);
+          setCurrentUserEmail(user.email || '');
+          const trustedRole = String(user.app_metadata?.role || 'customer').toLowerCase();
+          setCurrentUserRole(trustedRole as any);
           return;
         }
       }
-      
-      setCurrentUserEmail('aaronwancha@gmail.com');
-      setCurrentUserRole('admin');
+      setCurrentUserRole('customer');
     } catch (err) {
-      console.error('Failed to resolve authenticated session role:', err);
-      setCurrentUserRole('admin');
+      console.error('Failed to resolve trusted session role:', err);
+      setCurrentUserRole('customer');
     } finally {
       setIsAuthLoading(false);
     }
@@ -117,7 +96,7 @@ export default function RolesView({ currentUserRoleProp, currentUserEmailProp }:
   }
 
   async function handleRoleChange(id: string, newRole: UserProfile['role']) {
-    if (currentUserRole !== 'admin' && currentUserRole !== 'super_admin') {
+    if (currentUserRole !== 'super_admin') {
       alert('Access Denied: You do not have Elder authority required to change system roles.');
       return;
     }
@@ -125,19 +104,6 @@ export default function RolesView({ currentUserRoleProp, currentUserEmailProp }:
     const userToChange = users.find(u => u.id === id);
     if (!userToChange) return;
 
-    const isPrimaryElder = userToChange.email === 'aaronwancha@gmail.com' || userToChange.email === 'wanchaaaron@gmail.com' || userToChange.email === 'superadmin@bakenye.com';
-    if (isPrimaryElder && newRole !== 'super_admin' && newRole !== 'admin') {
-      alert('Action Blocked: To prevent lockout, you cannot revoke Elder/Admin role from the primary account.');
-      logAdminActivity(
-        'Elder',
-        'Role Demotion Blocked',
-        `Attempted to demote primary Elder ${userToChange.email} to ${newRole.toUpperCase()} but was blocked to prevent platform lockout.`,
-        'Roles',
-        'Warning',
-        id
-      );
-      return;
-    }
 
     setUpdatingId(id);
     try {
@@ -216,7 +182,7 @@ export default function RolesView({ currentUserRoleProp, currentUserEmailProp }:
       </div>
 
        {/* Security Authorization Banner for Non-Authorized Users */}
-      {!isAuthLoading && currentUserRole !== 'admin' && currentUserRole !== 'super_admin' && (
+      {!isAuthLoading && currentUserRole !== 'super_admin' && (
         <div className="bg-amber-500/10 border border-amber-500/20 p-4 rounded-2xl flex items-start gap-3 animate-fade-in shadow-xs">
           <ShieldAlert className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
           <div className="space-y-1">

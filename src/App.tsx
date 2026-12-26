@@ -2,7 +2,7 @@ import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
-import { getSupabaseConfig, getSupabase, checkIsAdmin } from './lib/supabaseClient';
+import { getSupabase, checkIsAdmin } from './lib/supabaseClient';
 import { registerOnlineSyncListener } from './lib/syncService';
 
 // Core Layout components
@@ -17,6 +17,8 @@ import Header from './components/admin/Header';
 
 // Storefront Pages (Lazy loaded for massive speed improvements and micro-chunk code-splitting)
 const Home = lazy(() => import('./pages/Home'));
+const Learn = lazy(() => import('./pages/Learn'));
+const Lesson = lazy(() => import('./pages/Lesson'));
 const About = lazy(() => import('./pages/About'));
 const Bookmarks = lazy(() => import('./pages/Bookmarks'));
 const History = lazy(() => import('./pages/History'));
@@ -43,6 +45,7 @@ const ReportsView = lazy(() => import('./components/admin/views/ReportsView'));
 const ActivityLogsView = lazy(() => import('./components/admin/views/ActivityLogsView'));
 const SettingsView = lazy(() => import('./components/admin/views/SettingsView'));
 const SystemHealthView = lazy(() => import('./components/admin/views/SystemHealthView'));
+const LearningView = lazy(() => import('./components/admin/views/LearningView'));
 
 /**
  * Beautiful Page Loader with pulsing Bakenyi cultural pattern.
@@ -218,10 +221,13 @@ function DashboardApp({ user, userRole, onLogout }: { user: any; userRole: any; 
 
   const getAllowedTabs = (role: string) => {
     if (role === 'super_admin') {
-      return ['dashboard', 'users', 'roles', 'content', 'media', 'reports', 'activity_logs', 'settings', 'system_health'];
+      return ['dashboard', 'users', 'roles', 'content', 'learning', 'media', 'reports', 'activity_logs', 'settings', 'system_health'];
     }
-    if (role === 'admin' || role === 'community_leader') {
-      return ['dashboard', 'users', 'content', 'media', 'reports', 'activity_logs'];
+    if (role === 'admin') {
+      return ['dashboard', 'users', 'content', 'learning', 'media', 'reports', 'activity_logs'];
+    }
+    if (role === 'community_leader') {
+      return ['dashboard', 'content', 'media', 'reports', 'activity_logs'];
     }
     if (role === 'reporter' || role === 'historian') {
       return ['dashboard', 'content', 'media'];
@@ -262,6 +268,8 @@ function DashboardApp({ user, userRole, onLogout }: { user: any; userRole: any; 
         return <RolesView currentUserRoleProp={resolvedRole} currentUserEmailProp={user?.email} />;
       case 'content':
         return <ContentView userRole={resolvedRole} />;
+      case 'learning':
+        return <LearningView />;
       case 'media':
         return <MediaView />;
       case 'reports':
@@ -335,30 +343,9 @@ export default function App() {
         return;
       }
       try {
-        const { isConfigured } = getSupabaseConfig();
-        const email = user.email?.toLowerCase() || '';
-
-        // Unified Elder role override for testing & design review
-        if (email === 'superadmin@bakenye.com' || email === 'wanchaaaron@gmail.com' || email === 'aaronwancha@gmail.com') {
-          setAppUserRole('super_admin');
-          return;
-        }
-
-        // Real Supabase mode: STRICTLY query database profiles table, never use hardcoded emails or user_metadata for authorization
-        const client = getSupabase();
-        let rawRole = 'customer';
-        if (client) {
-          const { data, error } = await client
-            .from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .maybeSingle();
-          if (!error && data?.role) {
-            rawRole = data.role;
-          }
-        } else {
-          rawRole = user.app_metadata?.role || 'customer';
-        }
+        // Authorization uses only trusted Supabase app_metadata.
+        // profiles.role and email addresses are display data, not permission sources.
+        const rawRole = String(user.app_metadata?.role || 'customer').toLowerCase();
         
         if (rawRole === 'super_admin') {
           setAppUserRole('super_admin');
@@ -439,6 +426,8 @@ export default function App() {
             {/* Public Storefront Routes */}
             <Route element={<StorefrontLayout user={user} userRole={appUserRole} />}>
               <Route path="/" element={<Home />} />
+              <Route path="/learn" element={<Learn />} />
+              <Route path="/learn/lessons/:id" element={<Lesson />} />
               <Route path="/about" element={<About />} />
               <Route path="/bookmarks" element={<Bookmarks />} />
               <Route path="/history" element={<History />} />

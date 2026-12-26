@@ -643,36 +643,45 @@ export const updateUserStatus = async (id: string, status: UserProfile['status']
 };
 
 export const updateUserRole = async (id: string, role: UserProfile['role']): Promise<UserProfile | null> => {
-  console.log('[ADMIN_USER_DEBUG] Selected updateUserRole user ID:', id);
-  const valid = isValidUUID(id);
-  console.log(`[ADMIN_USER_DEBUG] UUID validation result for updateUserRole ID "${id}":`, valid ? 'VALID' : 'INVALID');
-  if (!valid) {
-    console.error(`[ADMIN_USER_DEBUG] Operation rejected: ID "${id}" is not a valid UUID.`);
-    return null;
+  const client = getSupabase();
+  if (!client) throw new Error('Supabase is not configured.');
+
+  const { data, error } = await client.functions.invoke('admin-set-user-role', {
+    body: { userId: id, role },
+  });
+  if (error) {
+    throw new Error(error.message || 'Secure role assignment failed. Confirm the admin-set-user-role function is deployed.');
+  }
+  if (data?.warning) {
+    console.warn(data.warning);
+  }
+  if (!data?.userId || data.userId !== id || data.role !== role) {
+    throw new Error(data?.error || 'The server did not confirm the requested role change.');
   }
 
-  const client = getSupabase();
-  if (client) {
-    try {
-      const { data, error } = await client.from('profiles').update({ role }).eq('id', id).select().single();
-      if (!error && data) {
-        const mapped: UserProfile = {
-          id: data.id,
-          email: data.email,
-          role: data.role,
-          status: data.status,
-          full_name: data.name || data.full_name || '',
-          avatar_url: data.avatar_url || '',
-          created_at: data.created_at
-        };
-        return mapped;
-      }
-      console.error('[ADMIN_USER_DEBUG] Supabase updateUserRole query error:', error);
-    } catch (e) {
-      console.error('[ADMIN_USER_DEBUG] Supabase updateUserRole exception:', e);
-    }
+  const { data: profile, error: profileError } = await client
+    .from('profiles')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  if (profileError || !profile) {
+    return {
+      id,
+      email: data.email || '',
+      role,
+      status: 'active',
+      created_at: new Date().toISOString(),
+    };
   }
-  return null;
+  return {
+    id: profile.id,
+    email: profile.email || data.email || '',
+    role,
+    status: profile.status || 'active',
+    full_name: profile.name || profile.full_name || '',
+    avatar_url: profile.avatar_url || '',
+    created_at: profile.created_at || new Date().toISOString(),
+  };
 };
 
 export const updateUserProfile = async (id: string, updates: Partial<UserProfile>): Promise<UserProfile | null> => {
@@ -691,7 +700,7 @@ export const updateUserProfile = async (id: string, updates: Partial<UserProfile
       if (updates.full_name !== undefined) dbUpdates.name = updates.full_name;
       if (updates.avatar_url !== undefined) dbUpdates.avatar_url = updates.avatar_url;
       if (updates.status !== undefined) dbUpdates.status = updates.status;
-      if (updates.role !== undefined) dbUpdates.role = updates.role;
+      // Role assignment is handled only by the trusted admin Edge Function.
 
       const { data, error } = await client.from('profiles').update(dbUpdates).eq('id', id).select().single();
       if (!error && data) {
@@ -809,54 +818,10 @@ export const deleteMediaFile = async (name: string): Promise<boolean> => {
 
 const fName = (s: string) => s.split('/').pop() || s;
 
-// Helper to verify user is admin in Supabase profiles or sandbox mode
+// Admin authorization is based only on trusted Supabase app_metadata.
+// Never use profiles.role, user_metadata, or email allowlists for access control.
 export const checkIsAdmin = async (user: any): Promise<boolean> => {
   if (!user) return false;
-  
-  const email = user.email?.toLowerCase() || '';
-  if (
-    email === 'wanchaaaron@gmail.com' ||
-    email === 'aaronwancha@gmail.com' ||
-    email === 'superadmin@bakenye.com'
-  ) {
-    return true;
-  }
-  
-  // Query real Supabase profiles database table
-  const client = getSupabase();
-  if (client) {
-    try {
-      const { data, error } = await client
-        .from('profiles')
-        .select('role, is_admin')
-        .eq('id', user.id)
-        .single();
-      
-      if (!error && data) {
-        return (
-          data.role === 'super_admin' ||
-          data.role === 'admin' ||
-          data.role === 'historian' ||
-          data.role === 'community_leader' ||
-          data.role === 'reporter' ||
-          data.role === 'staff' ||
-          data.is_admin === true
-        );
-      }
-    } catch (err) {
-      console.error('checkIsAdmin table query failed:', err);
-    }
-  }
-
-  // 3. Fallback only to secure app_metadata (never trust user_metadata for authorization)
-  const appRole = (user.app_metadata?.role || '').toLowerCase();
-  return (
-    appRole === 'super_admin' ||
-    appRole === 'admin' ||
-    appRole === 'historian' ||
-    appRole === 'community_leader' ||
-    appRole === 'reporter' ||
-    appRole === 'staff'
-  );
+  const appRole = String(user.app_metadata?.role || '').toLowerCase();
+  return ['super_admin', 'admin', 'historian', 'community_leader', 'reporter', 'staff'].includes(appRole);
 };
-

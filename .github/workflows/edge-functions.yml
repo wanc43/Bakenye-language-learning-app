@@ -1,0 +1,27 @@
+name: Supabase Edge Function checks
+
+on:
+  push:
+    branches:
+      - build/mvp-learning-system
+    paths:
+      - supabase/functions/**
+  pull_request:
+    branches:
+      - main
+    paths:
+      - supabase/functions/**
+
+permissions:
+  contents: read
+
+jobs:
+  edge-function:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check role provisioning function
+        run: deno check --node-modules-dir=none supabase/functions/admin-set-user-role/index.ts

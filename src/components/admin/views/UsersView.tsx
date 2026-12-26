@@ -74,7 +74,6 @@ export default function UsersView({ currentUserRoleProp, currentUserEmailProp }:
   // Edit form states
   const [editFullName, setEditFullName] = useState('');
   const [editEmail, setEditEmail] = useState('');
-  const [editRole, setEditRole] = useState<UserProfile['role']>('customer');
   const [editStatus, setEditStatus] = useState<UserProfile['status']>('active');
   const [editAvatarUrl, setEditAvatarUrl] = useState('');
 
@@ -115,47 +114,21 @@ export default function UsersView({ currentUserRoleProp, currentUserEmailProp }:
     setIsAuthLoading(true);
     try {
       const client = getSupabase();
-      const { isConfigured } = getSupabaseConfig();
-      let emailVal = '';
-      let rawRole = 'customer';
-      if (isConfigured && client) {
+      if (client) {
         const { data: { user } } = await client.auth.getUser();
         if (user) {
-          emailVal = user.email || '';
-          const { data, error } = await client
-            .from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .maybeSingle();
-          if (!error && data?.role) {
-            rawRole = data.role;
-          } else {
-            rawRole = user.app_metadata?.role || 'customer';
-          }
+          const email = user.email || '';
+          const trustedRole = String(user.app_metadata?.role || 'public').toLowerCase();
+          const allowedRoles = ['super_admin', 'admin', 'historian', 'community_leader', 'reporter', 'staff'];
+          setCurrentUserEmail(email);
+          setCurrentUserRole((allowedRoles.includes(trustedRole) ? trustedRole : 'public') as any);
+          return;
         }
       }
-      
-      const email = emailVal.toLowerCase();
-      let role: 'super_admin' | 'admin' | 'historian' | 'community_leader' | 'reporter' | 'public' = 'public';
-      
-      // Strict profile check
-      if (rawRole === 'super_admin' || email === 'wanchaaaron@gmail.com' || email === 'aaronwancha@gmail.com' || email === 'superadmin@bakenye.com') {
-        role = 'super_admin';
-      } else if (rawRole === 'admin') {
-        role = 'admin';
-      } else if (rawRole === 'historian') {
-        role = 'historian';
-      } else if (rawRole === 'community_leader') {
-        role = 'community_leader';
-      } else if (rawRole === 'staff' || rawRole === 'reporter') {
-        role = 'reporter';
-      }
-
-      setCurrentUserEmail(emailVal);
-      setCurrentUserRole(role);
+      setCurrentUserRole('public');
     } catch (err) {
-      console.error('Failed to resolve authenticated session role:', err);
-      setCurrentUserRole('admin');
+      console.error('Failed to resolve trusted session role:', err);
+      setCurrentUserRole('public');
     } finally {
       setIsAuthLoading(false);
     }
@@ -319,7 +292,7 @@ export default function UsersView({ currentUserRoleProp, currentUserEmailProp }:
     console.log('[ADMIN_USER_DEBUG] Delete button clicked for user:', user);
     console.log('[ADMIN_USER_DEBUG] Selected delete user ID:', user?.id);
 
-    if (currentUserRole !== 'admin' && currentUserRole !== 'super_admin') {
+    if (currentUserRole !== 'super_admin') {
       alert('Access Denied: Only Elders can delete user profiles.');
       return;
     }
@@ -370,7 +343,6 @@ export default function UsersView({ currentUserRoleProp, currentUserEmailProp }:
     setEditingUser(user);
     setEditFullName(user.full_name || user.email.split('@')[0]);
     setEditEmail(user.email);
-    setEditRole(user.role);
     setEditStatus(user.status);
     setEditAvatarUrl(user.avatar_url || '');
   };
@@ -385,7 +357,6 @@ export default function UsersView({ currentUserRoleProp, currentUserEmailProp }:
       const updates = {
         full_name: editFullName,
         email: editEmail,
-        role: editRole,
         status: editStatus,
         avatar_url: editAvatarUrl
       };
@@ -455,7 +426,7 @@ export default function UsersView({ currentUserRoleProp, currentUserEmailProp }:
       </div>
 
       {/* Security Warning for Non-Admins */}
-      {!isAuthLoading && currentUserRole !== 'admin' && currentUserRole !== 'super_admin' && (
+      {!isAuthLoading && currentUserRole !== 'super_admin' && (
         <div className="bg-amber-500/10 border border-amber-500/20 p-4 rounded-2xl flex items-start gap-3 shadow-xs">
           <ShieldAlert className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
           <div className="space-y-1">
@@ -864,23 +835,14 @@ export default function UsersView({ currentUserRoleProp, currentUserEmailProp }:
                 </div>
               </div>
 
-              {/* Role & Status row */}
+              {/* Role is managed separately through the trusted Auth admin function. */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="font-bold text-slate-600 dark:text-slate-400 block uppercase text-[10px] tracking-wider">Assign Role</label>
-                  <select
-                    value={editRole}
-                    onChange={(e) => setEditRole(e.target.value as UserProfile['role'])}
-                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 dark:text-slate-300"
-                  >
-                    <option value="super_admin">🛡️ Respected Elder (super_admin)</option>
-                    <option value="admin">⚙️ Chief Administrator (admin)</option>
-                    <option value="historian">📚 Historian (historian)</option>
-                    <option value="community_leader">📢 Community Leader (community_leader)</option>
-                    <option value="member">👤 Registered Member (member)</option>
-                    <option value="staff">💼 Legacy Staff (staff)</option>
-                    <option value="customer">👥 Legacy Customer (customer)</option>
-                  </select>
+                  <label className="font-bold text-slate-600 dark:text-slate-400 block uppercase text-[10px] tracking-wider">Current Role</label>
+                  <div className="w-full px-3 py-2.5 bg-slate-100 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400">
+                    {editingUser.role}
+                  </div>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">Change roles only in Roles &amp; Permissions. Profile edits cannot grant access.</p>
                 </div>
 
                 <div className="space-y-1.5">
