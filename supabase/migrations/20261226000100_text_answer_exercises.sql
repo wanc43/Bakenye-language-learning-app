@@ -60,6 +60,8 @@ declare
   v_attempt_id uuid;
   v_progress public.learning_progress%rowtype;
   v_answer jsonb;
+  v_feedback jsonb := '{}'::jsonb;
+  v_is_correct boolean;
 begin
   if v_user_id is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -131,7 +133,7 @@ begin
    for update;
 
   for v_exercise in
-    select e.id, e.points, e.exercise_type, k.correct_answer
+    select e.id, e.points, e.exercise_type, e.explanation, k.correct_answer
       from public.learning_exercises e
       left join public.learning_answer_keys k on k.exercise_id = e.id
      where e.lesson_id = p_lesson_id
@@ -143,13 +145,16 @@ begin
     v_count := v_count + 1;
     v_total := v_total + v_exercise.points;
     v_answer := p_answers -> (v_exercise.id::text);
-    if v_answer is not null and (
+    v_is_correct := coalesce(v_answer is not null and (
       case when v_exercise.exercise_type in ('fill_blank', 'short_answer') then
         jsonb_typeof(v_answer) = 'string' and
         lower(regexp_replace(btrim(v_answer #>> '{}'), '[[:space:]]+', ' ', 'g')) =
         lower(regexp_replace(btrim(v_exercise.correct_answer #>> '{}'), '[[:space:]]+', ' ', 'g'))
       else v_answer = v_exercise.correct_answer end
-    ) then
+    ), false);
+    v_feedback := v_feedback || jsonb_build_object(v_exercise.id::text, jsonb_build_object(
+      'correct', v_is_correct, 'explanation', coalesce(v_exercise.explanation, '')));
+    if v_is_correct then
       v_correct := v_correct + 1;
       v_earned := v_earned + v_exercise.points;
     end if;
@@ -183,6 +188,7 @@ begin
      and lesson_id = p_lesson_id;
 
   return jsonb_build_object(
+    'feedback', v_feedback,
     'attempt_id', v_attempt_id,
     'score', v_score,
     'correct_count', v_correct,
