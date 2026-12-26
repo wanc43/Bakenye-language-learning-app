@@ -445,6 +445,82 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     imageUrl.dispose();
   }
 
+  Future<void> _saveTextExercise(String lessonId, {Map<String, dynamic>? exercise}) async {
+    try {
+      String answer = '';
+      if (exercise != null) {
+        final key = await db.from('learning_answer_keys').select('correct_answer')
+            .eq('exercise_id', exercise['id']).maybeSingle();
+        if (key == null) {
+          _notice('This exercise has no protected answer key.');
+          return;
+        }
+        answer = key['correct_answer']?.toString() ?? '';
+      }
+      if (!mounted) return;
+      final prompt = TextEditingController(text: exercise?['prompt']?.toString() ?? '');
+      final correct = TextEditingController(text: answer);
+      final explanation = TextEditingController(text: exercise?['explanation']?.toString() ?? '');
+      var type = exercise?['exercise_type']?.toString() ?? 'fill_blank';
+      final form = GlobalKey<FormState>();
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialog) => AlertDialog(
+            title: Text(exercise == null ? 'Add text-answer exercise' : 'Edit text-answer exercise'),
+            content: Form(key: form, child: SingleChildScrollView(child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: type,
+                  decoration: const InputDecoration(labelText: 'Exercise type'),
+                  items: const [
+                    DropdownMenuItem(value: 'fill_blank', child: Text('Fill in the blank')),
+                    DropdownMenuItem(value: 'short_answer', child: Text('Short answer')),
+                  ],
+                  onChanged: (value) => setDialog(() => type = value ?? type),
+                ),
+                TextFormField(controller: prompt, validator: _required,
+                  decoration: const InputDecoration(labelText: 'Question (use ___ for a blank)')),
+                TextFormField(controller: correct, validator: _required,
+                  decoration: const InputDecoration(labelText: 'Accepted answer')),
+                TextFormField(controller: explanation, maxLines: 2,
+                  decoration: const InputDecoration(labelText: 'Explanation')),
+                const Padding(padding: EdgeInsets.only(top: 8), child: Text(
+                  'Grading ignores case and repeated whitespace. One accepted answer is stored privately.',
+                  style: TextStyle(fontSize: 12),
+                )),
+              ],
+            ))),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+              FilledButton(onPressed: () {
+                if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
+              }, child: const Text('Save draft')),
+            ],
+          ),
+        ),
+      );
+      if (confirmed == true) {
+        await db.rpc('admin_save_text_learning_exercise', params: {
+          'p_lesson_id': lessonId,
+          'p_exercise_id': exercise?['id'],
+          'p_exercise_type': type,
+          'p_prompt': prompt.text.trim(),
+          'p_answer': correct.text.trim(),
+          'p_explanation': explanation.text.trim(),
+        });
+        _notice('Text exercise saved. Lesson returned to review.');
+        _refresh();
+      }
+      prompt.dispose();
+      correct.dispose();
+      explanation.dispose();
+    } on PostgrestException catch (error) {
+      _notice('Could not save text exercise: ${error.message}');
+    }
+  }
+
   Future<void> _createExercise(Map<String, dynamic> lesson) async {
     final prompt = TextEditingController();
     final options = List.generate(4, (_) => TextEditingController());
@@ -780,9 +856,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 : PopupMenuButton<String>(
                     onSelected: (value) {
                       if (value == 'edit') _editExercise(exercise);
+                      if (value == 'edit_text') _saveTextExercise(lesson['id'].toString(), exercise: exercise);
                       if (value == 'delete') _deleteExercise(exercise);
                     },
                     itemBuilder: (_) => [
+                      if (['fill_blank', 'short_answer'].contains(exercise['exercise_type']))
+                        const PopupMenuItem(value: 'edit_text', child: Text('Edit text exercise')),
                       if (['multiple_choice', 'true_false'].contains(exercise['exercise_type']))
                         const PopupMenuItem(value: 'edit', child: Text('Edit exercise')),
                       const PopupMenuItem(value: 'delete', child: Text('Delete exercise')),
@@ -912,12 +991,14 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                           onSelected: (value) {
                             if (value == 'edit') _editLesson(lesson);
                             if (value == 'exercise') _createExercise(lesson);
+                            if (value == 'text_exercise') _saveTextExercise(lesson['id'].toString());
                             if (value == 'publish') _setLessonStatus(lesson, course, 'published');
                             if (value == 'draft') _setLessonStatus(lesson, course, 'draft');
                           },
                           itemBuilder: (_) => [
                             const PopupMenuItem(value: 'edit', child: Text('Edit lesson')),
-                            const PopupMenuItem(value: 'exercise', child: Text('Add exercise')),
+                            const PopupMenuItem(value: 'exercise', child: Text('Add choice exercise')),
+                            const PopupMenuItem(value: 'text_exercise', child: Text('Add text-answer exercise')),
                             PopupMenuItem(value: lesson['status'] == 'published' ? 'draft' : 'publish',
                               child: Text(lesson['status'] == 'published' ? 'Unpublish lesson' : 'Publish lesson')),
                           ],
