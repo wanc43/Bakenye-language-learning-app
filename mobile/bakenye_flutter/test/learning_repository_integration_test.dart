@@ -46,13 +46,46 @@ void main() {
       reason: 'Published lessons returned without exercises: $lessonsWithoutExercises',
     );
     // Fill-in-the-blank and short-answer exercises use typed input.
+    const supportedExerciseTypes = {
+      'multiple_choice',
+      'true_false',
+      'fill_in_the_blank',
+      'short_answer',
+      'listening',
+      'sentence_construction',
+    };
+    final lessonById = {for (final lesson in lessons) lesson.id: lesson};
     for (final exercise in exerciseGroups.expand((group) => group)) {
+      expect(
+        supportedExerciseTypes.contains(exercise.type),
+        isTrue,
+        reason: 'Published exercise ${exercise.id} has unsupported type ${exercise.type}.',
+      );
+      if (exercise.type == 'listening') {
+        final lesson = lessonById[exercise.lessonId]!;
+        // Published demo content can intentionally have a listening placeholder.
+        // The learner UI must keep submission locked until approved audio exists.
+        expect(
+          LearningRepository.canSubmitExercises(
+            exerciseGroups[lessons.indexWhere((item) => item.id == exercise.lessonId)],
+            lesson.content,
+            audioAvailable: await repository.hasPlayableAudioContent(lesson.content),
+          ),
+          await repository.hasPlayableAudioContent(lesson.content),
+          reason: 'Listening submission must match the availability of lesson audio.',
+        );
+      }
       if (exercise.type == 'fill_in_the_blank' ||
           exercise.type == 'short_answer') {
         expect(exercise.options, isEmpty);
       } else {
         expect(exercise.options, isNotEmpty,
             reason: '${exercise.type} must expose selectable options.');
+        expect(
+          exercise.options.map((option) => option.id).toSet().length,
+          exercise.options.length,
+          reason: '${exercise.type} must not contain duplicate option IDs.',
+        );
       }
     }
   }, timeout: const Timeout(Duration(seconds: 45)));
@@ -90,6 +123,16 @@ void main() {
     );
   }, timeout: const Timeout(Duration(seconds: 45)));
 
+  test('listening media with a missing storage object is not playable', () async {
+    final playable = await repository.hasPlayableAudioContent([
+      {
+        'type': 'audio',
+        'storage_path': 'phase-2-validation/missing-object-should-not-exist.mp3',
+      },
+    ]);
+    expect(playable, isFalse);
+  }, timeout: const Timeout(Duration(seconds: 20)));
+
   test('anonymous client cannot read protected answer keys', () async {
     await expectLater(
       client.from('learning_answer_keys').select('exercise_id,correct_answer'),
@@ -124,3 +167,4 @@ void main() {
     }
   }, timeout: const Timeout(Duration(seconds: 30)));
 }
+
