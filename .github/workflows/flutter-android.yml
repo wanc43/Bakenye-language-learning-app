@@ -131,10 +131,21 @@ jobs:
 
           output = Path("/tmp/bakenye-apk-permissions.txt").read_text(encoding="utf-8")
           permissions = set(re.findall(r"uses-permission: name='([^']+)'", output))
-          expected = {"android.permission.INTERNET"}
-          if permissions != expected:
-              raise SystemExit(f"Unexpected merged APK permissions: {sorted(permissions)}")
-          print("Merged release APK permission audit passed: INTERNET only.")
+          # These are the normal permissions currently contributed by Flutter/plugin
+          # manifests. Any new permission requires an explicit review and allowlist update.
+          expected = {
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_NETWORK_STATE",
+              "android.permission.WAKE_LOCK",
+              "org.bakenye.bakenye.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+          }
+          unexpected = permissions - expected
+          missing = expected - permissions
+          if unexpected:
+              raise SystemExit(f"Unexpected merged APK permissions: {sorted(unexpected)}")
+          if missing:
+              raise SystemExit(f"Expected merged APK permissions were not found: {sorted(missing)}")
+          print(f"Merged release APK permission audit passed: {sorted(permissions)}")
           PY
 
       - name: Build release App Bundle
