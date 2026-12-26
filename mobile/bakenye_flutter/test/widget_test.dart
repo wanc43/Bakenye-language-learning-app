@@ -446,7 +446,7 @@ void main() {
       await tester.tap(find.widgetWithText(ActionChip, word));
       await tester.pump();
     }
-    expect(selected.last, 'we learn together');
+    expect(selected.last, 'We learn together');
     expect(find.text('We learn together'), findsOneWidget);
   });
 
