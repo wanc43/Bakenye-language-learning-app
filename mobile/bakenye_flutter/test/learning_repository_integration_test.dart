@@ -65,7 +65,7 @@ void main() {
     final lessons = await repository.getPublishedLessons(course.id);
     // The final curriculum lesson is published but still pending review, so the
     // public repository correctly returns only approved lessons until it is approved.
-    expect(lessons.length, greaterThanOrEqualTo(24));
+    expect(lessons, hasLength(24));
 
     for (final lesson in lessons) {
       final vocabulary = lesson.content
