@@ -221,6 +221,41 @@ class LearningRepository {
 
   final SupabaseClient _client;
 
+  /// True when a lesson contains an audio block that the player can open.
+  static bool hasPlayableAudioContent(
+    List<Map<String, dynamic>> content,
+  ) =>
+      content.any((block) {
+        if (block['type'] != 'audio') return false;
+        final storagePath = (block['storage_path'] as String? ?? '').trim();
+        if (storagePath.isNotEmpty) return true;
+        final rawUrl = (block['audio_url'] as String? ?? '').trim();
+        final uri = Uri.tryParse(rawUrl);
+        return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
+      });
+
+  /// Submission is blocked for unknown formats and listening exercises without
+  /// playable audio. The database remains authoritative when an attempt is sent.
+  static bool canSubmitExercises(
+    List<MobileLearningExercise> exercises,
+    List<Map<String, dynamic>> lessonContent,
+  ) {
+    if (exercises.isEmpty) return false;
+    const supportedTypes = {
+      'multiple_choice',
+      'true_false',
+      'fill_in_the_blank',
+      'short_answer',
+      'sentence_construction',
+      'listening',
+    };
+    if (exercises.any((exercise) => !supportedTypes.contains(exercise.type))) {
+      return false;
+    }
+    final hasListening = exercises.any((exercise) => exercise.type == 'listening');
+    return !hasListening || hasPlayableAudioContent(lessonContent);
+  }
+
   /// Every published exercise must have an answer before the attempt is sent.
   /// The server remains authoritative for scoring and completion.
   static String createRequestId() {
