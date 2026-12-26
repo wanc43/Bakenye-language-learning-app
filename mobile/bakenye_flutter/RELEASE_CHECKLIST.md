@@ -1,6 +1,8 @@
 # Bakenye Android and Windows release checklist
 
-Status: **NOT READY FOR PUBLIC RELEASE**\n\nPhase 4 began on 2026-12-26. Android release automation now distinguishes signed production artifacts from unsigned validation artifacts. A green build alone does not authorize distribution.
+Status: **NOT READY FOR PUBLIC RELEASE**
+
+Phase 4 began on 2026-12-26. Android release automation now distinguishes signed production artifacts from unsigned validation artifacts. A green build alone does not authorize distribution.
 
 This checklist separates automated verification from authenticated integration, physical-device testing, language validation, privacy and store readiness. A green CI run proves only the checks it actually executed.
 
@@ -9,7 +11,9 @@ This checklist separates automated verification from authenticated integration, 
 - [x] Flutter static analysis, widget tests, Android release APK/AAB builds and Windows release/installer build passed on commit `42111cc29c13bb26d9e80c05e19030aad14c6cfb`.
 - [x] Android workflow run 515 (APK and AAB artifacts) and Windows workflow run 399 (portable ZIP and `Bakenye-Setup.exe`) completed successfully.
 - [x] Automated Supabase repository smoke tests cover published catalogue reads, the 25-lesson beginner scaffold, exercise availability and anonymous answer-key protection.
-- [ ] Re-run all Android and Windows CI gates against the final release candidate after the next application-code change.\n- [ ] Confirm the Android workflow reports `signed-release` and uploads both signed APK and AAB artifacts; `unsigned-validation` artifacts are for CI only.\n- [ ] Verify the APK certificate with `apksigner` and the AAB signature with `jarsigner`; compare the upload certificate fingerprint with the Play Console upload key.
+- [ ] Re-run all Android and Windows CI gates against the final release candidate after the next application-code change.
+- [ ] Confirm the Android workflow reports `signed-release` and uploads both signed APK and AAB artifacts; `unsigned-validation` artifacts are for CI only.
+- [ ] Verify the APK certificate with `apksigner` and the AAB signature with `jarsigner`; compare the upload certificate fingerprint with the Play Console upload key.
 - [ ] Add authenticated end-to-end tests for sign-up, sign-in, sign-out, lesson attempt submission, server scoring, XP and progress refresh against a dedicated test account/project.
 - [ ] Test idempotent retry after force-close, request-ID payload mismatch rejection and streak calculation with authenticated integration tests.
 
@@ -68,7 +72,10 @@ The 25-lesson beginner scaffold uses English instruction and temporary Luganda r
 - [ ] Define and test the account/data deletion process.
 - [ ] Complete age-appropriate design and safeguarding review for the confirmed adult 18–25 audience; registration for ages 13–17 and guardian-consent registration are out of scope.
 - [ ] Complete Play Console data-safety declarations and content rating.
-- [ ] Configure the four GitHub Actions repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Never put these values in source control, issue comments, or chat.\n- [ ] If an upload key already exists, preserve and use it; do not generate a replacement casually. If no key exists, generate it locally with `keytool`, store a protected backup offline, and add the Base64 keystore plus passwords as GitHub Actions secrets.\n- [ ] Confirm generated `android/key.properties` and `android/app/release-keystore.jks` remain ignored and are never uploaded as CI artifacts.\n- [ ] Configure Android release signing securely; keep signing keys and service credentials out of source control.
+- [ ] Configure the four GitHub Actions repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Never put these values in source control, issue comments, or chat.
+- [ ] If an upload key already exists, preserve and use it; do not generate a replacement casually. If no key exists, generate it locally with `keytool`, store a protected backup offline, and add the Base64 keystore plus passwords as GitHub Actions secrets.
+- [ ] Confirm generated `android/key.properties` and `android/app/release-keystore.jks` remain ignored and are never uploaded as CI artifacts.
+- [ ] Configure Android release signing securely; keep signing keys and service credentials out of source control.
 - [ ] Build and verify a signed production AAB. Unsigned validation artifacts must never be uploaded to Play Console. The signed artifact is still an upload-key-signed candidate, not proof of store approval.
 - [ ] Complete internal testing track review before public rollout.
 - [ ] Code-sign the Windows installer before broad distribution.
