@@ -283,12 +283,12 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
             DropdownMenuItem(value:'fill_blank',child:Text('Fill in the blank')),
             DropdownMenuItem(value:'short_answer',child:Text('Short answer')),
           ],
-          onChanged:(v)=>setDialog(() {
+          onChanged:row==null?(v)=>setDialog(() {
             if(v==null||v==type)return;
             type=v;
             correct='';
             answer.clear();
-          }),
+          }):null,
         ),
         TextField(controller:prompt,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Prompt')),
         if(type=='multiple_choice')...[
