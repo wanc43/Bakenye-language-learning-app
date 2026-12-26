@@ -53,7 +53,49 @@ begin
 end;
 $$;
 
+-- Answer-key edits are performed after the exercise row update by the
+-- admin RPC. Capture key-only edits as well, including first-time key inserts
+-- and key deletion, while retaining the exercise content at that point.
+create or replace function bakenye_learning_private.capture_answer_key_revision()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_exercise public.learning_exercises%rowtype;
+  v_old_key jsonb;
+begin
+  if tg_op = 'INSERT' then
+    select * into v_exercise from public.learning_exercises
+    where id = new.exercise_id;
+    v_old_key := null;
+  else
+    select * into v_exercise from public.learning_exercises
+    where id = old.exercise_id;
+    v_old_key := to_jsonb(old);
+  end if;
+
+  if not found then
+    return coalesce(new, old);
+  end if;
+
+  insert into bakenye_learning_private.exercise_revisions
+    (exercise_id, lesson_id, previous_snapshot, changed_by)
+  values (
+    v_exercise.id,
+    v_exercise.lesson_id,
+    jsonb_build_object('exercise', to_jsonb(v_exercise), 'answer_key', v_old_key),
+    auth.uid()
+  );
+
+  return coalesce(new, old);
+end;
+$;
+
 revoke all on function bakenye_learning_private.capture_exercise_revision()
+  from public, anon, authenticated;
+revoke all on function bakenye_learning_private.capture_answer_key_revision()
   from public, anon, authenticated;
 
 drop trigger if exists capture_exercise_revision on public.learning_exercises;
@@ -61,6 +103,12 @@ create trigger capture_exercise_revision
   before update on public.learning_exercises
   for each row
   execute function bakenye_learning_private.capture_exercise_revision();
+
+drop trigger if exists capture_answer_key_revision on public.learning_answer_keys;
+create trigger capture_answer_key_revision
+  before insert or update or delete on public.learning_answer_keys
+  for each row
+  execute function bakenye_learning_private.capture_answer_key_revision();
 
 create or replace function public.admin_get_exercise_revisions(p_exercise_id uuid)
 returns table(
@@ -144,7 +192,7 @@ begin
     raise exception 'Exercise no longer exists in its original lesson' using errcode = 'P0002';
   end if;
 
-  if v_answer_key is null then
+  if v_answer_key is null or v_answer_key = 'null'::jsonb then
     delete from public.learning_answer_keys where exercise_id = v_exercise_id;
   else
     insert into public.learning_answer_keys(exercise_id, correct_answer)
