@@ -495,6 +495,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       child: Text('Learners will choose True or False.'),
                     ),
                   DropdownButtonFormField<String>(
+                    key: ValueKey(exerciseType),
                     value: correct,
                     decoration: const InputDecoration(labelText: 'Correct answer'),
                     items: exerciseType == 'true_false'
