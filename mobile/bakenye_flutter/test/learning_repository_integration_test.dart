@@ -51,13 +51,23 @@ void main() {
       'true_false',
       'fill_in_the_blank',
       'short_answer',
+      'listening',
     };
+    final lessonById = {for (final lesson in lessons) lesson.id: lesson};
     for (final exercise in exerciseGroups.expand((group) => group)) {
       expect(
         supportedExerciseTypes.contains(exercise.type),
         isTrue,
         reason: 'Published exercise ${exercise.id} has unsupported type ${exercise.type}.',
       );
+      if (exercise.type == 'listening') {
+        final lesson = lessonById[exercise.lessonId];
+        expect(
+          lesson?.content.any((block) => block['type'] == 'audio'),
+          isTrue,
+          reason: 'Listening exercise ${exercise.id} must have a lesson audio block.',
+        );
+      }
       if (exercise.type == 'fill_in_the_blank' ||
           exercise.type == 'short_answer') {
         expect(exercise.options, isEmpty);
