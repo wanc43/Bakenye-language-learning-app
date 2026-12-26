@@ -34,6 +34,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test Android release signing configurator
+        run: python -m unittest discover -s tooling/tests -v
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -51,7 +59,7 @@ jobs:
           text = path.read_text()
           permission = '    <uses-permission android:name="android.permission.INTERNET"/>'
           if permission not in text:
-              text = text.replace('<application', permission + '\n    <application', 1)
+              text = text.replace('<application', permission + '\\n    <application', 1)
           path.write_text(text)
           PY
 
@@ -62,12 +70,12 @@ jobs:
           import re
 
           pubspec = Path("pubspec.yaml").read_text(encoding="utf-8")
-          version = re.search(r"(?m)^version:\s*([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)\s*$", pubspec)
+          version = re.search(r"(?m)^version:\\s*([0-9]+\\.[0-9]+\\.[0-9]+\\+[0-9]+)\\s*$", pubspec)
           if not version:
               raise SystemExit("pubspec.yaml must contain semantic version plus numeric build number.")
 
           gradle = Path("android/app/build.gradle.kts").read_text(encoding="utf-8")
-          application_id = re.search(r'applicationId\s*=\s*"([^"]+)"', gradle)
+          application_id = re.search(r'applicationId\\s*=\\s*"([^"]+)"', gradle)
           if not application_id or application_id.group(1) != "org.bakenye.bakenye":
               raise SystemExit("Unexpected Android application ID; expected org.bakenye.bakenye.")
 
@@ -101,8 +109,7 @@ jobs:
       - name: Configure unsigned validation build for pull requests and non-main refs
         id: android_unsigned
         if: steps.android_signing.outcome == 'skipped'
-        run: |
-          python3 tooling/configure_android_release_signing.py
+        run: python3 tooling/configure_android_release_signing.py
 
       - name: Select Android artifact mode
         id: artifact_mode
