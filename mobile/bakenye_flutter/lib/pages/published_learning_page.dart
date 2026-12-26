@@ -666,7 +666,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                       }),
                     ),
                   if (hasListeningWithoutAudio)
-                    const _InfoMessage(
+                    _InfoMessage(
                       text: _audioCheckComplete
                           ? 'This listening recording is unavailable. Ask an administrator to restore or replace it before submitting.'
                           : 'Checking the listening recording. Submission stays locked until its availability is confirmed.',
