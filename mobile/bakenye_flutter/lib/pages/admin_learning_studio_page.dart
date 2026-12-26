@@ -249,13 +249,13 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
     final c=TextEditingController(text:opts.length>2?opts[2]['label'].toString():'');
     final d=TextEditingController(text:opts.length>3?opts[3]['label'].toString():'');
     var type=row?['exercise_type']?.toString()??'multiple_choice';
-    var correct='a';
+    var correct=type=='true_false'?'true':(row==null?'a':'');
     final save=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
       title:Text(row==null?'Add exercise':'Edit exercise'),
       content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:type,decoration:const InputDecoration(labelText:'Type'),
           items:const[DropdownMenuItem(value:'multiple_choice',child:Text('Multiple choice')),DropdownMenuItem(value:'true_false',child:Text('True / false'))],
-          onChanged:(v)=>setDialog(()=>type=v??type)),
+          onChanged:(v)=>setDialog(()=>{type=v??type;correct=type=='true_false'?'true':'a';}),
         TextField(controller:prompt,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Prompt')),
         if(type=='multiple_choice')...[
           TextField(controller:a,decoration:const InputDecoration(labelText:'Option A')),
@@ -263,7 +263,7 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
           TextField(controller:c,decoration:const InputDecoration(labelText:'Option C (optional)')),
           TextField(controller:d,decoration:const InputDecoration(labelText:'Option D (optional)')),
         ],
-        DropdownButtonFormField<String>(value:correct,decoration:const InputDecoration(labelText:'Correct answer'),
+        DropdownButtonFormField<String>(value:correct.isEmpty?null:correct,decoration:const InputDecoration(labelText:'Correct answer'),
           items:(type=='true_false'?const['true','false']:const['a','b','c','d']).map((v)=>DropdownMenuItem(value:v,child:Text(type=='true_false'?(v=='true'?'True':'False'):'Option '+v.toUpperCase()))).toList(),
           onChanged:(v)=>setDialog(()=>correct=v??correct)),
         TextField(controller:explain,decoration:const InputDecoration(labelText:'Explanation')),
@@ -279,8 +279,7 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
           if(d.text.trim().isNotEmpty){'id':'d','label':d.text.trim()},
         ];
         if(prompt.text.trim().isEmpty||(type=='multiple_choice'&&options.any((e)=>(e['label'] as String).isEmpty)))throw const FormatException('Prompt and options A/B are required.');
-        if(type=='true_false'&&!['true','false'].contains(correct))correct='true';
-        if(type=='multiple_choice'&&!options.any((e)=>e['id']==correct))correct='a';
+        if(!options.any((e)=>e['id']==correct))throw const FormatException('Select the correct answer before saving.');
         final params=<String,dynamic>{
           'p_exercise_type':type,'p_prompt':prompt.text.trim(),'p_options':options,
           'p_correct_answer':correct,'p_explanation':explain.text.trim(),'p_points':int.parse(points.text),
