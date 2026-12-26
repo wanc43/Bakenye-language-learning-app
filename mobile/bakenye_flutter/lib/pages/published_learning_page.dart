@@ -11,6 +11,7 @@ import 'demo_learning_page.dart';
 import 'vocabulary_page.dart';
 import 'listening_practice_page.dart';
 import '../widgets/published_admin_media_section.dart';
+import '../widgets/learning_exercise_card.dart';
 
 class PublishedLearningPage extends StatefulWidget {
   const PublishedLearningPage({super.key});
@@ -633,7 +634,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                           color: Theme.of(context).colorScheme.primary)),
                   const SizedBox(height: 10),
                   for (final exercise in exercises)
-                    _ExerciseCard(
+                    LearningExerciseCard(
                       exercise: exercise,
                       selectedId: _answers[exercise.id],
                       feedback: _result?.feedback[exercise.id] as Map?,
@@ -774,77 +775,6 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
             tooltip: _hasSource ? (_playing ? 'Playing' : 'Play recording') : 'Recording not added',
             onPressed: !_hasSource || _playing ? null : _play,
             icon: Icon(_playing ? Icons.graphic_eq : Icons.play_arrow_rounded),
-          ),
-        ),
-      );
-}
-
-class _ExerciseCard extends StatelessWidget {
-  const _ExerciseCard({
-    required this.exercise,
-    required this.selectedId,
-    required this.enabled,
-    required this.onSelected,
-    this.feedback,
-  });
-
-  final MobileLearningExercise exercise;
-  final String? selectedId;
-  final bool enabled;
-  final ValueChanged<String> onSelected;
-  final Map? feedback;
-
-  @override
-  Widget build(BuildContext context) => Card(
-        elevation: 0,
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(exercise.prompt,
-                  style: const TextStyle(fontWeight: FontWeight.w600,
-                      fontSize: 16)),
-              const SizedBox(height: 8),
-              if (exercise.type == 'fill_in_the_blank' ||
-                  exercise.type == 'short_answer')
-                TextFormField(
-                  key: ValueKey('answer-${exercise.id}'),
-                  initialValue: selectedId ?? '',
-                  enabled: enabled,
-                  onChanged: onSelected,
-                  decoration: InputDecoration(
-                    labelText: exercise.type == 'fill_in_the_blank'
-                        ? 'Your answer'
-                        : 'Write your answer',
-                    border: const OutlineInputBorder(),
-                  ),
-                )
-              else
-                for (final option in exercise.options)
-                  RadioListTile<String>(
-                    contentPadding: EdgeInsets.zero,
-                    value: option.id,
-                    groupValue: selectedId,
-                    onChanged: enabled
-                        ? (value) {
-                            if (value != null) onSelected(value);
-                          }
-                        : null,
-                    title: Text(option.label),
-                  ),
-              if (feedback != null) ...[
-                const SizedBox(height: 8),
-                Text(feedback!['correct'] == true ? 'Correct' : 'Incorrect',
-                  style: TextStyle(fontWeight: FontWeight.bold,
-                    color: feedback!['correct'] == true
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.error)),
-                if ((feedback!['explanation']?.toString() ?? '').isNotEmpty)
-                  Text(feedback!['explanation'].toString()),
-              ],
-            ],
           ),
         ),
       );
