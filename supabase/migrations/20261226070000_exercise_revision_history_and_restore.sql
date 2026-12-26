@@ -77,7 +77,7 @@ begin
   end if;
 
   if not found then
-    return coalesce(new, old);
+    if tg_op = 'DELETE' then return old; else return new; end if;
   end if;
 
   insert into bakenye_learning_private.exercise_revisions
@@ -89,7 +89,7 @@ begin
     auth.uid()
   );
 
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then return old; else return new; end if;
 end;
 $;
 
@@ -204,6 +204,7 @@ begin
 
   update public.learning_lessons
   set status = 'draft',
+      review_status = 'pending',
       published_at = null,
       updated_at = now()
   where id = v_lesson_id;
@@ -258,6 +259,7 @@ begin
       xp_reward = coalesce((v_revision.previous_row->>'xp_reward')::integer, 10),
       content = coalesce(v_revision.previous_row->'content', '[]'::jsonb),
       status = 'draft',
+      review_status = 'pending',
       published_at = null,
       updated_at = now()
   where id = v_lesson_id;
