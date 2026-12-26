@@ -643,7 +643,10 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                           _pendingRequestId == null &&
                           (exercise.type != 'listening' || !hasListeningWithoutAudio),
                       onSelected: (value) => setState(() {
-                        _answers[exercise.id] = value;
+                        _answers[exercise.id] =
+                            exercise.type == 'sentence_construction'
+                                ? LearningRepository.normalizeSentenceConstructionAnswer(value)
+                                : value;
                       }),
                     ),
                   if (hasListeningWithoutAudio)
