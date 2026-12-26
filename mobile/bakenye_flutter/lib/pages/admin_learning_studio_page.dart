@@ -36,7 +36,7 @@ class _AdminLearningStudioPageState extends State<AdminLearningStudioPage> {
           TextField(controller:slug,decoration:const InputDecoration(labelText:'Unique slug')),
           TextField(controller:desc,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Description')),
           DropdownButtonFormField<String>(value:level,decoration:const InputDecoration(labelText:'Level'),
-            items: const ['beginner','elementary','intermediate','advanced'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),
+            items: const ['beginner','intermediate','advanced'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),
             onChanged:(v)=>setDialog(()=>level=v ?? level)),
           TextField(controller:order,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Display order')),
         ]))),
@@ -47,6 +47,9 @@ class _AdminLearningStudioPageState extends State<AdminLearningStudioPage> {
       )));
     if (save == true) {
       try {
+        if (title.text.trim().isEmpty || slug.text.trim().isEmpty) {
+          throw const FormatException('Course title and unique slug are required.');
+        }
         final payload = <String,dynamic>{
           'title':title.text.trim(),'slug':slug.text.trim(),'description':desc.text.trim(),
           'level':level,'sort_order':int.tryParse(order.text) ?? 0,
@@ -121,7 +124,12 @@ class _StudioLessonsPageState extends State<_StudioLessonsPage>{
     final title=TextEditingController(text:row?['title']?.toString()??'');
     final slug=TextEditingController(text:row?['slug']?.toString()??'');
     final summary=TextEditingController(text:row?['summary']?.toString()??'');
-    final order=TextEditingController(text:(row?['lesson_order']??1).toString());
+    final existingLessons = await lessons;
+    final nextLessonOrder = existingLessons.fold<int>(0, (highest, lesson) {
+      final current = int.tryParse(lesson['lesson_order'].toString()) ?? 0;
+      return current > highest ? current : highest;
+    }) + 1;
+    final order=TextEditingController(text:(row?['lesson_order']??nextLessonOrder).toString());
     final mins=TextEditingController(text:(row?['estimated_minutes']??5).toString());
     final xp=TextEditingController(text:(row?['xp_reward']??10).toString());
     final content=TextEditingController(text:const JsonEncoder.withIndent('  ').convert(row?['content']??[
@@ -148,6 +156,9 @@ class _StudioLessonsPageState extends State<_StudioLessonsPage>{
     ));
     if(save==true){
       try{
+        if (title.text.trim().isEmpty || slug.text.trim().isEmpty) {
+          throw const FormatException('Lesson title and slug are required.');
+        }
         final parsed=jsonDecode(content.text);
         if(parsed is! List||parsed.any((e)=>e is! Map))throw const FormatException('Content must be a JSON array of objects.');
         final payload=<String,dynamic>{
@@ -240,6 +251,10 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
 
   Future<void> edit([Map<String,dynamic>? row])async{
     if(widget.lesson['is_demo']==true||row?['is_demo']==true){msg('Demo exercises are read-only.');return;}
+    if (row != null && !['multiple_choice', 'true_false'].contains(row['exercise_type'])) {
+      msg('This exercise type is not supported by Learning Studio yet. It has not been changed.');
+      return;
+    }
     final prompt=TextEditingController(text:row?['prompt']?.toString()??'');
     final explain=TextEditingController(text:row?['explanation']?.toString()??'');
     final points=TextEditingController(text:(row?['points']??1).toString());
@@ -264,7 +279,7 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
           TextField(controller:c,decoration:const InputDecoration(labelText:'Option C (optional)')),
           TextField(controller:d,decoration:const InputDecoration(labelText:'Option D (optional)')),
         ],
-        DropdownButtonFormField<String>(value:correct.isEmpty?null:correct,decoration:const InputDecoration(labelText:'Correct answer'),
+        DropdownButtonFormField<String>(value:correct.isEmpty?null:correct,decoration:const InputDecoration(labelText:'Correct answer',helperText:'For existing exercises, reselect the correct answer to confirm it before saving.'),
           items:(type=='true_false'?const['true','false']:const['a','b','c','d']).map((v)=>DropdownMenuItem(value:v,child:Text(type=='true_false'?(v=='true'?'True':'False'):'Option '+v.toUpperCase()))).toList(),
           onChanged:(v)=>setDialog(()=>correct=v??correct)),
         TextField(controller:explain,decoration:const InputDecoration(labelText:'Explanation')),
