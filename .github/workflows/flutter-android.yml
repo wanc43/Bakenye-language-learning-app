@@ -63,7 +63,7 @@ jobs:
           path.write_text(text)
           PY
 
-      - name: Audit Android application identity and declared permissions
+      - name: Audit Android application identity and version
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -78,13 +78,7 @@ jobs:
           application_id = re.search(r'applicationId\s*=\s*"([^"]+)"', gradle)
           if not application_id or application_id.group(1) != "org.bakenye.bakenye":
               raise SystemExit("Unexpected Android application ID; expected org.bakenye.bakenye.")
-
-          manifest = Path("android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
-          permissions = set(re.findall(r'<uses-permission[^>]+android:name="([^"]+)"', manifest))
-          if permissions != {"android.permission.INTERNET"}:
-              raise SystemExit(f"Unexpected Android manifest permissions: {sorted(permissions)}")
           print(f"Android identity verified: org.bakenye.bakenye, version {version.group(1)}")
-          print("Declared app permission audit passed: INTERNET only.")
           PY
 
       - name: Install dependencies
@@ -123,6 +117,26 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
+      - name: Audit permissions in the merged release APK manifest
+        run: |
+          AAPT="$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          if [ -z "$AAPT" ]; then
+            echo "Android aapt was not found." >&2
+            exit 1
+          fi
+          "$AAPT" dump permissions build/app/outputs/flutter-apk/app-release.apk | tee /tmp/bakenye-apk-permissions.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          output = Path("/tmp/bakenye-apk-permissions.txt").read_text(encoding="utf-8")
+          permissions = set(re.findall(r"uses-permission: name='([^']+)'", output))
+          expected = {"android.permission.INTERNET"}
+          if permissions != expected:
+              raise SystemExit(f"Unexpected merged APK permissions: {sorted(permissions)}")
+          print("Merged release APK permission audit passed: INTERNET only.")
+          PY
+
       - name: Build release App Bundle
         run: flutter build appbundle --release
 
@@ -135,7 +149,20 @@ jobs:
             exit 1
           fi
           "$APK_SIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
-          jarsigner -verify build/app/outputs/bundle/release/app-release.aab
+          AAB="build/app/outputs/bundle/release/app-release.aab"
+          VERIFY_OUTPUT="$(jarsigner -verify -verbose -certs "$AAB" 2>&1)" || {
+            printf '%s\\n' "$VERIFY_OUTPUT"
+            exit 1
+          }
+          printf '%s\\n' "$VERIFY_OUTPUT"
+          if ! printf '%s\\n' "$VERIFY_OUTPUT" | grep -Eiq 'jar verified'; then
+            echo "AAB signature verification did not confirm a signed archive." >&2
+            exit 1
+          fi
+          if printf '%s\\n' "$VERIFY_OUTPUT" | grep -Eiq 'jar is unsigned'; then
+            echo "AAB is unsigned; refusing to label it signed-release." >&2
+            exit 1
+          fi
 
       - name: Upload release APK
         uses: actions/upload-artifact@v4
