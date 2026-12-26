@@ -953,6 +953,119 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     }
   }
 
+  Future<void> _showLessonHistory(Map<String, dynamic> lesson) async {
+    try {
+      final response = await db.rpc(
+        'admin_get_lesson_revisions',
+        params: {'p_lesson_id': lesson['id']},
+      );
+      final revisions = (response as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList(growable: false);
+      if (!mounted) return;
+
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('Revision history · ${lesson['title']}'),
+          content: SizedBox(
+            width: 620,
+            child: revisions.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      'No saved revisions yet. Previous lesson content is '
+                      'captured automatically when an editor makes a '
+                      'substantive change.',
+                    ),
+                  )
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 520),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: revisions.length,
+                      separatorBuilder: (_, __) => const Divider(height: 24),
+                      itemBuilder: (context, index) {
+                        final revision = revisions[index];
+                        final previous = Map<String, dynamic>.from(
+                          revision['previous_row'] as Map,
+                        );
+                        final changedAt = DateTime.tryParse(
+                          revision['changed_at']?.toString() ?? '',
+                        )?.toLocal();
+                        final content = (previous['content'] as List? ?? const [])
+                            .whereType<Map>()
+                            .map((block) => Map<String, dynamic>.from(block))
+                            .toList(growable: false);
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              changedAt == null
+                                  ? 'Revision #${revision['revision_id']}'
+                                  : 'Revision #${revision['revision_id']} · '
+                                      '${MaterialLocalizations.of(context).formatMediumDate(changedAt)} '
+                                      '${TimeOfDay.fromDateTime(changedAt).format(context)}',
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              previous['title']?.toString() ?? 'Untitled lesson',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            if ((previous['summary'] ?? '').toString().isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(previous['summary'].toString()),
+                              ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Status: ${previous['status'] ?? 'unknown'} · '
+                              'Review: ${previous['review_status'] ?? 'unknown'}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            if (content.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Previous lesson content',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                              for (final block in content)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    block['text']?.toString() ??
+                                        block['term']?.toString() ??
+                                        block.toString(),
+                                  ),
+                                ),
+                            ],
+                            const SizedBox(height: 6),
+                            Text(
+                              'Editor ID: ${revision['changed_by'] ?? 'Unavailable'}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+    } on PostgrestException catch (error) {
+      _notice('Could not load revision history: ${error.message}');
+    } catch (_) {
+      _notice('Could not load revision history. Check your editor access.');
+    }
+  }
+
   Widget _reviewActions(String table, Map<String, dynamic> row) {
     final status = row['review_status']?.toString() ?? 'pending';
     if (status == 'demo') return const Chip(label: Text('Demo content'));
@@ -1005,6 +1118,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                         ),
                 ),
                 _reviewActions('learning_lessons', lesson),
+                if (lesson['is_demo'] != true)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => _showLessonHistory(lesson),
+                      icon: const Icon(Icons.history_rounded),
+                      label: const Text('Revision history'),
+                    ),
+                  ),
                 _exerciseList(lesson),
               ]),
             ),
