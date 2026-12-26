@@ -40,7 +40,7 @@ returns table(revision_id bigint, previous_row jsonb, changed_by uuid, changed_a
 language plpgsql stable security definer set search_path = ''
 as $$
 begin
-  if auth.uid() is null or not bakenye_learning_private.is_learning_editor() then
+  if auth.uid() is null or not public.is_learning_editor() then
     raise exception 'Learning editor access required' using errcode = '42501';
   end if;
   return query
