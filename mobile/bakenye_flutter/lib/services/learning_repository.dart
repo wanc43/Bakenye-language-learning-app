@@ -193,6 +193,7 @@ class MobileLearningAttemptResult {
     required this.questionCount,
     required this.passed,
     required this.xpAwarded,
+    this.feedback = const {},
   });
 
   final int score;
@@ -200,6 +201,7 @@ class MobileLearningAttemptResult {
   final int questionCount;
   final bool passed;
   final int xpAwarded;
+  final Map<String, dynamic> feedback;
 
   factory MobileLearningAttemptResult.fromMap(Map<String, dynamic> map) =>
       MobileLearningAttemptResult(
@@ -208,6 +210,7 @@ class MobileLearningAttemptResult {
         questionCount: (map['question_count'] as num).toInt(),
         passed: map['passed'] as bool,
         xpAwarded: (map['xp_awarded'] as num).toInt(),
+        feedback: Map<String, dynamic>.from(map['feedback'] as Map? ?? const {}),
       );
 }
 
