@@ -640,7 +640,8 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                       enabled: _result == null &&
                           !_submitting &&
                           !_restoringPendingAttempt &&
-                          _pendingRequestId == null,
+                          _pendingRequestId == null &&
+                          (exercise.type != 'listening' || !hasListeningWithoutAudio),
                       onSelected: (value) => setState(() {
                         _answers[exercise.id] = value;
                       }),
