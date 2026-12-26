@@ -285,9 +285,15 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
           ],
           onChanged:row==null?(v)=>setDialog(() {
             if(v==null||v==type)return;
+            final previousType=type;
             type=v;
-            correct='';
-            answer.clear();
+            final switchingBetweenTextTypes =
+                (previousType=='fill_blank'||previousType=='short_answer') &&
+                (v=='fill_blank'||v=='short_answer');
+            if(!switchingBetweenTextTypes){
+              correct='';
+              answer.clear();
+            }
           }):null,
         ),
         TextField(controller:prompt,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Prompt')),
