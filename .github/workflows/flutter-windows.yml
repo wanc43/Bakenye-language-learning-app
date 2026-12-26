@@ -84,6 +84,17 @@ jobs:
             throw "Bakenye-Setup.exe was not produced."
           }
 
+      - name: Test installer upgrade and uninstall
+        shell: pwsh
+        run: |
+          $versionLine = Select-String -Path pubspec.yaml -Pattern '^version:\s*([^\s]+)'
+          if (-not $versionLine) { throw "Could not read app version." }
+          $version = $versionLine.Matches[0].Groups[1].Value.Split('+')[0]
+          $compiler = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          & $compiler "/DMyAppVersion=0.0.0" "/Obuild/installer" "/Fprevious-setup" "installer/Bakenye.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Previous-version installer compilation failed." }
+          ./tooling/test_windows_installer_upgrade.ps1 -Installer "build/installer/Bakenye-Setup.exe" -PreviousInstaller "build/installer/previous-setup.exe" -Version $version
+
       - name: Package Windows app
         shell: pwsh
         run: |
