@@ -69,8 +69,9 @@ void main() {
           LearningRepository.canSubmitExercises(
             exerciseGroups[lessons.indexWhere((item) => item.id == exercise.lessonId)],
             lesson.content,
+            audioAvailable: await repository.hasPlayableAudioContent(lesson.content),
           ),
-          LearningRepository.hasPlayableAudioContent(lesson.content),
+          await repository.hasPlayableAudioContent(lesson.content),
           reason: 'Listening submission must match the availability of lesson audio.',
         );
       }
@@ -156,3 +157,4 @@ void main() {
     }
   }, timeout: const Timeout(Duration(seconds: 30)));
 }
+
