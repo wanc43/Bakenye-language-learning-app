@@ -87,3 +87,19 @@ Do not publish invented Lukenye material. Obtain speaker-verified wording, meani
 The Flutter app includes a local demo catalogue with two sample courses, three English-language sample lessons and interactive knowledge checks. Home links to the demo catalogue, the Learn tab exposes it alongside the live published catalogue, Heritage shows archive-entry templates, and Profile shows a clearly labelled sample overview.
 
 Demo material is deliberately separate from the live Supabase learning tables. Completing a demo question does not submit a learning attempt, create a learner-progress row, award XP, or publish course content. The demo text demonstrates product behaviour only; it is not Lukenye vocabulary, a translation, or a claim about Bakenye history or cultural practice. Replace it with speaker-supplied and reviewed source material before treating content as authentic.
+
+
+## Android release signing (Phase 4)
+
+The Android workflow creates release APK and AAB artifacts on every validated change. Pull requests and non-main refs produce **unsigned validation artifacts** only. A push or manual run on `main` produces signed release artifacts only when all four GitHub Actions repository secrets are configured:
+
+- `ANDROID_KEYSTORE_BASE64` — Base64 encoding of the upload keystore file.
+- `ANDROID_KEYSTORE_PASSWORD` — keystore password.
+- `ANDROID_KEY_ALIAS` — upload-key alias.
+- `ANDROID_KEY_PASSWORD` — upload-key password.
+
+Configure these in **GitHub → Settings → Secrets and variables → Actions**. Never commit the keystore or `android/key.properties`, and never send the keystore or passwords through chat. If an existing Play Console upload key is already in use, preserve it. If no key exists, generate it locally with `keytool`, keep an offline backup, and add the values as repository secrets.
+
+The workflow explicitly removes Flutter's generated debug-key signing from release builds. If the signing secrets are missing, the artifacts are named `unsigned-validation`; they are not production releases and must not be uploaded to Google Play. When secrets are present, CI verifies the APK signature with `apksigner` and the AAB signature with `jarsigner` before labelling artifacts `signed-release`.
+
+The generated Android application ID is checked as `org.bakenye.bakenye`. The app version must remain in `major.minor.patch+buildNumber` form. The app manifest permission audit currently allows only `android.permission.INTERNET`; any new permission requires an explicit review. Android and Windows workflows are configured to run together when either platform workflow or shared Flutter code changes.
