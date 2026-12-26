@@ -449,6 +449,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final prompt = TextEditingController();
     final options = List.generate(4, (_) => TextEditingController());
     final explanation = TextEditingController();
+    var exerciseType = 'multiple_choice';
     var correct = 'a';
     final form = GlobalKey<FormState>();
     final confirmed = await showDialog<bool>(
@@ -456,48 +457,115 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialog) => AlertDialog(
           title: Text('Exercise · ${lesson['title']}'),
-          content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextFormField(controller: prompt, decoration: const InputDecoration(labelText: 'Question'), validator: _required),
-            for (var i = 0; i < options.length; i++)
-              TextFormField(controller: options[i], decoration: InputDecoration(labelText: 'Option ${String.fromCharCode(65 + i)}'), validator: _required),
-            DropdownButtonFormField<String>(
-              value: correct,
-              decoration: const InputDecoration(labelText: 'Correct option'),
-              items: const [
-                DropdownMenuItem(value: 'a', child: Text('A')),
-                DropdownMenuItem(value: 'b', child: Text('B')),
-                DropdownMenuItem(value: 'c', child: Text('C')),
-                DropdownMenuItem(value: 'd', child: Text('D')),
-              ],
-              onChanged: (value) => setDialog(() => correct = value ?? correct),
+          content: Form(
+            key: form,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    value: exerciseType,
+                    decoration: const InputDecoration(labelText: 'Exercise type'),
+                    items: const [
+                      DropdownMenuItem(value: 'multiple_choice', child: Text('Multiple choice')),
+                      DropdownMenuItem(value: 'true_false', child: Text('True / false')),
+                    ],
+                    onChanged: (value) => setDialog(() {
+                      exerciseType = value ?? exerciseType;
+                      correct = exerciseType == 'true_false' ? 'true' : 'a';
+                    }),
+                  ),
+                  TextFormField(
+                    controller: prompt,
+                    decoration: const InputDecoration(labelText: 'Question'),
+                    validator: _required,
+                  ),
+                  if (exerciseType == 'multiple_choice') ...[
+                    for (var i = 0; i < options.length; i++)
+                      TextFormField(
+                        controller: options[i],
+                        decoration: InputDecoration(
+                          labelText: 'Option ${String.fromCharCode(65 + i)}',
+                        ),
+                        validator: _required,
+                      ),
+                  ] else
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text('Learners will choose True or False.'),
+                    ),
+                  DropdownButtonFormField<String>(
+                    key: ValueKey(exerciseType),
+                    value: correct,
+                    decoration: const InputDecoration(labelText: 'Correct answer'),
+                    items: exerciseType == 'true_false'
+                        ? const [
+                            DropdownMenuItem(value: 'true', child: Text('True')),
+                            DropdownMenuItem(value: 'false', child: Text('False')),
+                          ]
+                        : const [
+                            DropdownMenuItem(value: 'a', child: Text('A')),
+                            DropdownMenuItem(value: 'b', child: Text('B')),
+                            DropdownMenuItem(value: 'c', child: Text('C')),
+                            DropdownMenuItem(value: 'd', child: Text('D')),
+                          ],
+                    onChanged: (value) => setDialog(() => correct = value ?? correct),
+                  ),
+                  TextFormField(
+                    controller: explanation,
+                    decoration: const InputDecoration(labelText: 'Explanation'),
+                    maxLines: 2,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'The answer key is stored separately and is never sent to learners. Authentic Lukenye content must be speaker-reviewed before publication.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
             ),
-            TextFormField(controller: explanation, decoration: const InputDecoration(labelText: 'Explanation'), maxLines: 2),
-            const SizedBox(height: 8),
-            const Text('Add only reviewed answers. The answer key is stored separately and is never sent to learners.', style: TextStyle(fontSize: 12)),
-          ]))),
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () {
-              if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
-            }, child: const Text('Save exercise')),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (form.currentState!.validate()) {
+                  Navigator.pop(dialogContext, true);
+                }
+              },
+              child: const Text('Save exercise draft'),
+            ),
           ],
         ),
       ),
     );
     if (confirmed == true) {
       try {
+        final exerciseOptions = exerciseType == 'true_false'
+            ? [
+                {'id': 'true', 'label': 'True'},
+                {'id': 'false', 'label': 'False'},
+              ]
+            : [
+                for (var i = 0; i < options.length; i++)
+                  {
+                    'id': String.fromCharCode(97 + i),
+                    'label': options[i].text.trim(),
+                  },
+              ];
         await db.rpc('admin_create_learning_exercise', params: {
           'p_lesson_id': lesson['id'],
+          'p_exercise_type': exerciseType,
           'p_prompt': prompt.text.trim(),
-          'p_options': [
-            for (var i = 0; i < options.length; i++)
-              {'id': String.fromCharCode(97 + i), 'label': options[i].text.trim()},
-          ],
+          'p_options': exerciseOptions,
           'p_correct_answer': correct,
           'p_explanation': explanation.text.trim(),
           'p_points': 1,
         });
-        _notice('Exercise and protected answer key saved atomically. Lesson returned to review.');
+        _notice('Exercise and protected answer key saved. Lesson returned to review.');
         _refresh();
       } on PostgrestException catch (error) {
         _notice('Could not save exercise: ${error.message}');
@@ -528,8 +596,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   }
 
   Future<void> _editExercise(Map<String, dynamic> exercise) async {
-    if (exercise['exercise_type'] != 'multiple_choice') {
-      _notice('This exercise type is viewable but not editable in this admin screen yet.');
+    final exerciseType = exercise['exercise_type']?.toString() ?? '';
+    if (!['multiple_choice', 'true_false'].contains(exerciseType)) {
+      _notice('This exercise type is not editable in the current authoring tool yet.');
       return;
     }
     try {
@@ -552,49 +621,99 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       final explanation = TextEditingController(text: exercise['explanation']?.toString() ?? '');
       final form = GlobalKey<FormState>();
       final savedAnswer = key['correct_answer']?.toString() ?? 'a';
-      var correct = ['a', 'b', 'c', 'd'].contains(savedAnswer) ? savedAnswer : 'a';
+      var correct = exerciseType == 'true_false'
+          ? (['true', 'false'].contains(savedAnswer) ? savedAnswer : 'true')
+          : (['a', 'b', 'c', 'd'].contains(savedAnswer) ? savedAnswer : 'a');
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, setDialog) => AlertDialog(
             title: const Text('Edit exercise'),
-            content: Form(key: form, child: SingleChildScrollView(child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(controller: prompt, decoration: const InputDecoration(labelText: 'Question'), validator: _required),
-                for (var i = 0; i < options.length; i++)
-                  TextFormField(controller: options[i], decoration: InputDecoration(labelText: 'Option ${String.fromCharCode(65 + i)}'), validator: _required),
-                DropdownButtonFormField<String>(
-                  value: correct,
-                  decoration: const InputDecoration(labelText: 'Correct option'),
-                  items: const [
-                    DropdownMenuItem(value: 'a', child: Text('A')),
-                    DropdownMenuItem(value: 'b', child: Text('B')),
-                    DropdownMenuItem(value: 'c', child: Text('C')),
-                    DropdownMenuItem(value: 'd', child: Text('D')),
+            content: Form(
+              key: form,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: prompt,
+                      decoration: const InputDecoration(labelText: 'Question'),
+                      validator: _required,
+                    ),
+                    if (exerciseType == 'multiple_choice') ...[
+                      for (var i = 0; i < options.length; i++)
+                        TextFormField(
+                          controller: options[i],
+                          decoration: InputDecoration(
+                            labelText: 'Option ${String.fromCharCode(65 + i)}',
+                          ),
+                          validator: _required,
+                        ),
+                    ] else
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Text('Learners will choose True or False.'),
+                      ),
+                    DropdownButtonFormField<String>(
+                      value: correct,
+                      decoration: const InputDecoration(labelText: 'Correct answer'),
+                      items: exerciseType == 'true_false'
+                          ? const [
+                              DropdownMenuItem(value: 'true', child: Text('True')),
+                              DropdownMenuItem(value: 'false', child: Text('False')),
+                            ]
+                          : const [
+                              DropdownMenuItem(value: 'a', child: Text('A')),
+                              DropdownMenuItem(value: 'b', child: Text('B')),
+                              DropdownMenuItem(value: 'c', child: Text('C')),
+                              DropdownMenuItem(value: 'd', child: Text('D')),
+                            ],
+                      onChanged: (value) => setDialog(() => correct = value ?? correct),
+                    ),
+                    TextFormField(
+                      controller: explanation,
+                      decoration: const InputDecoration(labelText: 'Explanation'),
+                      maxLines: 2,
+                    ),
                   ],
-                  onChanged: (value) => setDialog(() => correct = value ?? correct),
                 ),
-                TextFormField(controller: explanation, decoration: const InputDecoration(labelText: 'Explanation'), maxLines: 2),
-              ],
-            ))),
+              ),
+            ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-              FilledButton(onPressed: () {
-                if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
-              }, child: const Text('Save changes')),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (form.currentState!.validate()) {
+                    Navigator.pop(dialogContext, true);
+                  }
+                },
+                child: const Text('Save changes'),
+              ),
             ],
           ),
         ),
       );
       if (confirmed == true) {
+        final exerciseOptions = exerciseType == 'true_false'
+            ? [
+                {'id': 'true', 'label': 'True'},
+                {'id': 'false', 'label': 'False'},
+              ]
+            : [
+                for (var i = 0; i < options.length; i++)
+                  {
+                    'id': String.fromCharCode(97 + i),
+                    'label': options[i].text.trim(),
+                  },
+              ];
         await db.rpc('admin_update_learning_exercise', params: {
           'p_exercise_id': exercise['id'],
+          'p_exercise_type': exerciseType,
           'p_prompt': prompt.text.trim(),
-          'p_options': [
-            for (var i = 0; i < options.length; i++)
-              {'id': String.fromCharCode(97 + i), 'label': options[i].text.trim()},
-          ],
+          'p_options': exerciseOptions,
           'p_correct_answer': correct,
           'p_explanation': explanation.text.trim(),
           'p_points': (exercise['points'] as num?)?.toInt() ?? 1,
@@ -664,7 +783,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       if (value == 'delete') _deleteExercise(exercise);
                     },
                     itemBuilder: (_) => [
-                      if (exercise['exercise_type'] == 'multiple_choice')
+                      if (['multiple_choice', 'true_false'].contains(exercise['exercise_type']))
                         const PopupMenuItem(value: 'edit', child: Text('Edit exercise')),
                       const PopupMenuItem(value: 'delete', child: Text('Delete exercise')),
                     ],
