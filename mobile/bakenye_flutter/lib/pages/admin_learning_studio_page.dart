@@ -250,17 +250,23 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
     final rows=await db.from('learning_exercises').select('id,exercise_order,exercise_type,prompt,options,explanation,points,is_demo').eq('lesson_id',widget.lesson['id']).order('exercise_order');
     return rows.map((e)=>Map<String,dynamic>.from(e)).toList();
   }
-  void refresh()=>setState(()=>exercises=load());
+  void refresh(){
+    if (!mounted) return;
+    setState(()=>exercises=load());
+  }
   void msg(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
 
   Future<void> edit([Map<String,dynamic>? row])async{
-    if(widget.lesson['is_demo']==true||row?['is_demo']==true){msg('Demo exercises are read-only.');return;}
-    if (row != null && !['multiple_choice', 'true_false'].contains(row['exercise_type'])) {
-      msg('This exercise type is not supported by Learning Studio yet. It has not been changed.');
+    if(widget.lesson['is_demo']==true||row?['is_demo']==true){msg('Demo lessons and exercises are read-only.');return;}
+    const supportedTypes = ['multiple_choice', 'true_false', 'fill_blank', 'short_answer'];
+    if (row != null && !supportedTypes.contains(row['exercise_type'])) {
+      msg('This exercise type is not supported by this editor yet. It has not been changed.');
       return;
     }
+
     final prompt=TextEditingController(text:row?['prompt']?.toString()??'');
     final explain=TextEditingController(text:row?['explanation']?.toString()??'');
+    final answer=TextEditingController();
     final points=TextEditingController(text:(row?['points']??1).toString());
     final opts=(row?['options'] as List? ?? []).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
     final a=TextEditingController(text:opts.isNotEmpty?opts[0]['label'].toString():'');
@@ -269,16 +275,29 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
     final d=TextEditingController(text:opts.length>3?opts[3]['label'].toString():'');
     var type=row?['exercise_type']?.toString()??'multiple_choice';
     var correct=row==null?(type=='true_false'?'true':'a'):'';
+
     final save=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
       title:Text(row==null?'Add exercise':'Edit exercise'),
       content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        DropdownButtonFormField<String>(value:type,decoration:const InputDecoration(labelText:'Type'),
-          items:const[DropdownMenuItem(value:'multiple_choice',child:Text('Multiple choice')),DropdownMenuItem(value:'true_false',child:Text('True / false'))],
-          onChanged:(v)=>setDialog(() {
+        DropdownButtonFormField<String>(value:type,decoration:const InputDecoration(labelText:'Exercise type'),
+          items:const[
+            DropdownMenuItem(value:'multiple_choice',child:Text('Multiple choice')),
+            DropdownMenuItem(value:'true_false',child:Text('True / false')),
+            DropdownMenuItem(value:'fill_blank',child:Text('Fill in the blank')),
+            DropdownMenuItem(value:'short_answer',child:Text('Short answer')),
+          ],
+          onChanged:row==null?(v)=>setDialog(() {
             if(v==null||v==type)return;
+            final previousType=type;
             type=v;
-            correct=''; // A type change requires an explicit answer selection.
-          }),
+            final switchingBetweenTextTypes =
+                (previousType=='fill_blank'||previousType=='short_answer') &&
+                (v=='fill_blank'||v=='short_answer');
+            if(!switchingBetweenTextTypes){
+              correct='';
+              answer.clear();
+            }
+          }):null,
         ),
         TextField(controller:prompt,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Prompt')),
         if(type=='multiple_choice')...[
@@ -287,35 +306,62 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
           TextField(controller:c,decoration:const InputDecoration(labelText:'Option C (optional)')),
           TextField(controller:d,decoration:const InputDecoration(labelText:'Option D (optional)')),
         ],
-        DropdownButtonFormField<String>(key:ValueKey(type),value:correct.isEmpty?null:correct,decoration:const InputDecoration(labelText:'Correct answer',helperText:'For existing exercises, reselect the correct answer to confirm it before saving.'),
-          items:(type=='true_false'?const['true','false']:const['a','b','c','d']).map((v)=>DropdownMenuItem(value:v,child:Text(type=='true_false'?(v=='true'?'True':'False'):'Option '+v.toUpperCase()))).toList(),
-          onChanged:(v)=>setDialog(()=>correct=v??correct)),
+        if(type=='fill_blank'||type=='short_answer')
+          TextField(controller:answer,decoration:InputDecoration(
+            labelText:type=='fill_blank'?'Expected answer':'Accepted answer',
+            helperText:row==null?'Learner responses are checked without case or extra-whitespace differences.':'Re-enter the answer; protected answer keys are never loaded into the client.',
+          )),
+        if(type=='multiple_choice'||type=='true_false')
+          DropdownButtonFormField<String>(key:ValueKey(type),value:correct.isEmpty?null:correct,
+            decoration:const InputDecoration(labelText:'Correct answer',helperText:'For existing exercises, reselect the correct answer to confirm it before saving.'),
+            items:(type=='true_false'?const['true','false']:const['a','b','c','d']).map((v)=>DropdownMenuItem(
+              value:v,child:Text(type=='true_false'?(v=='true'?'True':'False'):'Option '+v.toUpperCase())
+            )).toList(),
+            onChanged:(v)=>setDialog(()=>correct=v??correct)),
         TextField(controller:explain,decoration:const InputDecoration(labelText:'Explanation')),
-        TextField(controller:points,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Points')),
+        if(type=='multiple_choice'||type=='true_false')
+          TextField(controller:points,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Points')),
       ]))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save draft'))],
     )));
     if(save==true){
       try{
-        final options=type=='true_false'?[{'id':'true','label':'True'},{'id':'false','label':'False'}]:[
-          {'id':'a','label':a.text.trim()},{'id':'b','label':b.text.trim()},
-          if(c.text.trim().isNotEmpty){'id':'c','label':c.text.trim()},
-          if(d.text.trim().isNotEmpty){'id':'d','label':d.text.trim()},
-        ];
-        if(prompt.text.trim().isEmpty||(type=='multiple_choice'&&options.any((e)=>(e['label'] as String).isEmpty)))throw const FormatException('Prompt and options A/B are required.');
-        if(!options.any((e)=>e['id']==correct))throw const FormatException('Select the correct answer before saving.');
-        final params=<String,dynamic>{
-          'p_exercise_type':type,'p_prompt':prompt.text.trim(),'p_options':options,
-          'p_correct_answer':correct,'p_explanation':explain.text.trim(),'p_points':int.parse(points.text),
-        };
-        if(row==null)await db.rpc('admin_create_learning_exercise',params:{'p_lesson_id':widget.lesson['id'],...params});
-        else await db.rpc('admin_update_learning_exercise',params:{'p_exercise_id':row['id'],...params});
-        msg('Exercise saved; lesson returned to draft for review.');refresh();
+        if(prompt.text.trim().isEmpty)throw const FormatException('Exercise prompt is required.');
+        if(type=='fill_blank'||type=='short_answer'){
+          if(answer.text.trim().isEmpty)throw const FormatException('An expected answer is required.');
+          await db.rpc('admin_save_text_learning_exercise',params:{
+            'p_lesson_id':widget.lesson['id'],
+            'p_exercise_id':row?['id'],
+            'p_exercise_type':type,
+            'p_prompt':prompt.text.trim(),
+            'p_answer':answer.text.trim(),
+            'p_explanation':explain.text.trim(),
+          });
+        }else{
+          final options=type=='true_false'?[{'id':'true','label':'True'},{'id':'false','label':'False'}]:[
+            {'id':'a','label':a.text.trim()},{'id':'b','label':b.text.trim()},
+            if(c.text.trim().isNotEmpty){'id':'c','label':c.text.trim()},
+            if(d.text.trim().isNotEmpty){'id':'d','label':d.text.trim()},
+          ];
+          if(type=='multiple_choice'&&options.any((e)=>(e['label'] as String).isEmpty)){
+            throw const FormatException('Options A and B are required.');
+          }
+          if(!options.any((e)=>e['id']==correct))throw const FormatException('Select the correct answer before saving.');
+          final pointValue=int.tryParse(points.text);
+          if(pointValue==null||pointValue<1)throw const FormatException('Points must be a positive whole number.');
+          final params=<String,dynamic>{
+            'p_exercise_type':type,'p_prompt':prompt.text.trim(),'p_options':options,
+            'p_correct_answer':correct,'p_explanation':explain.text.trim(),'p_points':pointValue,
+          };
+          if(row==null)await db.rpc('admin_create_learning_exercise',params:{'p_lesson_id':widget.lesson['id'],...params});
+          else await db.rpc('admin_update_learning_exercise',params:{'p_exercise_id':row['id'],...params});
+        }
+        msg('Exercise saved; lesson returned to draft for review.');
+        refresh();
       }catch(e){msg('Exercise save failed: '+e.toString());}
     }
-    prompt.dispose();explain.dispose();points.dispose();a.dispose();b.dispose();c.dispose();d.dispose();
+    prompt.dispose();explain.dispose();answer.dispose();points.dispose();a.dispose();b.dispose();c.dispose();d.dispose();
   }
-
   Future<void> delete(Map<String,dynamic> row)async{
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Delete exercise?'),content:const Text('This also deletes its answer key.'),
