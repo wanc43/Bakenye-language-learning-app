@@ -43,6 +43,18 @@ jobs:
       - name: Generate Android platform
         run: flutter create --platforms=android --org org.bakenye --project-name bakenye --no-pub .
 
+      - name: Ensure Android network permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('android/app/src/main/AndroidManifest.xml')
+          text = path.read_text()
+          permission = '    <uses-permission android:name="android.permission.INTERNET"/>'
+          if permission not in text:
+              text = text.replace('<application', permission + '\n    <application', 1)
+          path.write_text(text)
+          PY
+
       - name: Audit Android application identity and declared permissions
         run: |
           python3 - <<'PY'
@@ -65,18 +77,6 @@ jobs:
               raise SystemExit(f"Unexpected Android manifest permissions: {sorted(permissions)}")
           print(f"Android identity verified: org.bakenye.bakenye, version {version.group(1)}")
           print("Declared app permission audit passed: INTERNET only.")
-          PY
-
-      - name: Ensure Android network permission
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path('android/app/src/main/AndroidManifest.xml')
-          text = path.read_text()
-          permission = '    <uses-permission android:name="android.permission.INTERNET"/>'
-          if permission not in text:
-              text = text.replace('<application', permission + '\n    <application', 1)
-          path.write_text(text)
           PY
 
       - name: Install dependencies
