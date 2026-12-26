@@ -466,19 +466,19 @@ void main() {
     expect(
       LearningRepository.canSubmitExercises([listening], [
         {'type': 'audio', 'storage_path': 'approved/lesson-audio.mp3'},
-      ]),
-      isTrue,
+      ], audioAvailable: false),
+      isFalse,
     );
     expect(
       LearningRepository.canSubmitExercises([listening], [
         {'type': 'audio', 'audio_url': 'https://cdn.example.org/audio.mp3'},
-      ]),
+      ], audioAvailable: true),
       isTrue,
     );
     expect(
       LearningRepository.canSubmitExercises([listening], [
         {'type': 'audio', 'audio_url': 'http://cdn.example.org/audio.mp3'},
-      ]),
+      ], audioAvailable: false),
       isFalse,
     );
   });
