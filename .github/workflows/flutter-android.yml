@@ -34,6 +34,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test Android release signing configurator
+        run: python -m unittest discover -s tooling/tests -v
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -101,8 +109,7 @@ jobs:
       - name: Configure unsigned validation build for pull requests and non-main refs
         id: android_unsigned
         if: steps.android_signing.outcome == 'skipped'
-        run: |
-          python3 tooling/configure_android_release_signing.py
+        run: python3 tooling/configure_android_release_signing.py
 
       - name: Select Android artifact mode
         id: artifact_mode
