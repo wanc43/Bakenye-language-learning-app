@@ -249,7 +249,7 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
     final c=TextEditingController(text:opts.length>2?opts[2]['label'].toString():'');
     final d=TextEditingController(text:opts.length>3?opts[3]['label'].toString():'');
     var type=row?['exercise_type']?.toString()??'multiple_choice';
-    var correct=type=='true_false'?'true':(row==null?'a':'');
+    var correct=row==null?(type=='true_false'?'true':'a'):'';
     final save=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
       title:Text(row==null?'Add exercise':'Edit exercise'),
       content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
