@@ -759,13 +759,27 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
     try {
       final path = widget.storagePath.trim();
       final directUrl = widget.audioUrl.trim();
-      final url = path.isNotEmpty
-          ? await Supabase.instance.client.storage
+      String? url;
+      if (path.isNotEmpty) {
+        try {
+          url = await Supabase.instance.client.storage
               .from('learning-audio')
-              .createSignedUrl(path, 300)
-          : directUrl;
-      if (!url.startsWith('https://')) {
-        throw StateError('No valid audio source is configured.');
+              .createSignedUrl(path, 300);
+        } catch (_) {
+          // A stale or inaccessible storage path must not hide a valid
+          // approved direct URL configured as the fallback source.
+        }
+      }
+      if (url == null || !url.startsWith('https://')) {
+        final directUri = Uri.tryParse(directUrl);
+        if (directUri != null &&
+            directUri.scheme == 'https' &&
+            directUri.host.isNotEmpty) {
+          url = directUrl;
+        }
+      }
+      if (url == null || !url.startsWith('https://')) {
+        throw StateError('No playable audio source is configured.');
       }
       if (!mounted) return;
       await _player.stop();
