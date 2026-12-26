@@ -103,7 +103,6 @@ jobs:
         if: steps.android_signing.outcome == 'skipped'
         run: |
           python3 tooling/configure_android_release_signing.py
-          echo "mode=unsigned-validation" >> "$GITHUB_OUTPUT"
 
       - name: Select Android artifact mode
         id: artifact_mode
