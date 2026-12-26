@@ -221,6 +221,10 @@ class LearningRepository {
 
   final SupabaseClient _client;
 
+  /// Sentence-construction answer keys use a normalized lowercase string.
+  static String normalizeSentenceConstructionAnswer(String answer) =>
+      answer.trim().replaceAll(RegExp(r'\\s+'), ' ').toLowerCase();
+
   /// True when a lesson contains an audio block that the player can open.
   static bool hasPlayableAudioContent(
     List<Map<String, dynamic>> content,
