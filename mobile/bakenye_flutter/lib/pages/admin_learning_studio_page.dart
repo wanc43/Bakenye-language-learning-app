@@ -116,7 +116,11 @@ class _StudioLessonsPageState extends State<_StudioLessonsPage>{
       .eq('course_id',widget.course['id']).order('lesson_order');
     return rows.map((e)=>Map<String,dynamic>.from(e)).toList();
   }
-  void refresh()=>setState(()=>lessons=load());
+  void refresh(){if(mounted)setState(()=>lessons=load());}
+  Future<void> openExercises(Map<String,dynamic> lesson)async{
+    await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>_StudioExercisesPage(lesson:lesson)));
+    refresh();
+  }
   void msg(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
 
   Future<void> editLesson([Map<String,dynamic>? row])async{
@@ -219,13 +223,13 @@ class _StudioLessonsPageState extends State<_StudioLessonsPage>{
           trailing:PopupMenuButton<String>(onSelected:(v){
             if(v=='edit')editLesson(row);
             if(v=='history')history(row);
-            if(v=='exercises')Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>_StudioExercisesPage(lesson:row)));
+            if(v=='exercises')openExercises(row);
           },itemBuilder:(_)=>const[
             PopupMenuItem(value:'edit',child:Text('Edit lesson')),
             PopupMenuItem(value:'history',child:Text('Revision history')),
             PopupMenuItem(value:'exercises',child:Text('Manage exercises')),
           ]),
-          onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>_StudioExercisesPage(lesson:row))),
+          onTap:()=>openExercises(row),
         )),
         if(rows.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('No lessons yet.')),
       ]);
@@ -270,7 +274,11 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
       content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:type,decoration:const InputDecoration(labelText:'Type'),
           items:const[DropdownMenuItem(value:'multiple_choice',child:Text('Multiple choice')),DropdownMenuItem(value:'true_false',child:Text('True / false'))],
-          onChanged:(v)=>setDialog(() { type=v??type; correct=type=='true_false'?'true':'a'; }),
+          onChanged:(v)=>setDialog(() {
+            if(v==null||v==type)return;
+            type=v;
+            correct=''; // A type change requires an explicit answer selection.
+          }),
         ),
         TextField(controller:prompt,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Prompt')),
         if(type=='multiple_choice')...[
@@ -279,7 +287,7 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
           TextField(controller:c,decoration:const InputDecoration(labelText:'Option C (optional)')),
           TextField(controller:d,decoration:const InputDecoration(labelText:'Option D (optional)')),
         ],
-        DropdownButtonFormField<String>(value:correct.isEmpty?null:correct,decoration:const InputDecoration(labelText:'Correct answer',helperText:'For existing exercises, reselect the correct answer to confirm it before saving.'),
+        DropdownButtonFormField<String>(key:ValueKey(type),value:correct.isEmpty?null:correct,decoration:const InputDecoration(labelText:'Correct answer',helperText:'For existing exercises, reselect the correct answer to confirm it before saving.'),
           items:(type=='true_false'?const['true','false']:const['a','b','c','d']).map((v)=>DropdownMenuItem(value:v,child:Text(type=='true_false'?(v=='true'?'True':'False'):'Option '+v.toUpperCase()))).toList(),
           onChanged:(v)=>setDialog(()=>correct=v??correct)),
         TextField(controller:explain,decoration:const InputDecoration(labelText:'Explanation')),
