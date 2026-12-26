@@ -446,7 +446,7 @@ void main() {
       await tester.tap(find.widgetWithText(ActionChip, word));
       await tester.pump();
     }
-    expect(selected.last, 'We learn together');
+    expect(selected.last, 'we learn together');
     expect(find.text('We learn together'), findsOneWidget);
   });
 
@@ -480,6 +480,13 @@ void main() {
         {'type': 'audio', 'audio_url': 'http://cdn.example.org/audio.mp3'},
       ]),
       isFalse,
+    );
+  });
+
+  test('sentence construction answers normalize case and whitespace', () {
+    expect(
+      LearningRepository.normalizeSentenceConstructionAnswer('  We   LEARN together  '),
+      'we learn together',
     );
   });
 
