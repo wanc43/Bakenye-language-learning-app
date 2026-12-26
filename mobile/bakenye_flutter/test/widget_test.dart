@@ -419,4 +419,83 @@ void main() {
     expect(radio.onChanged, isNull);
   });
 
+  testWidgets('sentence construction builds an answer from word choices',
+      (WidgetTester tester) async {
+    final selected = <String>[];
+    final itemExercise = exercise(
+      id: 'sentence',
+      type: 'sentence_construction',
+      options: [
+        {'id': 'we', 'label': 'We'},
+        {'id': 'learn', 'label': 'learn'},
+        {'id': 'together', 'label': 'together'},
+      ],
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: LearningExerciseCard(
+          exercise: itemExercise,
+          selectedId: null,
+          enabled: true,
+          onSelected: selected.add,
+        ),
+      ),
+    ));
+
+    for (final word in ['We', 'learn', 'together']) {
+      await tester.tap(find.widgetWithText(ActionChip, word));
+      await tester.pump();
+    }
+    expect(selected.last, 'We learn together');
+    expect(find.text('We learn together'), findsOneWidget);
+  });
+
+  test('listening submission requires playable lesson audio', () {
+    final listening = exercise(
+      id: 'listening',
+      type: 'listening',
+      options: [
+        {'id': 'hello', 'label': 'Hello'},
+        {'id': 'goodbye', 'label': 'Goodbye'},
+      ],
+    );
+    expect(
+      LearningRepository.canSubmitExercises([listening], []),
+      isFalse,
+    );
+    expect(
+      LearningRepository.canSubmitExercises([listening], [
+        {'type': 'audio', 'storage_path': 'approved/lesson-audio.mp3'},
+      ]),
+      isTrue,
+    );
+    expect(
+      LearningRepository.canSubmitExercises([listening], [
+        {'type': 'audio', 'audio_url': 'https://cdn.example.org/audio.mp3'},
+      ]),
+      isTrue,
+    );
+    expect(
+      LearningRepository.canSubmitExercises([listening], [
+        {'type': 'audio', 'audio_url': 'http://cdn.example.org/audio.mp3'},
+      ]),
+      isFalse,
+    );
+  });
+
+  test('sentence construction is a supported exercise format', () {
+    final sentence = exercise(
+      id: 'sentence',
+      type: 'sentence_construction',
+      options: [
+        {'id': 'we', 'label': 'We'},
+        {'id': 'learn', 'label': 'learn'},
+      ],
+    );
+    expect(
+      LearningRepository.canSubmitExercises([sentence], []),
+      isTrue,
+    );
+  });
+
 }
