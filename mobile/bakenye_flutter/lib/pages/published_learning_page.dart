@@ -636,6 +636,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     _ExerciseCard(
                       exercise: exercise,
                       selectedId: _answers[exercise.id],
+                      feedback: _result?.feedback[exercise.id] as Map?,
                       enabled: _result == null &&
                           !_submitting &&
                           !_restoringPendingAttempt &&
@@ -784,12 +785,14 @@ class _ExerciseCard extends StatelessWidget {
     required this.selectedId,
     required this.enabled,
     required this.onSelected,
+    this.feedback,
   });
 
   final MobileLearningExercise exercise;
   final String? selectedId;
   final bool enabled;
   final ValueChanged<String> onSelected;
+  final Map? feedback;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -831,6 +834,16 @@ class _ExerciseCard extends StatelessWidget {
                         : null,
                     title: Text(option.label),
                   ),
+              if (feedback != null) ...[
+                const SizedBox(height: 8),
+                Text(feedback!['correct'] == true ? 'Correct' : 'Incorrect',
+                  style: TextStyle(fontWeight: FontWeight.bold,
+                    color: feedback!['correct'] == true
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.error)),
+                if ((feedback!['explanation']?.toString() ?? '').isNotEmpty)
+                  Text(feedback!['explanation'].toString()),
+              ],
             ],
           ),
         ),
