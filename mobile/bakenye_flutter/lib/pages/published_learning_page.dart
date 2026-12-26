@@ -607,6 +607,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
               'true_false',
               'fill_in_the_blank',
               'short_answer',
+              'listening',
             };
             final hasUnsupported = exercises.any(
                 (exercise) => !supportedTypes.contains(exercise.type));
