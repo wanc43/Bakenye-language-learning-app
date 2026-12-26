@@ -63,7 +63,8 @@ void main() {
       (item) => item.slug == 'learn-lukenye-beginner-bridge',
     );
     final lessons = await repository.getPublishedLessons(course.id);
-    // The final scaffold lesson can remain pending review and is intentionally hidden from learners.\n    expect(lessons.length, greaterThanOrEqualTo(24));
+    // The final scaffold lesson can remain pending review and is intentionally hidden from learners.
+    expect(lessons.length, greaterThanOrEqualTo(24));
 
     for (final lesson in lessons) {
       final vocabulary = lesson.content
