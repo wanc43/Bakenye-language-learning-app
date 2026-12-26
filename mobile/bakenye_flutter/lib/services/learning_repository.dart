@@ -225,8 +225,8 @@ class LearningRepository {
   static String normalizeSentenceConstructionAnswer(String answer) =>
       answer.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
 
-  /// True when a lesson contains an audio block that the player can open.
-  static bool hasPlayableAudioContent(
+  /// True when lesson content declares an audio source.
+  static bool hasAudioSourceConfigured(
     List<Map<String, dynamic>> content,
   ) =>
       content.any((block) {
@@ -238,12 +238,41 @@ class LearningRepository {
         return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
       });
 
+  /// Verifies the exact same signed-URL operation used by the audio player.
+  /// A configured storage path is not considered playable until Supabase confirms
+  /// that the object exists and can be accessed from this client.
+  Future<bool> hasPlayableAudioContent(
+    List<Map<String, dynamic>> content,
+  ) async {
+    for (final block in content) {
+      if (block['type'] != 'audio') continue;
+      final storagePath = (block['storage_path'] as String? ?? '').trim();
+      if (storagePath.isNotEmpty) {
+        try {
+          final signedUrl = await _client.storage
+              .from('learning-audio')
+              .createSignedUrl(storagePath, 60);
+          if (signedUrl.startsWith('https://')) return true;
+        } catch (_) {
+          // Missing, deleted or inaccessible objects are not playable.
+        }
+      }
+      final rawUrl = (block['audio_url'] as String? ?? '').trim();
+      final uri = Uri.tryParse(rawUrl);
+      if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Submission is blocked for unknown formats and listening exercises without
   /// playable audio. The database remains authoritative when an attempt is sent.
   static bool canSubmitExercises(
     List<MobileLearningExercise> exercises,
-    List<Map<String, dynamic>> lessonContent,
-  ) {
+    List<Map<String, dynamic>> lessonContent, {
+    bool? audioAvailable,
+  }) {
     if (exercises.isEmpty) return false;
     const supportedTypes = {
       'multiple_choice',
@@ -257,7 +286,7 @@ class LearningRepository {
       return false;
     }
     final hasListening = exercises.any((exercise) => exercise.type == 'listening');
-    return !hasListening || hasPlayableAudioContent(lessonContent);
+    return !hasListening || (audioAvailable ?? hasAudioSourceConfigured(lessonContent));
   }
 
   /// Every published exercise must have an answer before the attempt is sent.
