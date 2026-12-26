@@ -250,7 +250,10 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
     final rows=await db.from('learning_exercises').select('id,exercise_order,exercise_type,prompt,options,explanation,points,is_demo').eq('lesson_id',widget.lesson['id']).order('exercise_order');
     return rows.map((e)=>Map<String,dynamic>.from(e)).toList();
   }
-  void refresh()=>setState(()=>exercises=load());
+  void refresh(){
+    if (!mounted) return;
+    setState(()=>exercises=load());
+  }
   void msg(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
 
   Future<void> edit([Map<String,dynamic>? row])async{
