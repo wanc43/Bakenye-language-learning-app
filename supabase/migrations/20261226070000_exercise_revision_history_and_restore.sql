@@ -61,7 +61,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_exercise public.learning_exercises%rowtype;
   v_old_key jsonb;
@@ -91,7 +91,7 @@ begin
 
   if tg_op = 'DELETE' then return old; else return new; end if;
 end;
-$;
+$$;
 
 revoke all on function bakenye_learning_private.capture_exercise_revision()
   from public, anon, authenticated;
