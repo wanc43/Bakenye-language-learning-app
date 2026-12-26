@@ -255,7 +255,7 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
       content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:type,decoration:const InputDecoration(labelText:'Type'),
           items:const[DropdownMenuItem(value:'multiple_choice',child:Text('Multiple choice')),DropdownMenuItem(value:'true_false',child:Text('True / false'))],
-          onChanged:(v)=>setDialog(()=>{type=v??type;correct=type=='true_false'?'true':'a';}),
+          onChanged:(v)=>setDialog(() { type=v??type; correct=type=='true_false'?'true':'a'; }),
         TextField(controller:prompt,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Prompt')),
         if(type=='multiple_choice')...[
           TextField(controller:a,decoration:const InputDecoration(labelText:'Option A')),
