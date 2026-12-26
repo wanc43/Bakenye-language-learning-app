@@ -321,6 +321,8 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
   String? _pendingRequestId;
   String? _pendingUserId;
   bool _restoringPendingAttempt = true;
+  bool _audioCheckComplete = false;
+  bool _audioAvailable = false;
   MobileLearningAttemptResult? _result;
   String? _message;
 
@@ -328,7 +330,18 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
   void initState() {
     super.initState();
     _exercises = widget.repository.getPublishedExercises(widget.lesson.id);
+    _verifyLessonAudio();
     _restorePendingAttempt();
+  }
+
+  Future<void> _verifyLessonAudio() async {
+    final available = await widget.repository
+        .hasPlayableAudioContent(widget.lesson.content);
+    if (!mounted) return;
+    setState(() {
+      _audioAvailable = available;
+      _audioCheckComplete = true;
+    });
   }
 
   Future<void> _restorePendingAttempt() async {
@@ -602,12 +615,15 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
               );
             }
             final exercises = snapshot.data ?? const <MobileLearningExercise>[];
+            final hasListening = exercises.any(
+              (exercise) => exercise.type == 'listening',
+            );
             final hasListeningWithoutAudio =
-                exercises.any((exercise) => exercise.type == 'listening') &&
-                !LearningRepository.hasPlayableAudioContent(widget.lesson.content);
+                hasListening && (!_audioCheckComplete || !_audioAvailable);
             final hasUnsupported = !LearningRepository.canSubmitExercises(
               exercises,
               widget.lesson.content,
+              audioAvailable: _audioCheckComplete && _audioAvailable,
             );
             return ListView(
               padding: const EdgeInsets.all(20),
@@ -651,7 +667,9 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                     ),
                   if (hasListeningWithoutAudio)
                     const _InfoMessage(
-                      text: 'This listening exercise is waiting for an approved audio recording. You can review the lesson, but submission stays locked until the recording is added.',
+                      text: _audioCheckComplete
+                          ? 'This listening recording is unavailable. Ask an administrator to restore or replace it before submitting.'
+                          : 'Checking the listening recording. Submission stays locked until its availability is confirmed.',
                     )
                   else if (hasUnsupported)
                     const _InfoMessage(
