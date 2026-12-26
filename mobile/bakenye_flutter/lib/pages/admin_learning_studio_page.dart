@@ -273,23 +273,6 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
     var type=row?['exercise_type']?.toString()??'multiple_choice';
     var correct=row==null?(type=='true_false'?'true':'a'):'';
 
-    if (row != null && (type == 'fill_blank' || type == 'short_answer')) {
-      try {
-        final history = await db.rpc('admin_get_exercise_revisions',params:{'p_exercise_id':row['id']});
-        final revisions = (history as List).map((e)=>Map<String,dynamic>.from(e)).toList();
-        if (revisions.isNotEmpty) {
-          final snapshot = Map<String,dynamic>.from(revisions.first['previous_snapshot'] as Map);
-          final key = snapshot['answer_key'];
-          if (key is Map && key['correct_answer'] != null) {
-            answer.text = key['correct_answer'].toString();
-          }
-        }
-      } catch (_) {
-        // The protected answer is not exposed by the exercise list. The editor
-        // intentionally requires the administrator to re-enter it.
-      }
-    }
-
     final save=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
       title:Text(row==null?'Add exercise':'Edit exercise'),
       content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -317,7 +300,7 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
         if(type=='fill_blank'||type=='short_answer')
           TextField(controller:answer,decoration:InputDecoration(
             labelText:type=='fill_blank'?'Expected answer':'Accepted answer',
-            helperText:'The learner response is checked against this answer after whitespace and case normalization.',
+            helperText:row==null?'Learner responses are checked without case or extra-whitespace differences.':'Re-enter the answer; protected answer keys are never loaded into the client.',
           )),
         if(type=='multiple_choice'||type=='true_false')
           DropdownButtonFormField<String>(key:ValueKey(type),value:correct.isEmpty?null:correct,
