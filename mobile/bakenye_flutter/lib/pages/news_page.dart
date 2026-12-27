@@ -1,5 +1,6 @@
 import 'demo_preview.dart';
 import 'package:flutter/material.dart';
+import '../widgets/voice_note_widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../widgets/published_admin_media_section.dart';
 
@@ -26,7 +27,7 @@ class _NewsPageState extends State<NewsPage> {
   Future<List<Map<String,dynamic>>> _load() async {
     if (!widget.supabaseConfigured) return [];
     final rows = await Supabase.instance.client.from('app_news')
-      .select('id,title,summary,body,category,published_at')
+      .select('id,title,summary,body,category,published_at,audio_path,audio_duration_ms')
       .eq('is_published', true).order('published_at', ascending: false).limit(30);
     return rows.map((r) => Map<String,dynamic>.from(r)).toList();
   }
@@ -72,6 +73,11 @@ class NewsArticlePage extends StatelessWidget {
       Text(article['summary']?.toString() ?? '', style: const TextStyle(fontSize: 16, height: 1.5)),
       const Divider(height: 30),
       Text(article['body']?.toString() ?? '', style: const TextStyle(fontSize: 16, height: 1.7)),
+      if (article['audio_path'] != null) ...[
+        const SizedBox(height: 12),
+        const Text('Audio update', style: TextStyle(fontWeight: FontWeight.bold)),
+        VoiceNotePlayer(storagePath: article['audio_path'].toString(), durationMs: (article['audio_duration_ms'] as num?)?.toInt() ?? 0),
+      ],
       const SizedBox(height: 16),
       PublishedAdminMediaSection(
         area: 'news',
