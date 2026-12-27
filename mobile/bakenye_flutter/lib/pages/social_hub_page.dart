@@ -30,7 +30,7 @@ class _SocialHubPageState extends State<SocialHubPage> {
 
   Future<void> loadProfile() async {
     try {
-      final row = await db.from('member_profiles').select('user_id,username,display_name,bio,is_discoverable,show_online_status,avatar_path,last_seen_at').eq('user_id', uid).maybeSingle();
+      final row = await db.from('member_profiles').select('user_id,username,display_name,bio,is_discoverable,show_online_status,avatar_path').eq('user_id', uid).maybeSingle();
       if (mounted) setState(() { profile = row; error = row == null ? 'Member profile is not ready.' : null; });
     } catch (_) {
       if (mounted) setState(() => error = 'Could not load your profile. Check your connection.');
