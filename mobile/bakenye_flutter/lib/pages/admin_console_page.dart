@@ -47,7 +47,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
           .eq('review_status', 'pending')
           .order('created_at').limit(50),
       db.from('community_posts')
-          .select('id,title,body,category,created_at')
+          .select('id,title,body,category,created_at,audio_path,audio_duration_ms')
           .eq('moderation_status', 'pending')
           .order('created_at').limit(50),
       db.from('community_reports')
@@ -653,6 +653,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
               style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             Text(post['body']?.toString() ?? ''),
+            if (post['audio_path'] != null) VoiceNotePlayer(storagePath: post['audio_path'].toString(), durationMs: (post['audio_duration_ms'] as num?)?.toInt() ?? 0),
             const SizedBox(height: 10),
             Wrap(spacing: 8, children: [
               FilledButton(onPressed: () => _moderatePost(
