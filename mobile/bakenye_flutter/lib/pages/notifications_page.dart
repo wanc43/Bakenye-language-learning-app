@@ -10,6 +10,7 @@ import 'news_page.dart';
 import 'published_learning_page.dart';
 import 'social_hub_page.dart';
 import 'videos_page.dart';
+import 'vocabulary_page.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key, required this.supabaseConfigured, this.onOpenSection});
@@ -115,15 +116,27 @@ class _NotificationsPageState extends State<NotificationsPage> {
         .eq('id', id).eq('review_status', 'approved').eq('is_demo', false).maybeSingle();
     if (!mounted) return;
     if (row == null) { _notice('This pronunciation entry is no longer available.'); return; }
-    await _showContent(Map<String, dynamic>.from(row), 'pronunciation_published');
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+      VocabularyPage(supabaseConfigured: true, initialEntryId: id)));
   }
 
   Future<void> _openLearningMedia(String id) async {
     final row = await db.from('learning_media_assets')
-        .select('id,title,description,media_type,media_url,thumbnail_url,duration_seconds,placeholder_label')
+        .select('id,lesson_id,title,description,media_type,media_url,thumbnail_url,duration_seconds,placeholder_label')
         .eq('id', id).eq('review_status', 'approved').eq('is_published', true).maybeSingle();
     if (!mounted) return;
     if (row == null) { _notice('This learning resource is no longer available.'); return; }
+    final lessonId = row['lesson_id']?.toString();
+    if (lessonId != null && lessonId.isNotEmpty) {
+      final repository = LearningRepository(db);
+      final lesson = await repository.getPublishedLessonById(lessonId);
+      if (!mounted) return;
+      if (lesson != null) {
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+          PublishedLessonPage(lesson: lesson, repository: repository)));
+        return;
+      }
+    }
     await _showContent(Map<String, dynamic>.from(row), 'learning_media_published');
   }
 
