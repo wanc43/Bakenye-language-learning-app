@@ -9,6 +9,7 @@ import 'documents_page.dart';
 import 'admin_media_manager_page.dart';
 import 'admin_learning_studio_page.dart';
 import 'admin_group_requests_page.dart';
+import '../widgets/voice_note_widgets.dart';
 
 class AdminConsolePage extends StatefulWidget {
   const AdminConsolePage({super.key});
@@ -230,6 +231,8 @@ class _AdminConsolePageState extends State<AdminConsolePage>
     final location = TextEditingController();
     final organizer = TextEditingController();
     String category = kind == 'news' ? 'update' : 'community';
+    String? audioPath;
+    int? audioDurationMs;
     DateTime startsAt = DateTime.now().add(const Duration(days: 7));
 
     final saved = await showDialog<bool>(
@@ -287,6 +290,15 @@ class _AdminConsolePageState extends State<AdminConsolePage>
                       decoration: InputDecoration(labelText:
                         kind == 'news' ? 'Article body' :
                         kind == 'announcement' ? 'Announcement details' : 'Event description')),
+                    if (kind == 'news' || kind == 'announcement') ...[
+                      const SizedBox(height: 8),
+                      const Align(alignment: Alignment.centerLeft, child: Text('Optional audio narration', style: TextStyle(fontWeight: FontWeight.w600))),
+                      VoiceNoteComposer(onUploaded: (path, durationMs) async {
+                        setDialogState(() { audioPath = path; audioDurationMs = durationMs; });
+                      }),
+                      if (audioPath != null)
+                        const Align(alignment: Alignment.centerLeft, child: Text('Voice narration attached.')),
+                    ],
                     if (kind == 'event') ...[
                       TextField(controller: venue,
                         decoration: const InputDecoration(labelText: 'Venue')),
@@ -335,6 +347,8 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             'is_published': true,
             'published_at': DateTime.now().toUtc().toIso8601String(),
             'created_by': user.id,
+            'audio_path': audioPath,
+            'audio_duration_ms': audioDurationMs,
           });
         } else if (kind == 'announcement') {
           await db.from('community_announcements').insert({
@@ -344,6 +358,8 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             'is_published': true,
             'starts_at': DateTime.now().toUtc().toIso8601String(),
             'created_by': user.id,
+            'audio_path': audioPath,
+            'audio_duration_ms': audioDurationMs,
           });
         } else {
           await db.from('community_events').insert({
