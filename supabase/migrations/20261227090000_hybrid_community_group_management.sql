@@ -200,7 +200,7 @@ declare
   v_user uuid := auth.uid();
   v_group_id uuid;
 begin
-  if v_user is null or private.current_role() <> 'super_admin' then
+  if v_user is null or private."current_role"() <> 'super_admin' then
     raise exception 'Super administrator permission required';
   end if;
   if p_visibility not in ('listed', 'private') then
@@ -216,6 +216,46 @@ begin
   values (v_group_id, v_user, 'moderator', v_user)
   on conflict (group_id, user_id) do update set member_role = 'moderator';
   return v_group_id;
+end;
+$function$;
+
+create or replace function public.request_community_group_join(
+  p_group_id uuid,
+  p_message text default ''
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_request_id uuid;
+begin
+  if v_user is null then raise exception 'Sign in to request group membership'; end if;
+  if not private.is_age_assured(v_user) then
+    raise exception 'Verified adult account required';
+  end if;
+  if not exists (
+    select 1 from public.profiles p where p.id = v_user and p.status = 'active'
+  ) then raise exception 'Active account required'; end if;
+  if not exists (
+    select 1 from public.community_groups g
+    where g.id = p_group_id and g.is_active
+  ) then raise exception 'Active group not found'; end if;
+  if exists (
+    select 1 from public.community_group_members m
+    where m.group_id = p_group_id and m.user_id = v_user
+  ) then raise exception 'You are already a group member'; end if;
+  if exists (
+    select 1 from public.community_group_join_requests r
+    where r.group_id = p_group_id and r.user_id = v_user and r.status = 'pending'
+  ) then raise exception 'A join request is already pending'; end if;
+
+  insert into public.community_group_join_requests(group_id, user_id, message)
+  values (p_group_id, v_user, left(coalesce(p_message, ''), 500))
+  returning id into v_request_id;
+  return v_request_id;
 end;
 $function$;
 
@@ -321,6 +361,7 @@ $function$;
 
 revoke all on function public.submit_community_group_proposal(text,text,text,text) from public, anon;
 revoke all on function public.review_community_group_proposal(uuid,boolean,text) from public, anon;
+revoke all on function public.request_community_group_join(uuid,text) from public, anon;
 revoke all on function public.create_official_community_group(text,text,text) from public, anon;
 revoke all on function public.review_community_group_join_request(uuid,boolean) from public, anon;
 revoke all on function public.remove_community_group_member(uuid,uuid) from public, anon;
@@ -329,6 +370,7 @@ revoke all on function public.archive_community_group(uuid) from public, anon;
 
 grant execute on function public.submit_community_group_proposal(text,text,text,text) to authenticated;
 grant execute on function public.review_community_group_proposal(uuid,boolean,text) to authenticated;
+grant execute on function public.request_community_group_join(uuid,text) to authenticated;
 grant execute on function public.create_official_community_group(text,text,text) to authenticated;
 grant execute on function public.review_community_group_join_request(uuid,boolean) to authenticated;
 grant execute on function public.remove_community_group_member(uuid,uuid) to authenticated;
