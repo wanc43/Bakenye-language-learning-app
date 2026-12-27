@@ -1,4 +1,5 @@
 import 'demo_preview.dart';
+import 'community_groups_page.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -153,6 +154,15 @@ class _CommunityPageState extends State<CommunityPage> {
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Community spaces', style: TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
+        ListTile(
+          leading: const Icon(Icons.groups_2_outlined),
+          title: const Text('Community groups'),
+          subtitle: const Text('Join a group, start a study circle or propose a new group'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const CommunityGroupsPage(),
+          )),
+        ),
         ListTile(leading: const Icon(Icons.library_music_outlined), title: const Text('Lukenye Music'), subtitle: const Text('Open the shared music collection'), trailing: const Icon(Icons.chevron_right), onTap: widget.onOpenMusic),
         ListTile(leading: const Icon(Icons.video_library_outlined), title: const Text('Bakenye Clips'), subtitle: const Text('Watch approved community videos'), trailing: const Icon(Icons.chevron_right), onTap: widget.onOpenVideos),
         ListTile(leading: const Icon(Icons.folder_copy_outlined), title: const Text('Community Archive'), subtitle: const Text('Browse and contribute documents'), trailing: const Icon(Icons.chevron_right), onTap: widget.onOpenLibrary),
