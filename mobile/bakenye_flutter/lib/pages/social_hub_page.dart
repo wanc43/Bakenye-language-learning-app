@@ -202,8 +202,19 @@ class _SocialListState extends State<_SocialList> {
   }
 
   Future<void> respond(Map<String, dynamic> row, String status) async {
+    final isRecipient = row['recipient_id'] == uid;
+    final isSender = row['sender_id'] == uid;
+    final recipientAction = isRecipient && (status == 'accepted' || status == 'declined');
+    final senderAction = isSender && status == 'cancelled';
+    if (!recipientAction && !senderAction) {
+      notice('Only the recipient can accept or decline. The sender can cancel a pending request.');
+      return;
+    }
     await action(() async {
-      await db.from('direct_message_requests').update({'status': status}).eq('id', row['id']);
+      await db.from('direct_message_requests')
+          .update({'status': status})
+          .eq('id', row['id'])
+          .eq('status', 'pending');
     });
   }
 
