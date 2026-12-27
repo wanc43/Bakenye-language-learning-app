@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/content_category_style.dart';
 import '../services/learning_repository.dart';
 import '../widgets/published_admin_media_section.dart';
+import 'admin_group_requests_page.dart';
 import 'documents_page.dart';
 import 'news_page.dart';
 import 'published_learning_page.dart';
@@ -180,7 +181,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
         if (type == 'message_request') { await _openSocial(tab: 1, requestId: id); return; }
         if (type == 'direct_message') { await _openSocial(tab: 1, chatId: id); return; }
         if (type == 'group_message') { await _openSocial(tab: 2, chatId: id, isGroup: true); return; }
-        if (type == 'group_join_request') { await _openSocial(tab: 2, groupId: id); return; }
+        if (type == 'group_join_request') {
+          await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+            AdminGroupRequestsPage(initialRequestId: id)));
+          return;
+        }
       }
 
       final destination = _destinationFor(type);
