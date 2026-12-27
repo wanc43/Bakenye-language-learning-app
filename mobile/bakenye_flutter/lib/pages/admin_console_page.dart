@@ -8,6 +8,7 @@ import 'package:video_player/video_player.dart';
 import 'documents_page.dart';
 import 'admin_media_manager_page.dart';
 import 'admin_learning_studio_page.dart';
+import 'admin_group_requests_page.dart';
 
 class AdminConsolePage extends StatefulWidget {
   const AdminConsolePage({super.key});
@@ -18,7 +19,7 @@ class AdminConsolePage extends StatefulWidget {
 
 class _AdminConsolePageState extends State<AdminConsolePage>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 6, vsync: this);
+  late final TabController _tabs = TabController(length: 7, vsync: this);
   late Future<_AdminData> _data = _load();
 
   @override
@@ -400,6 +401,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             tooltip: 'Refresh', icon: const Icon(Icons.refresh_rounded))],
           bottom: TabBar(isScrollable: true, controller: _tabs, tabs: const [
             Tab(text: 'Moderation', icon: Icon(Icons.shield_outlined)),
+            Tab(text: 'Group requests', icon: Icon(Icons.group_add_outlined)),
             Tab(text: 'Publishing', icon: Icon(Icons.publish_rounded)),
             Tab(text: 'Videos', icon: Icon(Icons.video_library_outlined)),
             Tab(text: 'Documents', icon: Icon(Icons.description_outlined)),
@@ -409,6 +411,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
         ),
         body: TabBarView(controller: _tabs, children: [
           _moderationTab(data),
+          const AdminGroupRequestsPage(),
           _publishingTab(data),
           _videoModerationTab(data),
           _documentModerationTab(data),
