@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -16,8 +15,7 @@ class SocialHubPage extends StatefulWidget {
   State<SocialHubPage> createState() => _SocialHubPageState();
 }
 
-class _SocialHubPageState extends State<SocialHubPage> with WidgetsBindingObserver {
-  Timer? _presenceTimer;
+class _SocialHubPageState extends State<SocialHubPage> {
   SupabaseClient get db => Supabase.instance.client;
   String get uid => db.auth.currentUser!.id;
   Map<String, dynamic>? profile;
@@ -27,40 +25,7 @@ class _SocialHubPageState extends State<SocialHubPage> with WidgetsBindingObserv
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    if (signedIn) {
-      loadProfile();
-      _markOnline();
-      _presenceTimer = Timer.periodic(const Duration(minutes: 1), (_) => _markOnline());
-    }
-  }
-
-  @override
-  void dispose() {
-    _presenceTimer?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && signedIn) {
-      _markOnline();
-      _presenceTimer ??= Timer.periodic(const Duration(minutes: 1), (_) => _markOnline());
-    } else {
-      _presenceTimer?.cancel();
-      _presenceTimer = null;
-    }
-  }
-
-  Future<void> _markOnline() async {
-    try {
-      await db.from('member_profiles').update({
-        'last_seen_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('user_id', uid);
-    } catch (_) {
-      // Presence is optional; privacy and messaging must keep working if it fails.
-    }
+    if (signedIn) loadProfile();
   }
 
   Future<void> loadProfile() async {
