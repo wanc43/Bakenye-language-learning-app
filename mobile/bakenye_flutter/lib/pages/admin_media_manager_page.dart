@@ -101,7 +101,7 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
     final confirmed = await showDialog<bool>(context: context, builder: (ctx) =>
       StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
         title: const Text('Upload media'),
-        content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: title, maxLength: 160, onChanged: (_) => setDialog(() {}), decoration: const InputDecoration(labelText: 'Title')),
           TextField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'Description')),
           DropdownButtonFormField<String>(
@@ -164,7 +164,7 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
           ),
           if (file != null) Text(file!.name),
           const Text('Maximum 50 MB. Uploads remain unpublished until reviewed.', style: TextStyle(fontSize: 12)),
-        ])),
+        ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
@@ -373,7 +373,15 @@ class _PreviewState extends State<_Preview> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.type == 'image') return Image.network(widget.url, height: 180, width: double.infinity, fit: BoxFit.contain);
+    if (widget.type == 'image') return AspectRatio(
+      aspectRatio: 16 / 9,
+      child: ColoredBox(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        child: Image.network(widget.url, width: double.infinity, height: double.infinity,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => const Center(child: Text('Image preview unavailable.'))),
+      ),
+    );
     if (widget.type == 'video') {
       if (video == null || !video!.value.isInitialized) return const SizedBox(height: 90, child: Center(child: CircularProgressIndicator()));
       return Column(children: [

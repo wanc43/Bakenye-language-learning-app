@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:window_manager/window_manager.dart';
 import 'package:video_player/video_player.dart';
 
 /// A route-owned viewer: closing the route disposes all playback resources.
@@ -116,6 +119,24 @@ class _MediaViewerPageState extends State<MediaViewerPage>
     } catch (_) {}
   }
 
+  Future<void> _toggleFullscreen() async {
+    final next = !_fullscreen;
+    setState(() => _fullscreen = next);
+    try {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+        await windowManager.setFullScreen(next);
+      } else if (!kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS)) {
+        await SystemChrome.setEnabledSystemUIMode(
+          next ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+        );
+      }
+    } catch (_) {
+      if (mounted) setState(() => _fullscreen = !next);
+    }
+  }
+
   Future<void> _setVolume(double value) async {
     setState(() => _volume = value);
     try {
@@ -132,6 +153,13 @@ class _MediaViewerPageState extends State<MediaViewerPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (_fullscreen) {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+        unawaited(windowManager.setFullScreen(false));
+      } else {
+        unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+      }
+    }
     for (final subscription in _subscriptions) { unawaited(subscription.cancel()); }
     _video?.removeListener(_videoChanged);
     if (_video != null) unawaited(_video!.dispose());
@@ -155,7 +183,7 @@ class _MediaViewerPageState extends State<MediaViewerPage>
             icon: Icon(_volume == 0 ? Icons.volume_off : Icons.volume_up)),
           SizedBox(width: 110, child: Slider(value: _volume, onChanged: _setVolume)),
           if (widget.type == 'video') IconButton(tooltip: _fullscreen ? 'Exit fullscreen' : 'Fullscreen',
-            onPressed: () => setState(() => _fullscreen = !_fullscreen),
+            onPressed: _toggleFullscreen,
             icon: Icon(_fullscreen ? Icons.fullscreen_exit : Icons.fullscreen)),
         ]),
     ]);
@@ -167,13 +195,13 @@ class _MediaViewerPageState extends State<MediaViewerPage>
     return Scaffold(
       appBar: _fullscreen ? null : AppBar(title: Text(widget.title, overflow: TextOverflow.ellipsis),
         actions: [if (image) IconButton(tooltip: 'Fullscreen',
-          onPressed: () => setState(() => _fullscreen = true), icon: const Icon(Icons.fullscreen))]),
+          onPressed: _toggleFullscreen, icon: const Icon(Icons.fullscreen))]),
       body: SafeArea(child: _failed
         ? const Center(child: Text('Media could not be opened. The format may be unsupported or the link expired.'))
         : !_ready ? const Center(child: CircularProgressIndicator())
         : Column(children: [
             if (_fullscreen) Align(alignment: Alignment.topRight, child: IconButton(
-              tooltip: 'Exit fullscreen', onPressed: () => setState(() => _fullscreen = false),
+              tooltip: 'Exit fullscreen', onPressed: _toggleFullscreen,
               icon: const Icon(Icons.fullscreen_exit))),
             Expanded(child: Center(child: image
               ? InteractiveViewer(transformationController: _zoom, minScale: 1, maxScale: 5,
