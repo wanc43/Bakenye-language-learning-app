@@ -2,6 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bakenye/widgets/voice_note_widgets.dart';
 
 void main() {
+  test('caps voice notes at two minutes', () {
+    expect(voiceNoteMaximumDuration, const Duration(minutes: 2));
+  });
+
   group('formatVoiceDuration', () {
     test('formats minutes and seconds with leading zeroes', () {
       expect(formatVoiceDuration(const Duration(seconds: 5)), '00:05');
