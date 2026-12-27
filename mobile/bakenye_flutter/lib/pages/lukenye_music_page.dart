@@ -2,6 +2,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'demo_preview.dart';
+
 class LukenyeMusicPage extends StatefulWidget {
   const LukenyeMusicPage({
     super.key,
@@ -151,6 +153,7 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
                   ],
                 ),
               ),
+              const DemoPreview(section: 'Music'),
               const SizedBox(height: 22),
               Text('Music collection',
                   style: TextStyle(
