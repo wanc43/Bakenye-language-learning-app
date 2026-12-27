@@ -182,7 +182,7 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
           upsert: false,
         ),
       );
-      final durationMs = _elapsed.inMilliseconds.clamp(1, widget.maxDuration.inMilliseconds);
+      final durationMs = _elapsed.inMilliseconds.clamp(1, widget.maxDuration.inMilliseconds).toInt();
       await widget.onUploaded(storagePath, durationMs);
       await _previewPlayer.stop();
       await File(path).delete().catchError((_) => File(path));
