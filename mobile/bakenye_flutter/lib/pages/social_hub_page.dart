@@ -66,15 +66,20 @@ class _SocialHubPageState extends State<SocialHubPage> {
                 final picked = await FilePicker.pickFile(
                   type: FileType.custom,
                   allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp'],
-                  withData: true,
                 );
-                if (picked != null && picked.size > 5 * 1024 * 1024) {
-                  update(() => validation = 'Choose an image smaller than 5 MB.');
-                  return;
-                }
-                if (picked != null && picked.bytes != null) {
+                if (picked != null) {
+                  final size = picked.lengthSync() ?? await picked.length();
+                  if (size > 5 * 1024 * 1024) {
+                    update(() => validation = 'Choose an image smaller than 5 MB.');
+                    return;
+                  }
+                  final bytes = await picked.readAsBytes();
+                  if (bytes.isEmpty) {
+                    update(() => validation = 'The selected image could not be read.');
+                    return;
+                  }
                   update(() {
-                    avatarBytes = picked.files.single.bytes;
+                    avatarBytes = bytes;
                     avatarFileName = picked.name;
                     validation = null;
                   });
