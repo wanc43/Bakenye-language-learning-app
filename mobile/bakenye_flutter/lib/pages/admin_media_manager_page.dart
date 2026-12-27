@@ -164,7 +164,7 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
           ),
           if (file != null) Text(file!.name),
           const Text('Maximum 50 MB. Uploads remain unpublished until reviewed.', style: TextStyle(fontSize: 12)),
-        ])),
+        ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
