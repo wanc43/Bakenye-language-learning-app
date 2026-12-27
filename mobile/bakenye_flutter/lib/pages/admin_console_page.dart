@@ -234,6 +234,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
     String? audioPath;
     int? audioDurationMs;
     bool audioUploading = false;
+    var dialogOpen = true;
     DateTime startsAt = DateTime.now().add(const Duration(days: 7));
 
     final saved = await showDialog<bool>(
@@ -300,7 +301,8 @@ class _AdminConsolePageState extends State<AdminConsolePage>
                           if (dialogContext.mounted) setDialogState(() => audioUploading = value);
                         },
                         onUploaded: (path, durationMs) async {
-                          if (dialogContext.mounted) setDialogState(() { audioPath = path; audioDurationMs = durationMs; });
+                          if (!dialogOpen || !dialogContext.mounted) throw StateError('Publishing dialog was closed.');
+                          setDialogState(() { audioPath = path; audioDurationMs = durationMs; });
                         },
                       ),
                       if (audioPath != null)
@@ -339,6 +341,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
         },
       ),
     );
+    dialogOpen = false;
 
     if (saved == true) {
       try {
