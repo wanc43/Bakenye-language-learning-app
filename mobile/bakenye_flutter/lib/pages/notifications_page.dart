@@ -119,7 +119,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   Future<void> _openLearningMedia(String id) async {
     final row = await db.from('learning_media_assets')
-        .select('id,title,description,media_type,media_url,audio_url,storage_path')
+        .select('id,title,description,media_type,media_url,thumbnail_url,duration_seconds,placeholder_label')
         .eq('id', id).eq('review_status', 'approved').eq('is_published', true).maybeSingle();
     if (!mounted) return;
     if (row == null) { _notice('This learning resource is no longer available.'); return; }
