@@ -71,7 +71,7 @@ class _MembersPageState extends State<MembersPage> {
     try {
       dynamic query = db
           .from('member_profiles')
-          .select('user_id,username,display_name,bio,interests,location_label,avatar_path,last_seen_at,show_online_status')
+          .select('user_id,username,display_name,bio,interests,location_label,avatar_path,show_online_status')
           .eq('is_discoverable', true)
           .neq('user_id', uid);
 
@@ -89,6 +89,33 @@ class _MembersPageState extends State<MembersPage> {
       final page = (result as List)
           .map((row) => Map<String, dynamic>.from(row as Map))
           .toList(growable: false);
+
+      // Presence is stored separately and RLS only returns timestamps for
+      // members who explicitly enabled online-status sharing.
+      for (final member in page) {
+        member['last_seen_at'] = null;
+      }
+      final presenceIds = page
+          .where((member) => member['show_online_status'] == true)
+          .map((member) => member['user_id'])
+          .toList();
+      if (presenceIds.isNotEmpty) {
+        try {
+          final presenceRows = await db
+              .from('member_presence')
+              .select('user_id,last_seen_at')
+              .inFilter('user_id', presenceIds);
+          final presenceById = <String, dynamic>{
+            for (final row in presenceRows)
+              row['user_id'].toString(): row['last_seen_at'],
+          };
+          for (final member in page) {
+            member['last_seen_at'] = presenceById[member['user_id'].toString()];
+          }
+        } catch (_) {
+          // A missing presence record simply renders the member as offline.
+        }
+      }
 
       if (!mounted || requestNumber != _requestNumber) return;
       setState(() {
