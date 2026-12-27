@@ -21,6 +21,11 @@ class DemoPreview extends StatelessWidget {
       ('Sample archive update', 'This example shows how an archive notice will appear after editorial approval.'),
       ('Sample community notice', 'This is a preview of a future community notice, not a scheduled event.'),
     ],
+    'Music': [
+      ('Traditional song recording slot', 'Demo catalogue entry. Add a real recording only after the performer or rights holder has granted permission. The title, lyrics, language and cultural context must be confirmed by a knowledgeable Bakenye speaker.'),
+      ('Call-and-response performance slot', 'Demo catalogue entry for a future performance recording. No audio is attached, and this is not the name of an existing song.'),
+      ('Music and memory interview slot', 'Demo catalogue entry for an interview about music traditions. Record only with informed consent and preserve the contributor’s preferred attribution and sharing restrictions.'),
+    ],
   };
 
   @override
