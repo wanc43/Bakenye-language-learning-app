@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SocialHubPage extends StatefulWidget {
-  const SocialHubPage({super.key, required this.supabaseConfigured, this.onOpenSection});
+  const SocialHubPage({super.key, required this.supabaseConfigured, this.onOpenSection, this.initialTab = 0});
   final bool supabaseConfigured;
   final ValueChanged<int>? onOpenSection;
+  final int initialTab;
   @override
   State<SocialHubPage> createState() => _SocialHubPageState();
 }
@@ -84,7 +85,7 @@ class _SocialHubPageState extends State<SocialHubPage> {
   @override
   Widget build(BuildContext context) {
     if (!signedIn) return Scaffold(appBar: AppBar(title: const Text('Social Hub')), body: const Center(child: Text('Sign in to access the adult community.')));
-    return Scaffold(appBar: AppBar(title: const Text('Social Hub')), body: DefaultTabController(length: 5, child: Column(children: [
+    return Scaffold(appBar: AppBar(title: const Text('Social Hub')), body: DefaultTabController(length: 5, initialIndex: widget.initialTab.clamp(0, 4), child: Column(children: [
       ListTile(
         leading: const CircleAvatar(child: Icon(Icons.person_outline)),
         title: Text(profile?['display_name']?.toString() ?? 'Member profile'),
@@ -317,6 +318,16 @@ class _SocialListState extends State<_SocialList> {
       }
       if (!mounted) return;
       final type = (row['notification_type'] ?? '').toString().toLowerCase();
+      if (type.contains('message') || type.contains('direct_request')) {
+        DefaultTabController.of(context).animateTo(1);
+        await refresh();
+        return;
+      }
+      if (type.contains('group')) {
+        DefaultTabController.of(context).animateTo(2);
+        await refresh();
+        return;
+      }
       int? destination;
       if (type.contains('lesson') || type.contains('course') || type.contains('exercise') || type.contains('learning') || type.contains('pronunciation')) destination = 1;
       else if (type.contains('news') || type.contains('announcement')) destination = 5;
