@@ -66,7 +66,8 @@ class _CommunityPageState extends State<CommunityPage> {
     String category = 'discussion';
     String? audioPath;
     int? audioDurationMs;
-    final accepted = await showDialog<bool>(context: context, builder: (dialogContext) =>
+    bool audioUploading = false;
+    final accepted = await showDialog<bool>(context: context, barrierDismissible: false, builder: (dialogContext) =>
       StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         title: const Text('Start a discussion'),
         content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -81,16 +82,21 @@ class _CommunityPageState extends State<CommunityPage> {
           TextField(controller: body, minLines: 4, maxLines: 7, maxLength: 4000,
             onChanged: (_) => setDialogState(() {}),
             decoration: const InputDecoration(labelText: 'Your post')),
-          VoiceNoteComposer(onUploaded: (path, durationMs) async {
-            setDialogState(() { audioPath = path; audioDurationMs = durationMs; });
-          }),
+          VoiceNoteComposer(
+            onUploadingChanged: (value) {
+              if (dialogContext.mounted) setDialogState(() => audioUploading = value);
+            },
+            onUploaded: (path, durationMs) async {
+              if (dialogContext.mounted) setDialogState(() { audioPath = path; audioDurationMs = durationMs; });
+            },
+          ),
           if (audioPath != null) const Text('Voice note attached.'),
           const Text('Posts are reviewed before publication. Member connections require consent. Do not share phone numbers, addresses or private information.',
             style: TextStyle(fontSize: 12, height: 1.4)),
         ]))),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: body.text.trim().length < 3 && audioPath == null ? null : () => Navigator.of(dialogContext).pop(true), child: const Text('Submit for review')),
+          TextButton(onPressed: audioUploading ? null : () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          FilledButton(onPressed: audioUploading || (body.text.trim().length < 3 && audioPath == null) ? null : () => Navigator.of(dialogContext).pop(true), child: const Text('Submit for review')),
         ],
       )));
     if (accepted == true) {
