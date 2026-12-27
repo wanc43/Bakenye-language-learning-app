@@ -1,8 +1,7 @@
-import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:video_player/video_player.dart';
+import 'media_viewer_page.dart';
 
 class AdminMediaManagerPage extends StatefulWidget {
   const AdminMediaManagerPage({super.key});
@@ -328,7 +327,14 @@ class _MediaCard extends StatelessWidget {
         FutureBuilder<String>(future: preview, builder: (context, snap) {
           if (snap.hasError) return const Text('Preview unavailable.');
           if (!snap.hasData) return const LinearProgressIndicator();
-          return _Preview(url: snap.data!, type: item['media_type'].toString());
+          return OutlinedButton.icon(
+            icon: const Icon(Icons.open_in_full),
+            label: const Text('Open media viewer'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => MediaViewerPage(url: snap.data!, type: item['media_type'].toString(),
+                title: item['title'].toString()),
+            )),
+          );
         }),
         Wrap(spacing: 8, children: [
           if (status == 'pending') OutlinedButton(onPressed: () => onAction('verify'), child: const Text('Mark verified')),
@@ -343,50 +349,3 @@ class _MediaCard extends StatelessWidget {
   }
 }
 
-class _Preview extends StatefulWidget {
-  const _Preview({required this.url, required this.type});
-  final String url;
-  final String type;
-  @override
-  State<_Preview> createState() => _PreviewState();
-}
-
-class _PreviewState extends State<_Preview> {
-  VideoPlayerController? video;
-  final audio = AudioPlayer();
-  bool playing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.type == 'video') {
-      video = VideoPlayerController.networkUrl(Uri.parse(widget.url))
-        ..initialize().then((_) { if (mounted) setState(() {}); });
-    }
-    audio.onPlayerStateChanged.listen((state) {
-      if (mounted) setState(() => playing = state == PlayerState.playing);
-    });
-  }
-
-  @override
-  void dispose() { video?.dispose(); audio.dispose(); super.dispose(); }
-
-  @override
-  Widget build(BuildContext context) {
-    if (widget.type == 'image') return Image.network(widget.url, height: 180, width: double.infinity, fit: BoxFit.contain);
-    if (widget.type == 'video') {
-      if (video == null || !video!.value.isInitialized) return const SizedBox(height: 90, child: Center(child: CircularProgressIndicator()));
-      return Column(children: [
-        AspectRatio(aspectRatio: video!.value.aspectRatio, child: VideoPlayer(video!)),
-        IconButton(onPressed: () => setState(() => video!.value.isPlaying ? video!.pause() : video!.play()),
-            icon: Icon(video!.value.isPlaying ? Icons.pause : Icons.play_arrow)),
-      ]);
-    }
-    return Row(children: [
-      IconButton(onPressed: () async {
-        if (playing) { await audio.pause(); } else { await audio.play(UrlSource(widget.url)); }
-      }, icon: Icon(playing ? Icons.pause_circle : Icons.play_circle)),
-      const Text('Audio preview'),
-    ]);
-  }
-}
