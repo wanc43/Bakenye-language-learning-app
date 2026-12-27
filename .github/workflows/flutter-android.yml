@@ -175,6 +175,19 @@ jobs:
             exit 1
           fi
 
+      - name: Generate Android artifact checksums
+        run: |
+          cd build/app/outputs
+          sha256sum flutter-apk/app-release.apk bundle/release/app-release.aab > android-sha256.txt
+
+      - name: Upload Android checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: bakenye-android-${{ steps.artifact_mode.outputs.mode }}-checksums
+          path: mobile/bakenye_flutter/build/app/outputs/android-sha256.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
