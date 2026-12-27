@@ -229,10 +229,6 @@ class _SocialListState extends State<_SocialList> {
       List<Map<String, dynamic>> loadedJoinRequests = [];
       Map<String, String> loadedBlockedNames = {};
       switch (widget.kind) {
-        case 'discover':
-          data = await db.from('member_profiles').select('user_id,username,display_name,bio')
-            .eq('is_discoverable', true).neq('user_id', uid).order('display_name').limit(100);
-          break;
         case 'messages':
           data = await db.from('direct_message_requests').select('id,sender_id,recipient_id,intro_message,status,created_at').order('created_at', ascending: false).limit(100);
           break;
@@ -508,15 +504,7 @@ class _SocialListState extends State<_SocialList> {
           title: Text((widget.kind == 'blocked' ? (blockedNames[row['blocked_id'].toString()] ?? 'Blocked member') : (row['display_name'] ?? row['name'] ?? row['title'] ?? row['intro_message'] ?? 'Message request')).toString()),
           subtitle: Text((row['bio'] ?? row['description'] ?? row['body'] ?? row['username'] ?? row['status'] ?? '').toString()),
           onTap: widget.kind == 'groups' ? () => openGroup(row) : widget.kind == 'messages' && row['status'] == 'accepted' ? () => openChat(row) : widget.kind == 'notifications' ? () => openNotification(row) : null,
-          trailing: widget.kind == 'discover'
-            ? Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(tooltip: 'Request message', icon: const Icon(Icons.mail_outline), onPressed: () => request(row)),
-                PopupMenuButton<String>(onSelected: (v) { if (v == 'report') reportMember(row); if (v == 'block') blockMember(row); }, itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'report', child: Text('Report member')),
-                  PopupMenuItem(value: 'block', child: Text('Block member')),
-                ]),
-              ])
-            : widget.kind == 'messages' && row['recipient_id'] == uid && row['status'] == 'pending'
+          trailing: widget.kind == 'messages' && row['recipient_id'] == uid && row['status'] == 'pending'
               ? PopupMenuButton<String>(onSelected: (v) => respond(row, v), itemBuilder: (_) => const [
                   PopupMenuItem(value: 'accepted', child: Text('Accept')),
                   PopupMenuItem(value: 'declined', child: Text('Decline')),
