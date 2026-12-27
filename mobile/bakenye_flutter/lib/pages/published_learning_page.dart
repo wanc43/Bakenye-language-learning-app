@@ -11,6 +11,7 @@ import 'demo_learning_page.dart';
 import 'vocabulary_page.dart';
 import 'listening_practice_page.dart';
 import '../widgets/published_admin_media_section.dart';
+import '../widgets/learning_exercise_card.dart';
 
 class PublishedLearningPage extends StatefulWidget {
   const PublishedLearningPage({super.key});
@@ -320,6 +321,8 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
   String? _pendingRequestId;
   String? _pendingUserId;
   bool _restoringPendingAttempt = true;
+  bool _audioCheckComplete = false;
+  bool _audioAvailable = false;
   MobileLearningAttemptResult? _result;
   String? _message;
 
@@ -327,7 +330,18 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
   void initState() {
     super.initState();
     _exercises = widget.repository.getPublishedExercises(widget.lesson.id);
+    _verifyLessonAudio();
     _restorePendingAttempt();
+  }
+
+  Future<void> _verifyLessonAudio() async {
+    final available = await widget.repository
+        .hasPlayableAudioContent(widget.lesson.content);
+    if (!mounted) return;
+    setState(() {
+      _audioAvailable = available;
+      _audioCheckComplete = true;
+    });
   }
 
   Future<void> _restorePendingAttempt() async {
@@ -601,14 +615,16 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
               );
             }
             final exercises = snapshot.data ?? const <MobileLearningExercise>[];
-            const supportedTypes = {
-              'multiple_choice',
-              'true_false',
-              'fill_in_the_blank',
-              'short_answer',
-            };
-            final hasUnsupported = exercises.any(
-                (exercise) => !supportedTypes.contains(exercise.type));
+            final hasListening = exercises.any(
+              (exercise) => exercise.type == 'listening',
+            );
+            final hasListeningWithoutAudio =
+                hasListening && (!_audioCheckComplete || !_audioAvailable);
+            final hasUnsupported = !LearningRepository.canSubmitExercises(
+              exercises,
+              widget.lesson.content,
+              audioAvailable: _audioCheckComplete && _audioAvailable,
+            );
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -633,19 +649,29 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                           color: Theme.of(context).colorScheme.primary)),
                   const SizedBox(height: 10),
                   for (final exercise in exercises)
-                    _ExerciseCard(
+                    LearningExerciseCard(
                       exercise: exercise,
                       selectedId: _answers[exercise.id],
                       feedback: _result?.feedback[exercise.id] as Map?,
                       enabled: _result == null &&
                           !_submitting &&
                           !_restoringPendingAttempt &&
-                          _pendingRequestId == null,
+                          _pendingRequestId == null &&
+                          (exercise.type != 'listening' || !hasListeningWithoutAudio),
                       onSelected: (value) => setState(() {
-                        _answers[exercise.id] = value;
+                        _answers[exercise.id] =
+                            exercise.type == 'sentence_construction'
+                                ? LearningRepository.normalizeSentenceConstructionAnswer(value)
+                                : value;
                       }),
                     ),
-                  if (hasUnsupported)
+                  if (hasListeningWithoutAudio)
+                    _InfoMessage(
+                      text: _audioCheckComplete
+                          ? 'This listening recording is unavailable. Ask an administrator to restore or replace it before submitting.'
+                          : 'Checking the listening recording. Submission stays locked until its availability is confirmed.',
+                    )
+                  else if (hasUnsupported)
                     const _InfoMessage(
                       text: 'This lesson contains an exercise format not yet supported in the app. Submission is disabled to avoid recording an incomplete attempt.',
                     ),
@@ -733,13 +759,27 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
     try {
       final path = widget.storagePath.trim();
       final directUrl = widget.audioUrl.trim();
-      final url = path.isNotEmpty
-          ? await Supabase.instance.client.storage
+      String? url;
+      if (path.isNotEmpty) {
+        try {
+          url = await Supabase.instance.client.storage
               .from('learning-audio')
-              .createSignedUrl(path, 300)
-          : directUrl;
-      if (!url.startsWith('https://')) {
-        throw StateError('No valid audio source is configured.');
+              .createSignedUrl(path, 300);
+        } catch (_) {
+          // A stale or inaccessible storage path must not hide a valid
+          // approved direct URL configured as the fallback source.
+        }
+      }
+      if (url == null || !url.startsWith('https://')) {
+        final directUri = Uri.tryParse(directUrl);
+        if (directUri != null &&
+            directUri.scheme == 'https' &&
+            directUri.host.isNotEmpty) {
+          url = directUrl;
+        }
+      }
+      if (url == null || !url.startsWith('https://')) {
+        throw StateError('No playable audio source is configured.');
       }
       if (!mounted) return;
       await _player.stop();
@@ -774,77 +814,6 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
             tooltip: _hasSource ? (_playing ? 'Playing' : 'Play recording') : 'Recording not added',
             onPressed: !_hasSource || _playing ? null : _play,
             icon: Icon(_playing ? Icons.graphic_eq : Icons.play_arrow_rounded),
-          ),
-        ),
-      );
-}
-
-class _ExerciseCard extends StatelessWidget {
-  const _ExerciseCard({
-    required this.exercise,
-    required this.selectedId,
-    required this.enabled,
-    required this.onSelected,
-    this.feedback,
-  });
-
-  final MobileLearningExercise exercise;
-  final String? selectedId;
-  final bool enabled;
-  final ValueChanged<String> onSelected;
-  final Map? feedback;
-
-  @override
-  Widget build(BuildContext context) => Card(
-        elevation: 0,
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(exercise.prompt,
-                  style: const TextStyle(fontWeight: FontWeight.w600,
-                      fontSize: 16)),
-              const SizedBox(height: 8),
-              if (exercise.type == 'fill_in_the_blank' ||
-                  exercise.type == 'short_answer')
-                TextFormField(
-                  key: ValueKey('answer-${exercise.id}'),
-                  initialValue: selectedId ?? '',
-                  enabled: enabled,
-                  onChanged: onSelected,
-                  decoration: InputDecoration(
-                    labelText: exercise.type == 'fill_in_the_blank'
-                        ? 'Your answer'
-                        : 'Write your answer',
-                    border: const OutlineInputBorder(),
-                  ),
-                )
-              else
-                for (final option in exercise.options)
-                  RadioListTile<String>(
-                    contentPadding: EdgeInsets.zero,
-                    value: option.id,
-                    groupValue: selectedId,
-                    onChanged: enabled
-                        ? (value) {
-                            if (value != null) onSelected(value);
-                          }
-                        : null,
-                    title: Text(option.label),
-                  ),
-              if (feedback != null) ...[
-                const SizedBox(height: 8),
-                Text(feedback!['correct'] == true ? 'Correct' : 'Incorrect',
-                  style: TextStyle(fontWeight: FontWeight.bold,
-                    color: feedback!['correct'] == true
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.error)),
-                if ((feedback!['explanation']?.toString() ?? '').isNotEmpty)
-                  Text(feedback!['explanation'].toString()),
-              ],
-            ],
           ),
         ),
       );

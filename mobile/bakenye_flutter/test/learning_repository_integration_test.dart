@@ -46,7 +46,17 @@ void main() {
       reason: 'Published lessons returned without exercises: $lessonsWithoutExercises',
     );
     // Fill-in-the-blank and short-answer exercises use typed input.
+    const supportedExerciseTypes = {
+      'multiple_choice',
+      'true_false',
+      'fill_in_the_blank',
+      'short_answer',
+      'listening',
+      'sentence_construction',
+    };
     for (final exercise in exerciseGroups.expand((group) => group)) {
+      expect(supportedExerciseTypes, contains(exercise.type),
+          reason: 'Unsupported exercise type: ${exercise.type}');
       if (exercise.type == 'fill_in_the_blank' ||
           exercise.type == 'short_answer') {
         expect(exercise.options, isEmpty);

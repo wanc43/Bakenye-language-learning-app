@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart' show Scrollable;
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bakenye/main.dart';
 import 'package:bakenye/services/learning_repository.dart';
 import 'package:bakenye/services/pending_learning_attempt_store.dart';
+import 'package:bakenye/widgets/learning_exercise_card.dart';
 
 void main() {
   setUp(() {
@@ -278,6 +279,229 @@ void main() {
         lessonId: 'lesson-1',
       ),
       isNull,
+    );
+  });
+
+
+  MobileLearningExercise exercise({
+    required String id,
+    required String type,
+    List<Map<String, String>> options = const [],
+  }) =>
+      MobileLearningExercise.fromMap({
+        'id': id,
+        'lesson_id': 'lesson-1',
+        'exercise_order': 1,
+        'exercise_type': type,
+        'prompt': 'Practice question',
+        'options': options,
+        'explanation': '',
+        'points': 1,
+      });
+
+  testWidgets('multiple-choice and true/false render selectable options',
+      (WidgetTester tester) async {
+    final selected = <String>[];
+    final cases = [
+      (
+        exercise: exercise(
+          id: 'mcq',
+          type: 'multiple_choice',
+          options: [
+            {'id': 'a', 'label': 'Choice A'},
+            {'id': 'b', 'label': 'Choice B'},
+          ],
+        ),
+        expected: 'Choice B',
+        answer: 'b',
+      ),
+      (
+        exercise: exercise(
+          id: 'tf',
+          type: 'true_false',
+          options: [
+            {'id': 'true', 'label': 'True'},
+            {'id': 'false', 'label': 'False'},
+          ],
+        ),
+        expected: 'False',
+        answer: 'false',
+      ),
+      (
+        exercise: exercise(
+          id: 'listening',
+          type: 'listening',
+          options: [
+            {'id': 'word-a', 'label': 'Meaning A'},
+            {'id': 'word-b', 'label': 'Meaning B'},
+          ],
+        ),
+        expected: 'Meaning B',
+        answer: 'word-b',
+      ),
+    ];
+
+    for (final item in cases) {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: LearningExerciseCard(
+            exercise: item.exercise,
+            selectedId: null,
+            enabled: true,
+            onSelected: selected.add,
+          ),
+        ),
+      ));
+      expect(find.text(item.expected), findsOneWidget);
+      await tester.tap(find.text(item.expected));
+      await tester.pump();
+      expect(selected.last, item.answer);
+    }
+  });
+
+  testWidgets('fill-in-the-blank and short-answer accept typed responses',
+      (WidgetTester tester) async {
+    final selected = <String>[];
+    for (final item in [
+      (type: 'fill_blank', label: 'Your answer', answer: 'Lukenye'),
+      (type: 'short_answer', label: 'Write your answer', answer: 'A full response'),
+    ]) {
+      final itemExercise = exercise(id: item.type, type: item.type);
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: LearningExerciseCard(
+            exercise: itemExercise,
+            selectedId: null,
+            enabled: true,
+            onSelected: selected.add,
+          ),
+        ),
+      ));
+      expect(find.text(item.label), findsOneWidget);
+      await tester.enterText(
+        find.byKey(ValueKey('answer-${item.type}')),
+        item.answer,
+      );
+      expect(selected.last, item.answer);
+    }
+  });
+
+  testWidgets('exercise card displays server grading feedback and explanation',
+      (WidgetTester tester) async {
+    final itemExercise = exercise(
+      id: 'feedback',
+      type: 'true_false',
+      options: [
+        {'id': 'true', 'label': 'True'},
+        {'id': 'false', 'label': 'False'},
+      ],
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: LearningExerciseCard(
+          exercise: itemExercise,
+          selectedId: 'true',
+          enabled: false,
+          onSelected: (_) {},
+          feedback: {
+            'correct': false,
+            'explanation': 'Review the lesson before trying again.',
+          },
+        ),
+      ),
+    ));
+
+    expect(find.text('Incorrect'), findsOneWidget);
+    expect(find.text('Review the lesson before trying again.'), findsOneWidget);
+    final radio = tester.widget<RadioListTile<String>>(
+      find.widgetWithText(RadioListTile<String>, 'True'),
+    );
+    expect(radio.onChanged, isNull);
+  });
+
+  testWidgets('sentence construction builds an answer from word choices',
+      (WidgetTester tester) async {
+    final selected = <String>[];
+    final itemExercise = exercise(
+      id: 'sentence',
+      type: 'sentence_construction',
+      options: [
+        {'id': 'we', 'label': 'We'},
+        {'id': 'learn', 'label': 'learn'},
+        {'id': 'together', 'label': 'together'},
+      ],
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: LearningExerciseCard(
+          exercise: itemExercise,
+          selectedId: null,
+          enabled: true,
+          onSelected: selected.add,
+        ),
+      ),
+    ));
+
+    for (final word in ['We', 'learn', 'together']) {
+      await tester.tap(find.widgetWithText(ActionChip, word));
+      await tester.pump();
+    }
+    expect(selected.last, 'We learn together');
+    expect(find.text('We learn together'), findsOneWidget);
+  });
+
+  test('listening submission requires playable lesson audio', () {
+    final listening = exercise(
+      id: 'listening',
+      type: 'listening',
+      options: [
+        {'id': 'hello', 'label': 'Hello'},
+        {'id': 'goodbye', 'label': 'Goodbye'},
+      ],
+    );
+    expect(
+      LearningRepository.canSubmitExercises([listening], []),
+      isFalse,
+    );
+    expect(
+      LearningRepository.canSubmitExercises([listening], [
+        {'type': 'audio', 'storage_path': 'approved/lesson-audio.mp3'},
+      ], audioAvailable: false),
+      isFalse,
+    );
+    expect(
+      LearningRepository.canSubmitExercises([listening], [
+        {'type': 'audio', 'audio_url': 'https://cdn.example.org/audio.mp3'},
+      ], audioAvailable: true),
+      isTrue,
+    );
+    expect(
+      LearningRepository.canSubmitExercises([listening], [
+        {'type': 'audio', 'audio_url': 'http://cdn.example.org/audio.mp3'},
+      ], audioAvailable: false),
+      isFalse,
+    );
+  });
+
+  test('sentence construction answers normalize case and whitespace', () {
+    expect(
+      LearningRepository.normalizeSentenceConstructionAnswer('  We   LEARN together  '),
+      'we learn together',
+    );
+  });
+
+  test('sentence construction is a supported exercise format', () {
+    final sentence = exercise(
+      id: 'sentence',
+      type: 'sentence_construction',
+      options: [
+        {'id': 'we', 'label': 'We'},
+        {'id': 'learn', 'label': 'learn'},
+      ],
+    );
+    expect(
+      LearningRepository.canSubmitExercises([sentence], []),
+      isTrue,
     );
   });
 
