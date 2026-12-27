@@ -27,40 +27,34 @@ class _AdminGroupRequestsPageState extends State<AdminGroupRequestsPage> {
   Future<void> _review(Map<String, dynamic> request, {required bool approve}) async {
     if (_busy) return;
     final db = Supabase.instance.client;
-    final admin = db.auth.currentUser;
-    if (admin == null) return;
+    if (db.auth.currentUser == null) return;
     setState(() => _busy = true);
     try {
-      if (approve) {
-        final existing = await db.from('community_group_members')
-            .select('user_id')
-            .eq('group_id', request['group_id'])
-            .eq('user_id', request['user_id'])
-            .maybeSingle();
-        if (existing == null) {
-          await db.from('community_group_members').insert({
-            'group_id': request['group_id'],
-            'user_id': request['user_id'],
-            'member_role': 'member',
-            'added_by': admin.id,
-          });
-        }
-      }
-      await db.from('community_group_join_requests').update({
-        'status': approve ? 'approved' : 'declined',
-        'reviewed_by': admin.id,
-        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', request['id']).eq('status', 'pending');
+      // The database function locks the request and performs membership creation
+      // plus status transition in one transaction. A partial approval is impossible.
+      await db.rpc('admin_review_community_group_join_request', params: {
+        'p_request_id': request['id'],
+        'p_approve': approve,
+      });
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(approve ? 'Member added to the group.' : 'Join request declined.'),
       ));
       _refresh();
+    } on PostgrestException catch (error) {
+      if (!mounted) return;
+      final message = error.message.contains('already been reviewed')
+          ? 'This request has already been reviewed. Refresh the list.'
+          : error.message.contains('Administrator access required')
+              ? 'Your account does not have administrator permission.'
+              : 'Could not review this request. Please retry.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      _refresh();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Could not review this request. Check admin permissions and group membership.'),
+          content: Text('Could not review this request. Check your connection and retry.'),
         ));
         _refresh();
       }
