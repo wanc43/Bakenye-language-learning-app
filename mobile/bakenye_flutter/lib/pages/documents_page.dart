@@ -643,7 +643,7 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
               color: Colors.white,
               child: SingleChildScrollView(
                 child: SelectableText(_wordText ?? '',
-                  style: const TextStyle(color: Color(0xFF202124), fontSize: _textSize, height: 1.65)),
+                  style: TextStyle(color: const Color(0xFF202124), fontSize: _textSize, height: 1.65)),
               ),
             ),
           )),
