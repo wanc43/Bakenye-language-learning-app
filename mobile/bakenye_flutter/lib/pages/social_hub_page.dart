@@ -315,12 +315,13 @@ class _SocialListState extends State<_SocialList> {
       if (destination != null && widget.onOpenSection != null) {
         Navigator.of(context).pop();
         widget.onOpenSection!(destination);
-      } else {
-        await Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => _SocialNotificationDetail(item: row),
-        ));
+        return;
       }
-      await refresh();
+
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => _SocialNotificationDetail(item: row),
+      ));
+      if (mounted) await refresh();
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open this notification.')));
     }
