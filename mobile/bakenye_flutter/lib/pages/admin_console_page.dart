@@ -377,12 +377,12 @@ class _AdminConsolePageState extends State<AdminConsolePage>
         _refresh();
       } catch (_) {
         if (audioPath != null) {
-          try { await Supabase.instance.client.storage.from('voice-notes').remove([audioPath]); } catch (_) {}
+          try { await Supabase.instance.client.storage.from('voice-notes').remove([audioPath!]); } catch (_) {}
         }
         _message('Publishing failed. Check the fields and your admin permissions.');
       }
     } else if (audioPath != null) {
-      try { await Supabase.instance.client.storage.from('voice-notes').remove([audioPath]); } catch (_) {}
+      try { await Supabase.instance.client.storage.from('voice-notes').remove([audioPath!]); } catch (_) {}
     }
 
     title.dispose();
