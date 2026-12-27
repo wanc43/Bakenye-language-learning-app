@@ -6,11 +6,6 @@ import 'package:bakenye/pages/social_hub_page.dart';
 void main() {
   testWidgets('guest sees adult-only community safety information and no social hub entry',
       (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const MaterialApp(
       home: CommunityPage(supabaseConfigured: false),
     ));
