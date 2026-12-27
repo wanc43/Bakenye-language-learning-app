@@ -63,19 +63,19 @@ class _SocialHubPageState extends State<SocialHubPage> {
             Expanded(child: Text(avatarFileName ?? (profile!['avatar_path'] == null ? 'No profile picture' : 'Profile picture saved'))),
             TextButton.icon(
               onPressed: () async {
-                final picked = await FilePicker.platform.pickFiles(
+                final picked = await FilePicker.pickFile(
                   type: FileType.custom,
                   allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp'],
                   withData: true,
                 );
-                if (picked != null && picked.files.single.size > 5 * 1024 * 1024) {
+                if (picked != null && picked.size > 5 * 1024 * 1024) {
                   update(() => validation = 'Choose an image smaller than 5 MB.');
                   return;
                 }
-                if (picked != null && picked.files.single.bytes != null) {
+                if (picked != null && picked.bytes != null) {
                   update(() {
                     avatarBytes = picked.files.single.bytes;
-                    avatarFileName = picked.files.single.name;
+                    avatarFileName = picked.name;
                     validation = null;
                   });
                 }
