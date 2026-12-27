@@ -56,11 +56,9 @@ class _SocialHubPageState extends State<SocialHubPage> {
         title: const Text('Edit member profile'),
         content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
-            CircleAvatar(
-              radius: 28,
-              backgroundImage: avatarBytes == null ? null : MemoryImage(avatarBytes!),
-              child: avatarBytes == null ? const Icon(Icons.person_outline) : null,
-            ),
+            avatarBytes == null
+                ? MemberAvatar(path: profile!['avatar_path']?.toString(), radius: 28)
+                : CircleAvatar(radius: 28, backgroundImage: MemoryImage(avatarBytes!)),
             const SizedBox(width: 12),
             Expanded(child: Text(avatarFileName ?? (profile!['avatar_path'] == null ? 'No profile picture' : 'Profile picture saved'))),
             TextButton.icon(
@@ -120,12 +118,13 @@ class _SocialHubPageState extends State<SocialHubPage> {
             'webp' => 'image/webp',
             _ => throw StateError('Unsupported image format'),
           };
-          avatarPath = '$uid/${DateTime.now().microsecondsSinceEpoch}.$extension';
+          final newAvatarPath = '$uid/${DateTime.now().microsecondsSinceEpoch}.$extension';
           await db.storage.from('member-avatars').uploadBinary(
-            avatarPath,
+            newAvatarPath,
             avatarBytes!,
             fileOptions: FileOptions(contentType: contentType),
           );
+          avatarPath = newAvatarPath;
         }
         await db.from('member_profiles').update({
           'display_name': name.text.trim(), 'username': username.text.trim().toLowerCase(),
