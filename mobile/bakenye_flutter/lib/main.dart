@@ -939,7 +939,7 @@ class _HeritageCollectionCard extends StatelessWidget {
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(icon, color: accent),
+            child: Icon(icon, color: Theme.of(context).colorScheme.primary),
           ),
           title: Text(
             title,
@@ -1035,7 +1035,7 @@ class _FeatureCard extends StatelessWidget {
                 color: style.surface(Theme.of(context).brightness),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(icon, color: Theme.of(context).colorScheme.primary),
+              child: Icon(icon, color: accent),
             ),
             const SizedBox(width: 14),
             Expanded(
