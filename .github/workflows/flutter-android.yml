@@ -65,6 +65,14 @@ jobs:
               if permission not in text:
                   text = text.replace('<application', permission + '\n    <application', 1)
           path.write_text(text)
+
+          # record_android requires Android API 23 or newer.
+          gradle_path = Path('android/app/build.gradle.kts')
+          gradle = gradle_path.read_text()
+          gradle = gradle.replace('minSdk = flutter.minSdkVersion', 'minSdk = 23')
+          if 'minSdk = 23' not in gradle:
+              raise SystemExit('Could not set Android minSdk to 23 for microphone recording.')
+          gradle_path.write_text(gradle)
           PY
 
       - name: Audit Android application identity and version
@@ -82,7 +90,9 @@ jobs:
           application_id = re.search(r'applicationId\s*=\s*"([^"]+)"', gradle)
           if not application_id or application_id.group(1) != "org.bakenye.bakenye":
               raise SystemExit("Unexpected Android application ID; expected org.bakenye.bakenye.")
-          print(f"Android identity verified: org.bakenye.bakenye, version {version.group(1)}")
+          if "minSdk = 23" not in gradle:
+              raise SystemExit("Android minSdk must be 23 or newer for microphone recording.")
+          print(f"Android identity verified: org.bakenye.bakenye, version {version.group(1)}, minSdk 23")
           PY
 
       - name: Install dependencies
