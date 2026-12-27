@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -70,14 +72,69 @@ class BakenyeApp extends StatefulWidget {
   State<BakenyeApp> createState() => _BakenyeAppState();
 }
 
-class _BakenyeAppState extends State<BakenyeApp> {
+class _BakenyeAppState extends State<BakenyeApp> with WidgetsBindingObserver {
+  Timer? _presenceTimer;
+  StreamSubscription<AuthState>? _authSubscription;
   static const _themePreferenceKey = 'bakenye_theme_mode';
   ThemeMode _themeMode = ThemeMode.light;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _restoreThemePreference();
+    if (widget.supabaseConfigured) {
+      final client = Supabase.instance.client;
+      _authSubscription = client.auth.onAuthStateChange.listen((state) {
+        if (state.session != null) {
+          _startPresence();
+        } else {
+          _stopPresence();
+        }
+      });
+      if (client.auth.currentUser != null) _startPresence();
+    }
+  }
+
+  @override
+  void dispose() {
+    _stopPresence();
+    _authSubscription?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.supabaseConfigured &&
+        Supabase.instance.client.auth.currentUser != null) {
+      _startPresence();
+    } else {
+      _stopPresence();
+    }
+  }
+
+  void _startPresence() {
+    _presenceTimer?.cancel();
+    _markOnline();
+    _presenceTimer = Timer.periodic(const Duration(minutes: 1), (_) => _markOnline());
+  }
+
+  void _stopPresence() {
+    _presenceTimer?.cancel();
+    _presenceTimer = null;
+  }
+
+  Future<void> _markOnline() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      await Supabase.instance.client.from('member_profiles').update({
+        'last_seen_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('user_id', user.id);
+    } catch (_) {
+      // Presence is best-effort and must never interrupt the rest of the app.
+    }
   }
 
   Future<void> _restoreThemePreference() async {
