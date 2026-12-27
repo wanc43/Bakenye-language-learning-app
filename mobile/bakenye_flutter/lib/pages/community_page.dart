@@ -77,7 +77,7 @@ class _CommunityPageState extends State<CommunityPage> {
           TextField(controller: body, minLines: 4, maxLines: 7, maxLength: 4000,
             onChanged: (_) => setDialogState(() {}),
             decoration: const InputDecoration(labelText: 'Your post')),
-          const Text('Posts are reviewed before publication. Do not share phone numbers, addresses or private information. Direct messages are not available.',
+          const Text('Posts are reviewed before publication. Member connections require consent. Do not share phone numbers, addresses or private information.',
             style: TextStyle(fontSize: 12, height: 1.4)),
         ]))),
         actions: [
