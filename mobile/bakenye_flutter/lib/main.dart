@@ -129,9 +129,10 @@ class _BakenyeAppState extends State<BakenyeApp> with WidgetsBindingObserver {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
     try {
-      await Supabase.instance.client.from('member_profiles').update({
+      await Supabase.instance.client.from('member_presence').upsert({
+        'user_id': user.id,
         'last_seen_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('user_id', user.id);
+      }, onConflict: 'user_id');
     } catch (_) {
       // Presence is best-effort and must never interrupt the rest of the app.
     }
