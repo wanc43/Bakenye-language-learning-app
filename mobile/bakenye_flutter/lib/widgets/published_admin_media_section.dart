@@ -1,7 +1,6 @@
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:video_player/video_player.dart';
+import '../pages/media_viewer_page.dart';
 
 class PublishedAdminMediaSection extends StatelessWidget {
   const PublishedAdminMediaSection({super.key, required this.area, this.targetRecordId});
@@ -76,68 +75,15 @@ class _PublishedMediaTile extends StatelessWidget {
         subtitle: Text(item['description']?.toString() ?? ''),
         trailing: snapshot.hasData ? IconButton(
           tooltip: 'Preview media', icon: const Icon(Icons.play_arrow_rounded),
-          onPressed: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
-            title: Text(item['title'].toString()),
-            content: SizedBox(width: 520, child: _PublishedMediaPreview(url: snapshot.data!, type: type)),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => MediaViewerPage(url: snapshot.data!, type: type,
+              title: item['title'].toString()),
           )),
         ) : const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
       ));
     },
   );
 }
-
-class _PublishedMediaPreview extends StatefulWidget {
-  const _PublishedMediaPreview({required this.url, required this.type});
-  final String url;
-  final String type;
-  @override
-  State<_PublishedMediaPreview> createState() => _PublishedMediaPreviewState();
-}
-
-class _PublishedMediaPreviewState extends State<_PublishedMediaPreview> {
-  VideoPlayerController? video;
-  final audio = AudioPlayer();
-  bool playing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.type == 'video') {
-      video = VideoPlayerController.networkUrl(Uri.parse(widget.url))
-        ..initialize().then((_) { if (mounted) setState(() {}); });
-    }
-    audio.onPlayerStateChanged.listen((state) {
-      if (mounted) setState(() => playing = state == PlayerState.playing);
-    });
-  }
-
-  @override
-  void dispose() { video?.dispose(); audio.dispose(); super.dispose(); }
-
-  @override
-  Widget build(BuildContext context) {
-    if (widget.type == 'image') return Image.network(widget.url, fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => const Text('Image unavailable.'));
-    if (widget.type == 'video') {
-      if (video == null || !video!.value.isInitialized) {
-        return const SizedBox(height: 120, child: Center(child: CircularProgressIndicator()));
-      }
-      return Column(mainAxisSize: MainAxisSize.min, children: [
-        AspectRatio(aspectRatio: video!.value.aspectRatio, child: VideoPlayer(video!)),
-        IconButton(onPressed: () => setState(() =>
-            video!.value.isPlaying ? video!.pause() : video!.play()),
-            icon: Icon(video!.value.isPlaying ? Icons.pause : Icons.play_arrow)),
-      ]);
-    }
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      IconButton(onPressed: () async {
-        if (playing) { await audio.pause(); } else { await audio.play(UrlSource(widget.url)); }
-      }, icon: Icon(playing ? Icons.pause_circle : Icons.play_circle)),
-      const Text('Audio recording'),
-    ]);
-  }
-}
-
 
 /// Opens the exact published asset from an in-app notification.
 class PublishedAdminMediaPage extends StatefulWidget {

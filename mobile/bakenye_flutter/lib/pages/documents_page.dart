@@ -529,7 +529,9 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
   PdfControllerPinch? _pdfPinchController;
   File? _temporaryPdf;
   String? _wordText;
-  late final Future<void> _ready;
+  late Future<void> _ready;
+  double _textSize = 16;
+  bool _closed = false;
 
   bool get _isPdf => widget.document['mime_type'] == 'application/pdf';
 
@@ -544,10 +546,15 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
         .from(widget.bucket)
         .download(widget.document['storage_path'] as String);
     if (_isPdf) {
+      if (_closed) return;
       final temporaryDirectory = await getTemporaryDirectory();
-      final id = widget.document['id'].toString().replaceAll('-', '');
+      final id = '${widget.document['id']}_${DateTime.now().microsecondsSinceEpoch}'.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
       _temporaryPdf = File(temporaryDirectory.path + Platform.pathSeparator + 'bakenye_' + id + '.pdf');
       await _temporaryPdf!.writeAsBytes(bytes, flush: true);
+      if (_closed) {
+        try { await _temporaryPdf!.delete(); } catch (_) {}
+        return;
+      }
       final pdf = PdfDocument.openFile(_temporaryPdf!.path);
       if (Platform.isWindows) {
         _pdfController = PdfController(document: pdf);
@@ -561,24 +568,40 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
 
   @override
   void dispose() {
+    _closed = true;
     _pdfController?.dispose();
     _pdfPinchController?.dispose();
     final file = _temporaryPdf;
-    if (file != null) unawaited(file.delete());
+    if (file != null) unawaited(_deleteTemporary(file));
     super.dispose();
+  }
+
+  Future<void> _deleteTemporary(File file) async {
+    try { if (await file.exists()) await file.delete(); } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(documentTitle, maxLines: 1, overflow: TextOverflow.ellipsis)),
+    appBar: AppBar(title: Text(documentTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+      actions: [
+        if (!_isPdf) ...[
+          IconButton(tooltip: 'Smaller text', onPressed: _textSize <= 12 ? null :
+            () => setState(() => _textSize -= 2), icon: const Icon(Icons.text_decrease)),
+          IconButton(tooltip: 'Larger text', onPressed: _textSize >= 30 ? null :
+            () => setState(() => _textSize += 2), icon: const Icon(Icons.text_increase)),
+        ],
+      ]),
     backgroundColor: _isPdf ? const Color(0xFF5E6670) : Theme.of(context).scaffoldBackgroundColor,
     body: FutureBuilder<void>(
       future: _ready,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return const Center(child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('This document could not be opened. Check your connection and try again.', textAlign: TextAlign.center),
+        if (snapshot.hasError) return Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('This document could not be opened. Check your connection or file format.', textAlign: TextAlign.center),
+            TextButton(onPressed: () => setState(() => _ready = _prepareDocument()), child: const Text('Retry')),
+          ]),
         ));
         if (_isPdf) {
           return Column(children: [
@@ -620,7 +643,7 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
               color: Colors.white,
               child: SingleChildScrollView(
                 child: SelectableText(_wordText ?? '',
-                  style: const TextStyle(color: Color(0xFF202124), fontSize: 16, height: 1.65)),
+                  style: const TextStyle(color: Color(0xFF202124), fontSize: _textSize, height: 1.65)),
               ),
             ),
           )),
