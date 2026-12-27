@@ -23,11 +23,13 @@ class VoiceNoteComposer extends StatefulWidget {
     required this.onUploaded,
     this.bucket = 'voice-notes',
     this.maxDuration = voiceNoteMaximumDuration,
+    this.onUploadingChanged,
   });
 
   final Future<void> Function(String storagePath, int durationMs) onUploaded;
   final String bucket;
   final Duration maxDuration;
+  final ValueChanged<bool>? onUploadingChanged;
 
   @override
   State<VoiceNoteComposer> createState() => _VoiceNoteComposerState();
@@ -167,6 +169,7 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
     final user = Supabase.instance.client.auth.currentUser;
     if (path == null || user == null || _uploading) return;
     setState(() { _uploading = true; _error = null; });
+    widget.onUploadingChanged?.call(true);
     String? uploadedStoragePath;
     try {
       final extension = path.split('.').last.toLowerCase();
@@ -199,6 +202,7 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
       if (mounted) setState(() => _error = 'Upload failed. Your recording is still available to retry.');
     } finally {
       if (mounted) setState(() => _uploading = false);
+      widget.onUploadingChanged?.call(false);
     }
   }
 
