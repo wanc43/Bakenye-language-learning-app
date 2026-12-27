@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:window_manager/window_manager.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
@@ -141,7 +144,7 @@ class _VideosPageState extends State<VideosPage> {
     final accepted = await showDialog<bool>(context: context, builder: (dialogContext) =>
       StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         title: const Text('Submit community clips'),
-        content: SizedBox(width: 440, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: title, maxLength: 120, onChanged: (_) => setDialogState(() {}),
             decoration: const InputDecoration(labelText: 'Submission title')),
           TextField(controller: caption, maxLength: 1200, maxLines: 3,
@@ -511,98 +514,148 @@ class _VideoClipState extends State<_VideoClip> with WidgetsBindingObserver {
 }
 
 
-class _FullscreenVideoPage extends StatelessWidget {
+class _FullscreenVideoPage extends StatefulWidget {
   const _FullscreenVideoPage({required this.controller});
 
   final VideoPlayerController controller;
 
   @override
+  State<_FullscreenVideoPage> createState() => _FullscreenVideoPageState();
+}
+
+class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _enterFullscreen());
+  }
+
+  Future<void> _enterFullscreen() async {
+    try {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+        await windowManager.setFullScreen(true);
+      } else if (!kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS)) {
+        await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _exitFullscreen() async {
+    try {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+        await windowManager.setFullScreen(false);
+      } else {
+        await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _exitFullscreen();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(
-          backgroundColor: Colors.black,
-          foregroundColor: Colors.white,
-          title: const Text('Bakenye video'),
-        ),
-        body: SafeArea(
-          child: Center(
-            child: ValueListenableBuilder<VideoPlayerValue>(
-              valueListenable: controller,
-              builder: (context, value, _) => Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (value.isInitialized)
-                    AspectRatio(
-                      aspectRatio: value.aspectRatio,
-                      child: VideoPlayer(controller),
-                    )
-                  else
-                    const CircularProgressIndicator(),
-                  const SizedBox(height: 18),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: VideoProgressIndicator(
-                      controller,
-                      allowScrubbing: true,
-                      colors: const VideoProgressColors(
-                        playedColor: Colors.white,
-                        bufferedColor: Colors.white54,
-                        backgroundColor: Colors.white24,
-                      ),
+    backgroundColor: Colors.black,
+    appBar: AppBar(
+      backgroundColor: Colors.black,
+      foregroundColor: Colors.white,
+      title: const Text('Bakenye video'),
+    ),
+    body: SafeArea(
+      child: ValueListenableBuilder<VideoPlayerValue>(
+        valueListenable: widget.controller,
+        builder: (context, value, _) => LayoutBuilder(
+          builder: (context, constraints) {
+            final ratio = value.aspectRatio > 0 ? value.aspectRatio : 16 / 9;
+            final controlsHeight = 150.0;
+            final availableHeight = (constraints.maxHeight - controlsHeight).clamp(80.0, constraints.maxHeight);
+            final videoWidth = constraints.maxWidth < availableHeight * ratio
+                ? constraints.maxWidth
+                : availableHeight * ratio;
+            final videoHeight = videoWidth / ratio;
+            return Column(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: value.isInitialized
+                        ? SizedBox(
+                            width: videoWidth,
+                            height: videoHeight,
+                            child: VideoPlayer(widget.controller),
+                          )
+                        : const CircularProgressIndicator(),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: VideoProgressIndicator(
+                    widget.controller,
+                    allowScrubbing: true,
+                    colors: const VideoProgressColors(
+                      playedColor: Colors.white,
+                      bufferedColor: Colors.white54,
+                      backgroundColor: Colors.white24,
                     ),
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        color: Colors.white,
-                        tooltip: 'Back 10 seconds',
-                        onPressed: () {
-                          final target = value.position - const Duration(seconds: 10);
-                          controller.seekTo(target < Duration.zero ? Duration.zero : target);
-                        },
-                        icon: const Icon(Icons.replay_10_rounded),
-                      ),
-                      IconButton(
-                        color: Colors.white,
-                        tooltip: value.isPlaying ? 'Pause' : 'Play',
-                        onPressed: () => value.isPlaying
-                            ? controller.pause()
-                            : controller.play(),
-                        icon: Icon(
-                          value.isPlaying
-                              ? Icons.pause_circle_filled_rounded
-                              : Icons.play_circle_fill_rounded,
-                          size: 42,
-                        ),
-                      ),
-                      IconButton(
-                        color: Colors.white,
-                        tooltip: 'Forward 10 seconds',
-                        onPressed: () {
-                          final target = value.position + const Duration(seconds: 10);
-                          controller.seekTo(
-                            target > value.duration ? value.duration : target,
-                          );
-                        },
-                        icon: const Icon(Icons.forward_10_rounded),
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    color: Colors.white,
-                    tooltip: value.volume == 0 ? 'Unmute' : 'Mute',
-                    onPressed: () => controller.setVolume(value.volume == 0 ? 1 : 0),
-                    icon: Icon(
-                      value.volume == 0
-                          ? Icons.volume_off_rounded
-                          : Icons.volume_up_rounded,
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      color: Colors.white,
+                      tooltip: 'Back 10 seconds',
+                      onPressed: () {
+                        final target = value.position - const Duration(seconds: 10);
+                        widget.controller.seekTo(target < Duration.zero ? Duration.zero : target);
+                      },
+                      icon: const Icon(Icons.replay_10_rounded),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+                    IconButton(
+                      color: Colors.white,
+                      tooltip: value.isPlaying ? 'Pause' : 'Play',
+                      onPressed: () => value.isPlaying
+                          ? widget.controller.pause()
+                          : widget.controller.play(),
+                      icon: Icon(
+                        value.isPlaying
+                            ? Icons.pause_circle_filled_rounded
+                            : Icons.play_circle_fill_rounded,
+                        size: 42,
+                      ),
+                    ),
+                    IconButton(
+                      color: Colors.white,
+                      tooltip: 'Forward 10 seconds',
+                      onPressed: () {
+                        final target = value.position + const Duration(seconds: 10);
+                        widget.controller.seekTo(
+                          target > value.duration ? value.duration : target,
+                        );
+                      },
+                      icon: const Icon(Icons.forward_10_rounded),
+                    ),
+                    IconButton(
+                      color: Colors.white,
+                      tooltip: value.volume == 0 ? 'Unmute' : 'Mute',
+                      onPressed: () => widget.controller.setVolume(value.volume == 0 ? 1 : 0),
+                      icon: Icon(
+                        value.volume == 0
+                            ? Icons.volume_off_rounded
+                            : Icons.volume_up_rounded,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
-      );
+      ),
+    ),
+  );
 }
