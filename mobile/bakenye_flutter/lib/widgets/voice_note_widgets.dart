@@ -159,11 +159,13 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
     final user = Supabase.instance.client.auth.currentUser;
     if (path == null || user == null || _uploading) return;
     setState(() { _uploading = true; _error = null; });
+    String? uploadedStoragePath;
     try {
       final extension = path.split('.').last.toLowerCase();
       final storagePath = '${user.id}/${DateTime.now().microsecondsSinceEpoch}.$extension';
       final bytes = await File(path).readAsBytes();
       if (bytes.isEmpty) throw StateError('Empty voice note');
+      uploadedStoragePath = storagePath;
       await Supabase.instance.client.storage.from(widget.bucket).uploadBinary(
         storagePath,
         bytes,
@@ -181,6 +183,9 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
         _previewing = false;
       });
     } catch (_) {
+      if (uploadedStoragePath != null) {
+        try { await Supabase.instance.client.storage.from(widget.bucket).remove([uploadedStoragePath]); } catch (_) {}
+      }
       if (mounted) setState(() => _error = 'Upload failed. Your recording is still available to retry.');
     } finally {
       if (mounted) setState(() => _uploading = false);
