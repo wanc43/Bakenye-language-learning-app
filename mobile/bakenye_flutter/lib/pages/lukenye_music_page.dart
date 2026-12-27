@@ -54,7 +54,7 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
     final results = await Future.wait([
       client
           .from('lukenye_music_tracks')
-          .select('id, title, artist, cultural_context, audio_url, duration_seconds')
+          .select('id, title, artist, album, cover_image_url, audio_storage_path, cover_storage_path, cultural_context, audio_url, duration_seconds')
           .eq('is_published', true)
           .order('created_at', ascending: false),
       client
@@ -67,11 +67,23 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
     final rows = results[0];
     final placeholders = results[1];
     final tracks = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    for (final track in tracks) {
+      final audioPath = track['audio_storage_path']?.toString();
+      if (audioPath != null && audioPath.isNotEmpty) {
+        track['audio_url'] = await client.storage.from('lukenye-music').createSignedUrl(audioPath, 3600);
+      }
+      final coverPath = track['cover_storage_path']?.toString();
+      if (coverPath != null && coverPath.isNotEmpty) {
+        track['cover_image_url'] = await client.storage.from('lukenye-music').createSignedUrl(coverPath, 3600);
+      }
+    }
     for (final row in placeholders) {
       tracks.add({
         'id': row['id'],
         'title': row['title'],
         'artist': 'Demo placeholder',
+        'album': '',
+        'cover_image_url': null,
         'cultural_context': row['description'],
         'audio_url': row['media_url'],
         'duration_seconds': row['duration_seconds'],
@@ -186,21 +198,14 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
                     elevation: 0,
                     margin: const EdgeInsets.only(bottom: 10),
                     child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        child: Icon(
-                          _playingId == track['id'] &&
-                                  _playerState == PlayerState.playing
-                              ? Icons.equalizer_rounded
-                              : Icons.music_note_rounded,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
+                      leading: _MusicCover(url: track['cover_image_url']?.toString()),
                       title: Text(track['title'] as String,
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text([
                         if ((track['artist'] as String?)?.isNotEmpty ?? false)
                           track['artist'] as String,
+                        if ((track['album'] as String?)?.isNotEmpty ?? false)
+                          track['album'] as String,
                         if ((track['cultural_context'] as String?)?.isNotEmpty ?? false)
                           track['cultural_context'] as String,
                       ].join('\n')),
@@ -282,4 +287,33 @@ class _MusicMessage extends StatelessWidget {
           ),
         ),
       );
+}
+
+
+class _MusicCover extends StatelessWidget {
+  const _MusicCover({required this.url});
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = url?.trim() ?? '';
+    if (value.startsWith('https://')) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.network(
+          value,
+          width: 54,
+          height: 54,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _fallback(context),
+        ),
+      );
+    }
+    return _fallback(context);
+  }
+
+  Widget _fallback(BuildContext context) => CircleAvatar(
+    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+    child: Icon(Icons.music_note_rounded, color: Theme.of(context).colorScheme.primary),
+  );
 }

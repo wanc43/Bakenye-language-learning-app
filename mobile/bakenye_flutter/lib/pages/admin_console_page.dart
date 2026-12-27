@@ -8,6 +8,7 @@ import 'package:video_player/video_player.dart';
 import 'documents_page.dart';
 import 'admin_media_manager_page.dart';
 import 'admin_learning_studio_page.dart';
+import 'admin_music_manager_page.dart';
 
 class AdminConsolePage extends StatefulWidget {
   const AdminConsolePage({super.key});
@@ -18,7 +19,7 @@ class AdminConsolePage extends StatefulWidget {
 
 class _AdminConsolePageState extends State<AdminConsolePage>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 6, vsync: this);
+  late final TabController _tabs = TabController(length: 7, vsync: this);
   late Future<_AdminData> _data = _load();
 
   @override
@@ -404,6 +405,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             Tab(text: 'Videos', icon: Icon(Icons.video_library_outlined)),
             Tab(text: 'Documents', icon: Icon(Icons.description_outlined)),
             Tab(text: 'Media', icon: Icon(Icons.perm_media_outlined)),
+            Tab(text: 'Music', icon: Icon(Icons.library_music_outlined)),
             Tab(text: 'Learning', icon: Icon(Icons.school_outlined)),
           ]),
         ),
@@ -413,6 +415,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
           _videoModerationTab(data),
           _documentModerationTab(data),
           const AdminMediaManagerPage(),
+          const AdminMusicManagerPage(),
           const AdminLearningStudioPage(),
         ]),
       );
