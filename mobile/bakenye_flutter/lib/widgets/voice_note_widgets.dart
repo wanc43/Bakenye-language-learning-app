@@ -37,6 +37,7 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
   final AudioRecorder _recorder = AudioRecorder();
   final AudioPlayer _previewPlayer = AudioPlayer();
   Timer? _ticker;
+  StreamSubscription<void>? _previewCompleteSubscription;
   String? _recordingPath;
   Duration _elapsed = Duration.zero;
   bool _recording = false;
@@ -45,8 +46,17 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _previewCompleteSubscription = _previewPlayer.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _previewing = false);
+    });
+  }
+
+  @override
   void dispose() {
     _ticker?.cancel();
+    _previewCompleteSubscription?.cancel();
     _recorder.dispose();
     _previewPlayer.dispose();
     final path = _recordingPath;
@@ -59,7 +69,7 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
   Future<void> _startRecording() async {
     setState(() => _error = null);
     try {
-      if (!await _recorder.hasPermission()) {
+      if (!Platform.isWindows && !(await _recorder.hasPermission())) {
         setState(() => _error = 'Microphone permission is required to record.');
         return;
       }
@@ -71,6 +81,7 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
           encoder: Platform.isWindows ? AudioEncoder.wav : AudioEncoder.aacLc,
           bitRate: 64000,
           sampleRate: 44100,
+          numChannels: 1,
         ),
         path: path,
       );
@@ -82,10 +93,9 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
       });
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted || !_recording) return;
-        if (_elapsed.inSeconds + 1 >= widget.maxDuration.inSeconds) {
+        setState(() => _elapsed += const Duration(seconds: 1));
+        if (_elapsed >= widget.maxDuration) {
           _stopRecording();
-        } else {
-          setState(() => _elapsed += const Duration(seconds: 1));
         }
       });
     } catch (_) {
@@ -139,9 +149,6 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
         await _previewPlayer.play(DeviceFileSource(path));
       }
       if (mounted) setState(() => _previewing = !_previewing);
-      _previewPlayer.onPlayerComplete.first.then((_) {
-        if (mounted) setState(() => _previewing = false);
-      });
     } catch (_) {
       if (mounted) setState(() => _error = 'Could not preview this recording.');
     }
@@ -347,7 +354,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
                 value: value,
                 min: 0,
                 max: maxMs.toDouble(),
-                onChanged: (next) async {
+                onChanged: _total == null ? null : (next) async {
                   final position = Duration(milliseconds: next.round());
                   await _player.seek(position);
                   if (mounted) setState(() => _position = position);
