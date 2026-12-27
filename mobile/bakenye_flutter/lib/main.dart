@@ -16,6 +16,7 @@ import 'pages/videos_page.dart';
 import 'pages/lukenye_music_page.dart';
 import 'pages/documents_page.dart';
 import 'pages/notifications_page.dart';
+import 'services/content_category_style.dart';
 
 const _supabaseUrl = String.fromEnvironment(
   'SUPABASE_URL',
@@ -276,16 +277,34 @@ class _BakenyeShellState extends State<BakenyeShell> {
     if (_visitedIndices.contains(8)) ProfilePage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
   ];
 
-  static const _destinations = <NavigationDestination>[
-    NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-    NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
-    NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
-    NavigationDestination(icon: Icon(Icons.video_library_outlined), selectedIcon: Icon(Icons.video_library_rounded), label: 'Videos'),
-    NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
-    NavigationDestination(icon: Icon(Icons.newspaper_outlined), selectedIcon: Icon(Icons.newspaper_rounded), label: 'News'),
-    NavigationDestination(icon: Icon(Icons.library_music_outlined), selectedIcon: Icon(Icons.library_music_rounded), label: 'Music'),
-    NavigationDestination(icon: Icon(Icons.folder_copy_outlined), selectedIcon: Icon(Icons.folder_copy_rounded), label: 'Archive'),
-    NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+  NavigationDestination _destination(
+    BuildContext context,
+    IconData icon,
+    IconData selectedIcon,
+    String label, {
+    BakenyeContentCategory? category,
+  }) {
+    final brightness = Theme.of(context).brightness;
+    final color = category == null
+        ? Theme.of(context).colorScheme.secondary
+        : BakenyeCategoryStyle.forCategory(category).foreground(brightness);
+    return NavigationDestination(
+      icon: Icon(icon, color: color),
+      selectedIcon: Icon(selectedIcon, color: color),
+      label: label,
+    );
+  }
+
+  List<NavigationDestination> _destinations(BuildContext context) => [
+    _destination(context, Icons.home_outlined, Icons.home_rounded, 'Home'),
+    _destination(context, Icons.school_outlined, Icons.school_rounded, 'Learn', category: BakenyeContentCategory.learn),
+    _destination(context, Icons.explore_outlined, Icons.explore_rounded, 'Explore', category: BakenyeContentCategory.explore),
+    _destination(context, Icons.video_library_outlined, Icons.video_library_rounded, 'Videos', category: BakenyeContentCategory.videos),
+    _destination(context, Icons.groups_outlined, Icons.groups_rounded, 'Community', category: BakenyeContentCategory.community),
+    _destination(context, Icons.newspaper_outlined, Icons.newspaper_rounded, 'News', category: BakenyeContentCategory.news),
+    _destination(context, Icons.library_music_outlined, Icons.library_music_rounded, 'Music', category: BakenyeContentCategory.music),
+    _destination(context, Icons.folder_copy_outlined, Icons.folder_copy_rounded, 'Archive', category: BakenyeContentCategory.archive),
+    _destination(context, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
   ];
 
   @override
@@ -330,7 +349,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
                 selectedIndex: _selectedIndex,
                 onDestinationSelected: _selectTab,
                 labelType: NavigationRailLabelType.all,
-                destinations: _destinations.map((destination) => NavigationRailDestination(
+                destinations: _destinations(context).map((destination) => NavigationRailDestination(
                   icon: destination.icon,
                   selectedIcon: destination.selectedIcon,
                   label: Text(destination.label),
@@ -347,12 +366,12 @@ class _BakenyeShellState extends State<BakenyeShell> {
           : NavigationBar(
               selectedIndex: (_mobileTabs.contains(_selectedIndex) ? _mobileTabs.indexOf(_selectedIndex) : 3),
               onDestinationSelected: (index) => _selectTab(_mobileTabs[index]),
-              destinations: const [
-                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-                NavigationDestination(icon: Icon(Icons.school_outlined), selectedIcon: Icon(Icons.school_rounded), label: 'Learn'),
-                NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore_rounded), label: 'Explore'),
-                NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Community'),
-                NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+              destinations: [
+                _destination(context, Icons.home_outlined, Icons.home_rounded, 'Home'),
+                _destination(context, Icons.school_outlined, Icons.school_rounded, 'Learn', category: BakenyeContentCategory.learn),
+                _destination(context, Icons.explore_outlined, Icons.explore_rounded, 'Explore', category: BakenyeContentCategory.explore),
+                _destination(context, Icons.groups_outlined, Icons.groups_rounded, 'Community', category: BakenyeContentCategory.community),
+                _destination(context, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
               ],
             ),
     );
@@ -920,7 +939,7 @@ class _HeritageCollectionCard extends StatelessWidget {
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(icon, color: Theme.of(context).colorScheme.primary),
+            child: Icon(icon, color: accent),
           ),
           title: Text(
             title,
@@ -993,6 +1012,11 @@ class _FeatureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final category = tag.toLowerCase() == 'learn'
+        ? BakenyeContentCategory.learn
+        : BakenyeContentCategory.explore;
+    final style = BakenyeCategoryStyle.forCategory(category);
+    final accent = style.foreground(Theme.of(context).brightness);
     return Card(
       elevation: 0,
       color: Theme.of(context).cardColor,
@@ -1008,7 +1032,7 @@ class _FeatureCard extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                color: style.surface(Theme.of(context).brightness),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(icon, color: Theme.of(context).colorScheme.primary),
@@ -1030,7 +1054,7 @@ class _FeatureCard extends StatelessWidget {
             const SizedBox(width: 8),
             Text(tag,
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: accent,
                   fontSize: 9,
                   fontWeight: FontWeight.bold,
                   letterSpacing: .5,
