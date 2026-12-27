@@ -107,7 +107,7 @@ class _MembersPageState extends State<MembersPage> {
       setState(() {
         _loading = false;
         _loadingMore = false;
-        _error = 'Members could not be loaded. Check your connection and retry.';
+        _error = reset ? 'Members could not be loaded. Check your connection and retry.' : null;
       });
     }
   }
@@ -286,13 +286,16 @@ class _MembersPageState extends State<MembersPage> {
             Text('@${member['username'] ?? 'member'}'),
             if ((member['bio'] ?? '').toString().trim().isNotEmpty)
               Text(member['bio'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
-            if (_isOnline(member))
-              const Padding(
-                padding: EdgeInsets.only(top: 5),
+            if (member['show_online_status'] == true)
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
                 child: Row(children: [
-                  _OnlineDot(),
-                  SizedBox(width: 5),
-                  Text('Online now', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  _OnlineDot(online: _isOnline(member)),
+                  const SizedBox(width: 5),
+                  Text(
+                    _isOnline(member) ? 'Online now' : 'Offline',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
                 ]),
               ),
           ],
@@ -472,12 +475,12 @@ class MemberProfilePage extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Center(child: Text('@${member['username'] ?? 'member'}', style: TextStyle(color: colors.onSurfaceVariant))),
-          if (_isOnline) ...[
+          if (member['show_online_status'] == true) ...[
             const SizedBox(height: 10),
-            const Center(child: Row(mainAxisSize: MainAxisSize.min, children: [
-              _OnlineDot(),
-              SizedBox(width: 6),
-              Text('Online now', style: TextStyle(fontWeight: FontWeight.w600)),
+            Center(child: Row(mainAxisSize: MainAxisSize.min, children: [
+              _OnlineDot(online: _isOnline),
+              const SizedBox(width: 6),
+              Text(_isOnline ? 'Online now' : 'Offline', style: const TextStyle(fontWeight: FontWeight.w600)),
             ])),
           ],
           const SizedBox(height: 22),
@@ -605,14 +608,16 @@ class _MemberAvatarState extends State<MemberAvatar> {
 }
 
 class _OnlineDot extends StatelessWidget {
-  const _OnlineDot();
+  const _OnlineDot({required this.online});
+
+  final bool online;
 
   @override
   Widget build(BuildContext context) => Container(
     width: 9,
     height: 9,
-    decoration: const BoxDecoration(
-      color: Color(0xFF22C55E),
+    decoration: BoxDecoration(
+      color: online ? const Color(0xFF22C55E) : Theme.of(context).colorScheme.outline,
       shape: BoxShape.circle,
     ),
   );
