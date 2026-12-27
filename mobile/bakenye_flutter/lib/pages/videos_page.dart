@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -554,7 +556,7 @@ class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
 
   @override
   void dispose() {
-    _exitFullscreen();
+    unawaited(_exitFullscreen());
     super.dispose();
   }
 
