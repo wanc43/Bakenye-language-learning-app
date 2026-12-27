@@ -14,7 +14,6 @@ class _MembersPageState extends State<MembersPage> {
   static const int _pageSize = 24;
   final TextEditingController _search = TextEditingController();
   final ScrollController _scroll = ScrollController();
-  final Map<String, Future<String?>> _avatarUrls = {};
   SupabaseClient get db => Supabase.instance.client;
   String get uid => db.auth.currentUser!.id;
 
@@ -54,16 +53,6 @@ class _MembersPageState extends State<MembersPage> {
   void _onScroll() {
     if (!_scroll.hasClients || _loading || _loadingMore || !_hasMore) return;
     if (_scroll.position.extentAfter < 420) _loadMore();
-  }
-
-  Future<String?> _avatarUrl(String path) {
-    return _avatarUrls.putIfAbsent(path, () async {
-      try {
-        return await db.storage.from('member-avatars').createSignedUrl(path, 3600);
-      } catch (_) {
-        return null;
-      }
-    });
   }
 
   Future<void> _load({required bool reset}) async {
