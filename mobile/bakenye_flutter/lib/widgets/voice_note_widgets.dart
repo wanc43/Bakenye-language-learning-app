@@ -40,6 +40,7 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
   StreamSubscription<void>? _previewCompleteSubscription;
   String? _recordingPath;
   Duration _elapsed = Duration.zero;
+  DateTime? _recordingStartedAt;
   bool _recording = false;
   bool _previewing = false;
   bool _uploading = false;
@@ -89,11 +90,12 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
       setState(() {
         _recordingPath = path;
         _elapsed = Duration.zero;
+        _recordingStartedAt = DateTime.now();
         _recording = true;
       });
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted || !_recording) return;
-        setState(() => _elapsed += const Duration(seconds: 1));
+        setState(() => _elapsed = DateTime.now().difference(_recordingStartedAt ?? DateTime.now()));
         if (_elapsed >= widget.maxDuration) {
           _stopRecording();
         }
@@ -105,6 +107,9 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
 
   Future<void> _stopRecording() async {
     _ticker?.cancel();
+    final startedAt = _recordingStartedAt;
+    final elapsed = startedAt == null ? _elapsed : DateTime.now().difference(startedAt);
+    _elapsed = elapsed > widget.maxDuration ? widget.maxDuration : elapsed;
     try {
       final path = await _recorder.stop();
       if (!mounted) return;
@@ -135,6 +140,7 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
       _previewing = false;
       _recordingPath = null;
       _elapsed = Duration.zero;
+      _recordingStartedAt = null;
       _error = null;
     });
   }
@@ -174,12 +180,14 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
           upsert: false,
         ),
       );
-      await widget.onUploaded(storagePath, _elapsed.inMilliseconds);
+      final durationMs = _elapsed.inMilliseconds.clamp(1, widget.maxDuration.inMilliseconds);
+      await widget.onUploaded(storagePath, durationMs);
       await _previewPlayer.stop();
       await File(path).delete().catchError((_) => File(path));
       if (mounted) setState(() {
         _recordingPath = null;
         _elapsed = Duration.zero;
+        _recordingStartedAt = null;
         _previewing = false;
       });
     } catch (_) {
