@@ -575,7 +575,9 @@ class _FullscreenVideoPageState extends State<_FullscreenVideoPage> {
           builder: (context, constraints) {
             final ratio = value.aspectRatio > 0 ? value.aspectRatio : 16 / 9;
             final controlsHeight = 150.0;
-            final availableHeight = (constraints.maxHeight - controlsHeight).clamp(80.0, constraints.maxHeight);
+            final availableHeight = (constraints.maxHeight - controlsHeight)
+                .clamp(80.0, constraints.maxHeight)
+                .toDouble();
             final videoWidth = constraints.maxWidth < availableHeight * ratio
                 ? constraints.maxWidth
                 : availableHeight * ratio;
