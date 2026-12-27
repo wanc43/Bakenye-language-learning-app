@@ -83,8 +83,8 @@ class _SocialHubPageState extends State<SocialHubPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (!signedIn) return const Center(child: Text('Sign in to access the adult community.'));
-    return DefaultTabController(length: 5, child: Column(children: [
+    if (!signedIn) return Scaffold(appBar: AppBar(title: const Text('Social Hub')), body: const Center(child: Text('Sign in to access the adult community.')));
+    return Scaffold(appBar: AppBar(title: const Text('Social Hub')), body: DefaultTabController(length: 5, child: Column(children: [
       ListTile(
         leading: const CircleAvatar(child: Icon(Icons.person_outline)),
         title: Text(profile?['display_name']?.toString() ?? 'Member profile'),
@@ -98,7 +98,7 @@ class _SocialHubPageState extends State<SocialHubPage> {
         _SocialList(kind: 'discover'), _SocialList(kind: 'messages'),
         _SocialList(kind: 'groups'), _SocialList(kind: 'notifications', onOpenSection: widget.onOpenSection), _SocialList(kind: 'blocked'),
       ])),
-    ]));
+    ])));
   }
 }
 
