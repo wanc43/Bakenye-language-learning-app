@@ -532,6 +532,10 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
   late final Future<void> _ready;
 
   bool get _isPdf => widget.document['mime_type'] == 'application/pdf';
+  bool get _isDocx => widget.document['mime_type'] ==
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  double _textScale = 1;
+  bool _fullscreen = false;
 
   @override
   void initState() {
@@ -540,14 +544,19 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
   }
 
   Future<void> _prepareDocument() async {
+    if (!_isPdf && !_isDocx) {
+      throw const FormatException('Unsupported document format.');
+    }
     final bytes = await Supabase.instance.client.storage
         .from(widget.bucket)
         .download(widget.document['storage_path'] as String);
     if (_isPdf) {
       final temporaryDirectory = await getTemporaryDirectory();
       final id = widget.document['id'].toString().replaceAll('-', '');
-      _temporaryPdf = File(temporaryDirectory.path + Platform.pathSeparator + 'bakenye_' + id + '.pdf');
+      if (!mounted) return;
+      _temporaryPdf = File(temporaryDirectory.path + Platform.pathSeparator + 'bakenye_' + id + '_' + DateTime.now().microsecondsSinceEpoch.toString() + '.pdf');
       await _temporaryPdf!.writeAsBytes(bytes, flush: true);
+      if (!mounted) { await _temporaryPdf!.delete(); return; }
       final pdf = PdfDocument.openFile(_temporaryPdf!.path);
       if (Platform.isWindows) {
         _pdfController = PdfController(document: pdf);
@@ -570,7 +579,9 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(documentTitle, maxLines: 1, overflow: TextOverflow.ellipsis)),
+    appBar: _fullscreen ? null : AppBar(title: Text(documentTitle, maxLines: 1, overflow: TextOverflow.ellipsis), actions: [
+      IconButton(tooltip: 'Fullscreen', onPressed: () => setState(() => _fullscreen = true), icon: const Icon(Icons.fullscreen)),
+    ]),
     backgroundColor: _isPdf ? const Color(0xFF5E6670) : Theme.of(context).scaffoldBackgroundColor,
     body: FutureBuilder<void>(
       future: _ready,
@@ -582,6 +593,7 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
         ));
         if (_isPdf) {
           return Column(children: [
+            if (_fullscreen) Align(alignment: Alignment.centerRight, child: IconButton(tooltip: 'Exit fullscreen', onPressed: () => setState(() => _fullscreen = false), icon: const Icon(Icons.fullscreen_exit))),
             _PdfPageToolbar(
               pageListenable: Platform.isWindows ? _pdfController!.pageListenable : _pdfPinchController!.pageListenable,
               pageCount: Platform.isWindows ? _pdfController!.pagesCount : _pdfPinchController!.pagesCount,
@@ -609,7 +621,14 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
             ),
           ]);
         }
-        return ColoredBox(
+        return Column(children: [
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            IconButton(tooltip: 'Smaller text', onPressed: _textScale > 0.8 ? () => setState(() => _textScale = (_textScale - 0.2).clamp(0.8, 2.0).toDouble()) : null, icon: const Icon(Icons.text_decrease)),
+            Text('${(_textScale * 100).round()}%'),
+            IconButton(tooltip: 'Larger text', onPressed: _textScale < 2 ? () => setState(() => _textScale = (_textScale + 0.2).clamp(0.8, 2.0).toDouble()) : null, icon: const Icon(Icons.text_increase)),
+            if (_fullscreen) IconButton(tooltip: 'Exit fullscreen', onPressed: () => setState(() => _fullscreen = false), icon: const Icon(Icons.fullscreen_exit)),
+          ]),
+          Expanded(child: ColoredBox(
           color: const Color(0xFFE9EDF2),
           child: Center(child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 980),
@@ -620,11 +639,12 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
               color: Colors.white,
               child: SingleChildScrollView(
                 child: SelectableText(_wordText ?? '',
-                  style: const TextStyle(color: Color(0xFF202124), fontSize: 16, height: 1.65)),
+                  style: TextStyle(color: const Color(0xFF202124), fontSize: 16 * _textScale, height: 1.65)),
               ),
             ),
           )),
-        );
+        )),
+        ]);
       },
     ),
   );
