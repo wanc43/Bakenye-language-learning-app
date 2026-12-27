@@ -67,6 +67,7 @@ class _CommunityPageState extends State<CommunityPage> {
     String? audioPath;
     int? audioDurationMs;
     bool audioUploading = false;
+    var dialogOpen = true;
     final accepted = await showDialog<bool>(context: context, barrierDismissible: false, builder: (dialogContext) =>
       StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         title: const Text('Start a discussion'),
@@ -87,7 +88,8 @@ class _CommunityPageState extends State<CommunityPage> {
               if (dialogContext.mounted) setDialogState(() => audioUploading = value);
             },
             onUploaded: (path, durationMs) async {
-              if (dialogContext.mounted) setDialogState(() { audioPath = path; audioDurationMs = durationMs; });
+              if (!dialogOpen || !dialogContext.mounted) throw StateError('Post dialog was closed.');
+              setDialogState(() { audioPath = path; audioDurationMs = durationMs; });
             },
           ),
           if (audioPath != null) const Text('Voice note attached.'),
@@ -99,6 +101,7 @@ class _CommunityPageState extends State<CommunityPage> {
           FilledButton(onPressed: audioUploading || (body.text.trim().length < 3 && audioPath == null) ? null : () => Navigator.of(dialogContext).pop(true), child: const Text('Submit for review')),
         ],
       )));
+    dialogOpen = false;
     if (accepted == true) {
       try {
         final user = Supabase.instance.client.auth.currentUser!;
