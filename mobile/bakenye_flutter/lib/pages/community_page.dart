@@ -1,5 +1,6 @@
 import 'demo_preview.dart';
 import 'social_hub_page.dart';
+import '../widgets/voice_note_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -33,12 +34,12 @@ class _CommunityPageState extends State<CommunityPage> {
     final db = Supabase.instance.client;
     final user = db.auth.currentUser;
     final results = await Future.wait<dynamic>([
-      db.from('community_announcements').select('id,title,body,category,starts_at')
+      db.from('community_announcements').select('id,title,body,category,starts_at,audio_path,audio_duration_ms')
         .eq('is_published', true).order('starts_at', ascending: false).limit(10),
       db.from('community_events').select('id,title,description,venue,location,starts_at,organizer')
         .eq('status', 'published').order('starts_at').limit(20),
       if (user != null)
-        db.from('community_posts').select('id,title,body,category,created_at,moderation_status,author_id')
+        db.from('community_posts').select('id,title,body,category,created_at,moderation_status,author_id,audio_path,audio_duration_ms')
           .inFilter('moderation_status', ['approved', 'pending'])
           .order('created_at', ascending: false).limit(30)
       else
@@ -63,6 +64,8 @@ class _CommunityPageState extends State<CommunityPage> {
     final title = TextEditingController();
     final body = TextEditingController();
     String category = 'discussion';
+    String? audioPath;
+    int? audioDurationMs;
     final accepted = await showDialog<bool>(context: context, builder: (dialogContext) =>
       StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
         title: const Text('Start a discussion'),
@@ -78,12 +81,16 @@ class _CommunityPageState extends State<CommunityPage> {
           TextField(controller: body, minLines: 4, maxLines: 7, maxLength: 4000,
             onChanged: (_) => setDialogState(() {}),
             decoration: const InputDecoration(labelText: 'Your post')),
+          VoiceNoteComposer(onUploaded: (path, durationMs) async {
+            setDialogState(() { audioPath = path; audioDurationMs = durationMs; });
+          }),
+          if (audioPath != null) const Text('Voice note attached.'),
           const Text('Posts are reviewed before publication. Member connections require consent. Do not share phone numbers, addresses or private information.',
             style: TextStyle(fontSize: 12, height: 1.4)),
         ]))),
         actions: [
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: body.text.trim().length < 3 ? null : () => Navigator.of(dialogContext).pop(true), child: const Text('Submit for review')),
+          FilledButton(onPressed: body.text.trim().length < 3 && audioPath == null ? null : () => Navigator.of(dialogContext).pop(true), child: const Text('Submit for review')),
         ],
       )));
     if (accepted == true) {
@@ -92,6 +99,7 @@ class _CommunityPageState extends State<CommunityPage> {
         await Supabase.instance.client.from('community_posts').insert({
           'author_id': user.id, 'title': title.text.trim(), 'body': body.text.trim(),
           'category': category, 'moderation_status': 'pending',
+          'audio_path': audioPath, 'audio_duration_ms': audioDurationMs,
         });
         _message('Post submitted. It will appear after moderator approval.');
         _refresh();
@@ -189,7 +197,7 @@ class _CommunityPageState extends State<CommunityPage> {
         final feed = snapshot.data ?? const _Feed();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (feed.announcements.isEmpty) const _Empty(text: 'No current announcements. Admin-published updates will appear here.')
-          else for (final a in feed.announcements) Card(child: ListTile(leading: const Icon(Icons.campaign_rounded), title: Text(a['title']?.toString() ?? ''), subtitle: Text(a['body']?.toString() ?? ''))),
+          else for (final a in feed.announcements) Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.campaign_rounded), title: Text(a['title']?.toString() ?? ''), subtitle: Text(a['body']?.toString() ?? '')), if (a['audio_path'] != null) VoiceNotePlayer(storagePath: a['audio_path'].toString(), durationMs: (a['audio_duration_ms'] as num?)?.toInt() ?? 0)]))),
           const SizedBox(height: 18),
           const Text('Cultural events', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
@@ -211,6 +219,7 @@ class _CommunityPageState extends State<CommunityPage> {
               if (p['moderation_status'] == 'pending') const Chip(label: Text('Awaiting review')),
             ]),
             const SizedBox(height: 6), Text(p['body']?.toString() ?? '', style: const TextStyle(height: 1.5)),
+            if (p['audio_path'] != null) VoiceNotePlayer(storagePath: p['audio_path'].toString(), durationMs: (p['audio_duration_ms'] as num?)?.toInt() ?? 0),
             if (p['moderation_status'] == 'approved')
               Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: () => _report(p), icon: const Icon(Icons.flag_outlined, size: 18), label: const Text('Report'))),
           ]))),
