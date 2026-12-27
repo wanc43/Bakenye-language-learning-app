@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SocialHubPage extends StatefulWidget {
-  const SocialHubPage({super.key, required this.supabaseConfigured});
+  const SocialHubPage({super.key, required this.supabaseConfigured, this.onOpenSection});
   final bool supabaseConfigured;
+  final ValueChanged<int>? onOpenSection;
   @override
   State<SocialHubPage> createState() => _SocialHubPageState();
 }
@@ -95,15 +96,16 @@ class _SocialHubPageState extends State<SocialHubPage> {
       ]),
       Expanded(child: TabBarView(children: [
         _SocialList(kind: 'discover'), _SocialList(kind: 'messages'),
-        _SocialList(kind: 'groups'), _SocialList(kind: 'notifications'), _SocialList(kind: 'blocked'),
+        _SocialList(kind: 'groups'), _SocialList(kind: 'notifications', onOpenSection: widget.onOpenSection), _SocialList(kind: 'blocked'),
       ])),
     ]));
   }
 }
 
 class _SocialList extends StatefulWidget {
-  const _SocialList({required this.kind});
+  const _SocialList({required this.kind, this.onOpenSection});
   final String kind;
+  final ValueChanged<int>? onOpenSection;
   @override
   State<_SocialList> createState() => _SocialListState();
 }
@@ -112,6 +114,8 @@ class _SocialListState extends State<_SocialList> {
   SupabaseClient get db => Supabase.instance.client;
   String get uid => db.auth.currentUser!.id;
   List<Map<String, dynamic>> rows = [];
+  List<Map<String, dynamic>> joinRequests = [];
+  Map<String, String> blockedNames = {};
   bool loading = true;
   String? error;
 
@@ -122,6 +126,8 @@ class _SocialListState extends State<_SocialList> {
     if (mounted) setState(() { loading = true; error = null; });
     try {
       List<dynamic> data;
+      List<Map<String, dynamic>> loadedJoinRequests = [];
+      Map<String, String> loadedBlockedNames = {};
       switch (widget.kind) {
         case 'discover':
           data = await db.from('member_profiles').select('user_id,username,display_name,bio')
@@ -132,14 +138,37 @@ class _SocialListState extends State<_SocialList> {
           break;
         case 'groups':
           data = await db.from('community_groups').select('id,name,description,visibility,created_at').eq('is_active', true).eq('visibility', 'listed').order('name').limit(100);
+          final requests = await db.from('community_group_join_requests')
+              .select('id,group_id,status,created_at,community_groups(name)')
+              .eq('user_id', uid).order('created_at', ascending: false).limit(100);
+          loadedJoinRequests = requests.map((row) => Map<String, dynamic>.from(row)).toList();
           break;
         case 'notifications':
           data = await db.from('app_notifications').select('id,notification_type,title,body,entity_id,is_read,created_at').eq('user_id', uid).order('created_at', ascending: false).limit(100);
           break;
         default:
           data = await db.from('user_blocks').select('blocked_id,created_at').eq('blocker_id', uid).order('created_at', ascending: false).limit(100);
+          final blockedIds = data.map((row) => (row as Map)['blocked_id'].toString()).toList();
+          if (blockedIds.isNotEmpty) {
+            try {
+              final profiles = await db.from('member_profiles').select('user_id,display_name,username').inFilter('user_id', blockedIds);
+              for (final profile in profiles) {
+                final map = Map<String, dynamic>.from(profile);
+                final label = (map['display_name'] ?? '').toString().trim();
+                final username = (map['username'] ?? '').toString().trim();
+                loadedBlockedNames[map['user_id'].toString()] = label.isNotEmpty ? label : (username.isNotEmpty ? '@$username' : 'Blocked member');
+              }
+            } catch (_) {
+              // Profile visibility is intentionally limited by RLS; use a neutral label below.
+            }
+          }
       }
-      if (mounted) setState(() { rows = data.cast<Map<String, dynamic>>(); loading = false; });
+      if (mounted) setState(() {
+        rows = data.cast<Map<String, dynamic>>();
+        joinRequests = loadedJoinRequests;
+        blockedNames = loadedBlockedNames;
+        loading = false;
+      });
     } catch (_) {
       if (mounted) setState(() { loading = false; error = 'Could not load community data. Check the backend and retry.'; });
     }
@@ -267,11 +296,34 @@ class _SocialListState extends State<_SocialList> {
     });
   }
 
-  Future<void> markNotificationRead(Map<String, dynamic> row) async {
-    await action(() async {
-      await db.from('app_notifications').update({'is_read': true})
-          .eq('id', row['id']).eq('user_id', uid);
-    });
+  Future<void> openNotification(Map<String, dynamic> row) async {
+    try {
+      if (row['is_read'] != true) {
+        await db.from('app_notifications').update({'is_read': true})
+            .eq('id', row['id']).eq('user_id', uid);
+      }
+      if (!mounted) return;
+      final type = (row['notification_type'] ?? '').toString().toLowerCase();
+      int? destination;
+      if (type.contains('lesson') || type.contains('course') || type.contains('exercise') || type.contains('learning') || type.contains('pronunciation')) destination = 1;
+      else if (type.contains('news') || type.contains('announcement')) destination = 5;
+      else if (type.contains('community') || type.contains('post') || type.contains('comment') || type.contains('message') || type.contains('group')) destination = 4;
+      else if (type.contains('video') || type.contains('clip')) destination = 3;
+      else if (type.contains('archive') || type.contains('document') || type.contains('cultural')) destination = 7;
+      else if (type.contains('music') || type.contains('audio')) destination = 6;
+      else if (type.contains('explore') || type.contains('heritage')) destination = 2;
+      if (destination != null && widget.onOpenSection != null) {
+        Navigator.of(context).pop();
+        widget.onOpenSection!(destination);
+      } else {
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => _SocialNotificationDetail(item: row),
+        ));
+      }
+      await refresh();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open this notification.')));
+    }
   }
 
   Future<void> openChat(Map<String, dynamic> row) async {
@@ -314,12 +366,24 @@ class _SocialListState extends State<_SocialList> {
       Text(error!), TextButton(onPressed: refresh, child: const Text('Retry')),
     ]));
     return RefreshIndicator(onRefresh: refresh, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
-      if (rows.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('Nothing here yet.')),
+      if (rows.isEmpty && (widget.kind != 'groups' || joinRequests.isEmpty)) const Padding(padding: EdgeInsets.all(20), child: Text('Nothing here yet.')),
+      if (widget.kind == 'groups' && joinRequests.isNotEmpty) ...[
+        const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('Your group requests', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+        for (final request in joinRequests)
+          Card(child: ListTile(
+            leading: const Icon(Icons.hourglass_top_outlined),
+            title: Text((request['community_groups'] is Map ? (request['community_groups'] as Map)['name'] : null)?.toString() ?? 'Community group'),
+            subtitle: Text('Request status: ${request['status']}'),
+            trailing: Text((request['status'] ?? '').toString().toUpperCase()),
+          )),
+        const Divider(height: 24),
+        const Text('Discover groups', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+      ],
       for (final row in rows)
         Card(child: ListTile(
-          title: Text((widget.kind == 'blocked' ? 'Blocked member · ${row['blocked_id'].toString().substring(0, 8)}' : (row['display_name'] ?? row['name'] ?? row['title'] ?? row['intro_message'] ?? 'Message request')).toString()),
+          title: Text((widget.kind == 'blocked' ? (blockedNames[row['blocked_id'].toString()] ?? 'Blocked member') : (row['display_name'] ?? row['name'] ?? row['title'] ?? row['intro_message'] ?? 'Message request')).toString()),
           subtitle: Text((row['bio'] ?? row['description'] ?? row['body'] ?? row['username'] ?? row['status'] ?? '').toString()),
-          onTap: widget.kind == 'groups' ? () => openGroup(row) : widget.kind == 'messages' && row['status'] == 'accepted' ? () => openChat(row) : widget.kind == 'notifications' && row['is_read'] != true ? () => markNotificationRead(row) : null,
+          onTap: widget.kind == 'groups' ? () => openGroup(row) : widget.kind == 'messages' && row['status'] == 'accepted' ? () => openChat(row) : widget.kind == 'notifications' ? () => openNotification(row) : null,
           trailing: widget.kind == 'discover'
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(tooltip: 'Request message', icon: const Icon(Icons.mail_outline), onPressed: () => request(row)),
@@ -405,6 +469,23 @@ class _ChatPageState extends State<_ChatPage> {
         Expanded(child: TextField(controller: input, maxLength: 4000, decoration: const InputDecoration(hintText: 'Write a message', counterText: ''))),
         IconButton(onPressed: sending ? null : send, icon: const Icon(Icons.send)),
       ]))),
+    ]),
+  );
+}
+
+
+class _SocialNotificationDetail extends StatelessWidget {
+  const _SocialNotificationDetail({required this.item});
+  final Map<String, dynamic> item;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Notification')),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      Text(item['title']?.toString() ?? 'Bakenye update',
+        style: Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height: 12),
+      Text(item['body']?.toString() ?? ''),
     ]),
   );
 }
