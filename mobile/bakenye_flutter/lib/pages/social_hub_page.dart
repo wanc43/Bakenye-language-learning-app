@@ -207,7 +207,9 @@ class _SocialListState extends State<_SocialList> {
     final recipientAction = isRecipient && (status == 'accepted' || status == 'declined');
     final senderAction = isSender && status == 'cancelled';
     if (!recipientAction && !senderAction) {
-      notice('Only the recipient can accept or decline. The sender can cancel a pending request.');
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Only the recipient can accept or decline. The sender can cancel a pending request.'),
+      ));
       return;
     }
     await action(() async {
