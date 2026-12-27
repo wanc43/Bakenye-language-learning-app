@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/learning_repository.dart';
 import '../widgets/published_admin_media_section.dart';
 import 'news_page.dart';
+import 'social_hub_page.dart';
 import 'published_learning_page.dart';
 
 class NotificationsPage extends StatefulWidget {
@@ -79,6 +80,21 @@ class _NotificationsPageState extends State<NotificationsPage> {
         assetId.isEmpty) {
       await _markRead(item);
       if (!mounted) return;
+      final type = (item['notification_type'] ?? '').toString().toLowerCase();
+      final socialTab = type.contains('message') || type.contains('direct_request')
+          ? 1
+          : type.contains('group') ? 2 : null;
+      if (socialTab != null && widget.supabaseConfigured &&
+          Supabase.instance.client.auth.currentUser != null) {
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => SocialHubPage(
+            supabaseConfigured: true,
+            onOpenSection: widget.onOpenSection,
+            initialTab: socialTab,
+          ),
+        ));
+        return;
+      }
       final destination = _destinationFor(item);
       if (destination != null && widget.onOpenSection != null) {
         Navigator.of(context).pop();
