@@ -286,6 +286,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
               NavigationRail(
                 selectedIndex: _selectedIndex,
                 onDestinationSelected: _selectTab,
+                scrollable: true,
                 labelType: constraints.maxWidth >= 1120
                     ? NavigationRailLabelType.all
                     : NavigationRailLabelType.selected,
@@ -299,7 +300,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
               Expanded(
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1480),
+                    constraints: const BoxConstraints(maxWidth: 1280),
                     child: SizedBox.expand(child: content),
                   ),
                 ),
