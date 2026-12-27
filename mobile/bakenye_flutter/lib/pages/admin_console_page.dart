@@ -233,10 +233,12 @@ class _AdminConsolePageState extends State<AdminConsolePage>
     String category = kind == 'news' ? 'update' : 'community';
     String? audioPath;
     int? audioDurationMs;
+    bool audioUploading = false;
     DateTime startsAt = DateTime.now().add(const Duration(days: 7));
 
     final saved = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) {
           Future<void> chooseDate() async {
@@ -293,9 +295,14 @@ class _AdminConsolePageState extends State<AdminConsolePage>
                     if (kind == 'news' || kind == 'announcement') ...[
                       const SizedBox(height: 8),
                       const Align(alignment: Alignment.centerLeft, child: Text('Optional audio narration', style: TextStyle(fontWeight: FontWeight.w600))),
-                      VoiceNoteComposer(onUploaded: (path, durationMs) async {
-                        setDialogState(() { audioPath = path; audioDurationMs = durationMs; });
-                      }),
+                      VoiceNoteComposer(
+                        onUploadingChanged: (value) {
+                          if (dialogContext.mounted) setDialogState(() => audioUploading = value);
+                        },
+                        onUploaded: (path, durationMs) async {
+                          if (dialogContext.mounted) setDialogState(() { audioPath = path; audioDurationMs = durationMs; });
+                        },
+                      ),
                       if (audioPath != null)
                         const Align(alignment: Alignment.centerLeft, child: Text('Voice narration attached.')),
                     ],
@@ -319,11 +326,11 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             ),
             actions: [
               TextButton(
-                onPressed: () =>
+                onPressed: audioUploading ? null : () =>
                     Navigator.of(dialogContext).pop(false),
                 child: const Text('Cancel')),
               FilledButton(
-                onPressed: title.text.trim().length < 3 ||
+                onPressed: audioUploading || title.text.trim().length < 3 ||
                     body.text.trim().isEmpty ? null : () =>
                       Navigator.of(dialogContext).pop(true),
                 child: const Text('Publish')),
