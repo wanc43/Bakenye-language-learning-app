@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:window_manager/window_manager.dart';
 import 'package:flutter/gestures.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,6 +28,20 @@ const _supabasePublishableKey = String.fromEnvironment(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+    await windowManager.ensureInitialized();
+    const windowOptions = WindowOptions(
+      size: Size(1280, 820),
+      minimumSize: Size(760, 560),
+      center: true,
+      title: 'Bakenye',
+    );
+    await windowManager.waitUntilReadyToShow(windowOptions, () async {
+      await windowManager.show();
+      await windowManager.focus();
+    });
+  }
 
   if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
     await Supabase.initialize(
@@ -270,7 +286,9 @@ class _BakenyeShellState extends State<BakenyeShell> {
               NavigationRail(
                 selectedIndex: _selectedIndex,
                 onDestinationSelected: _selectTab,
-                labelType: NavigationRailLabelType.all,
+                labelType: constraints.maxWidth >= 1120
+                    ? NavigationRailLabelType.all
+                    : NavigationRailLabelType.selected,
                 destinations: _destinations.map((destination) => NavigationRailDestination(
                   icon: destination.icon,
                   selectedIcon: destination.selectedIcon,
@@ -278,7 +296,14 @@ class _BakenyeShellState extends State<BakenyeShell> {
                 )).toList(),
               ),
               const VerticalDivider(width: 1),
-              Expanded(child: content),
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1480),
+                    child: SizedBox.expand(child: content),
+                  ),
+                ),
+              ),
             ],
           );
         },
