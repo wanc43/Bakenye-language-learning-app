@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CommunityGroupsPage extends StatefulWidget {
@@ -19,11 +20,15 @@ class _CommunityGroupsPageState extends State<CommunityGroupsPage> {
     final profile = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
     final role = profile?['role']?.toString() ?? 'member';
     final admin = role == 'admin' || role == 'super_admin';
+    final proposalQuery = db.from('community_group_proposals')
+      .select('id,name,description,group_type,visibility,created_by,status');
+    final proposalFuture = admin
+      ? proposalQuery.eq('status', 'pending').order('created_at', ascending: false)
+      : proposalQuery.eq('created_by', user.id).order('created_at', ascending: false);
     final result = await Future.wait<dynamic>([
       db.from('community_groups').select('id,name,description,visibility,group_type,is_active')
         .eq('is_active', true).order('created_at', ascending: false),
-      db.from('community_group_proposals').select('id,name,description,group_type,visibility,created_by,status')
-        .eq('status', 'pending').order('created_at', ascending: false),
+      proposalFuture,
       db.from('community_group_members').select('group_id,member_role').eq('user_id', user.id),
     ]);
     List<Map<String, dynamic>> rows(dynamic value) =>
@@ -98,6 +103,36 @@ class _CommunityGroupsPageState extends State<CommunityGroupsPage> {
     name.dispose(); description.dispose();
   }
 
+  Future<void> _joinByInviteCode() async {
+    final code = TextEditingController();
+    final message = TextEditingController();
+    final accepted = await showDialog<bool>(context: context, builder: (d) => AlertDialog(
+      title: const Text('Join a private group'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: code, maxLength: 10, textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(labelText: 'Invite code')),
+        TextField(controller: message, maxLength: 500, maxLines: 2,
+          decoration: const InputDecoration(labelText: 'Message to moderators (optional)')),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Request access')),
+      ],
+    ));
+    if (accepted == true) {
+      try {
+        await Supabase.instance.client.rpc('request_community_group_join_by_code', params: {
+          'p_invite_code': code.text.trim().toUpperCase(),
+          'p_message': message.text.trim(),
+        });
+        _notice('Request sent. A group moderator will review it.');
+        _refresh();
+      } catch (_) { _notice('Invite code is invalid, expired or already used for a pending request.'); }
+    }
+    code.dispose();
+    message.dispose();
+  }
+
   Future<void> _reviewProposal(String id, bool approve) async {
     try {
       await Supabase.instance.client.rpc('review_community_group_proposal', params: {
@@ -136,6 +171,12 @@ class _CommunityGroupsPageState extends State<CommunityGroupsPage> {
               Text('Join a study circle, connect with the community or propose a new group.',
                 style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer)),
             ])),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _joinByInviteCode,
+            icon: const Icon(Icons.key_outlined),
+            label: const Text('Join with invite code'),
+          ),
           if (data.isSuperAdmin) ...[
             const SizedBox(height: 12),
             OutlinedButton.icon(onPressed: () => _createGroup(official: true),
@@ -152,7 +193,7 @@ class _CommunityGroupsPageState extends State<CommunityGroupsPage> {
               onReject: () => _reviewProposal(p['id'].toString(), false)),
           ] else if (data.proposals.isNotEmpty) ...[
             const SizedBox(height: 20),
-            const Text('Your pending proposals', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Your group proposals', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             for (final p in data.proposals) Card(child: ListTile(
               leading: const Icon(Icons.hourglass_top), title: Text(p['name'].toString()),
               subtitle: Text(_typeLabel(p['group_type']) + ' · ' + p['status'].toString()))),
@@ -207,7 +248,20 @@ class _CommunityGroupDetailPageState extends State<CommunityGroupDetailPage> {
     ]);
     List<Map<String, dynamic>> rows(dynamic v) => (v as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     final own = result[2] as Map<String, dynamic>?;
-    return _GroupDetail(members: rows(result[0]), requests: rows(result[1]), role: own?['member_role']?.toString());
+    String? inviteCode;
+    if (own != null || widget.isAdmin) {
+      try {
+        inviteCode = (await db.rpc('get_community_group_invite_code', params: {
+          'p_group_id': id,
+        })).toString();
+      } catch (_) {}
+    }
+    return _GroupDetail(
+      members: rows(result[0]),
+      requests: rows(result[1]),
+      role: own?['member_role']?.toString(),
+      inviteCode: inviteCode,
+    );
   }
 
   void _refresh() => setState(() => _future = _load());
@@ -292,6 +346,18 @@ class _CommunityGroupDetailPageState extends State<CommunityGroupDetailPage> {
           ]),
           Text(widget.group['description']?.toString() ?? '', style: const TextStyle(height: 1.5)),
           const SizedBox(height: 8), Text(data.members.length.toString() + ' members'),
+          if (data.inviteCode != null) ...[
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: SelectableText('Invite code: ' + data.inviteCode!,
+                style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.2))),
+              IconButton(tooltip: 'Copy invite code', icon: const Icon(Icons.copy),
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: data.inviteCode!));
+                  _notice('Invite code copied.');
+                }),
+            ]),
+          ],
         ]))),
         if (!member) FilledButton.icon(onPressed: _requestJoin, icon: const Icon(Icons.group_add), label: const Text('Request to join')),
         if (member && !moderator) OutlinedButton.icon(onPressed: _leave, icon: const Icon(Icons.logout), label: const Text('Leave group')),
@@ -338,10 +404,11 @@ class _GroupsData {
   final bool isSuperAdmin;
 }
 class _GroupDetail {
-  const _GroupDetail({this.members = const [], this.requests = const [], this.role});
+  const _GroupDetail({this.members = const [], this.requests = const [], this.role, this.inviteCode});
   final List<Map<String, dynamic>> members;
   final List<Map<String, dynamic>> requests;
   final String? role;
+  final String? inviteCode;
 }
 class _ProposalCard extends StatelessWidget {
   const _ProposalCard({required this.proposal, required this.onApprove, required this.onReject});
