@@ -247,7 +247,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
                   : Icons.dark_mode_rounded,
             ),
           ),
-          _NotificationAction(supabaseConfigured: widget.supabaseConfigured),
+          _NotificationAction(supabaseConfigured: widget.supabaseConfigured, onOpenSection: _selectTab),
           if (MediaQuery.sizeOf(context).width < 900)
             PopupMenuButton<int>(
               tooltip: 'More sections',
@@ -301,9 +301,10 @@ class _BakenyeShellState extends State<BakenyeShell> {
 }
 
 class _NotificationAction extends StatelessWidget {
-  const _NotificationAction({required this.supabaseConfigured});
+  const _NotificationAction({required this.supabaseConfigured, required this.onOpenSection});
 
   final bool supabaseConfigured;
+  final ValueChanged<int> onOpenSection;
 
   @override
   Widget build(BuildContext context) {
@@ -312,7 +313,7 @@ class _NotificationAction extends StatelessWidget {
       return IconButton(
         tooltip: 'Notifications',
         onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => NotificationsPage(supabaseConfigured: supabaseConfigured),
+          builder: (_) => NotificationsPage(supabaseConfigured: supabaseConfigured, onOpenSection: onOpenSection),
         )),
         icon: const Icon(Icons.notifications_none_rounded),
       );
@@ -330,7 +331,7 @@ class _NotificationAction extends StatelessWidget {
         return IconButton(
           tooltip: unread == 0 ? 'Notifications' : '$unread unread notifications',
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => NotificationsPage(supabaseConfigured: supabaseConfigured),
+            builder: (_) => NotificationsPage(supabaseConfigured: supabaseConfigured, onOpenSection: onOpenSection),
           )),
           icon: Badge(
             isLabelVisible: unread > 0,

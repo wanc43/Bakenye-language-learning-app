@@ -7,8 +7,9 @@ import 'news_page.dart';
 import 'published_learning_page.dart';
 
 class NotificationsPage extends StatefulWidget {
-  const NotificationsPage({super.key, required this.supabaseConfigured});
+  const NotificationsPage({super.key, required this.supabaseConfigured, this.onOpenSection});
   final bool supabaseConfigured;
+  final ValueChanged<int>? onOpenSection;
 
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
@@ -55,12 +56,38 @@ class _NotificationsPageState extends State<NotificationsPage> {
     ));
   }
 
+  int? _destinationFor(Map<String, dynamic> item) {
+    final type = (item['notification_type'] ?? '').toString().toLowerCase();
+    if (type.contains('lesson') || type.contains('course') ||
+        type.contains('exercise') || type.contains('learning') ||
+        type.contains('pronunciation')) return 1;
+    if (type.contains('news') || type.contains('announcement')) return 5;
+    if (type.contains('community') || type.contains('post') ||
+        type.contains('comment') || type.contains('message')) return 4;
+    if (type.contains('video') || type.contains('clip')) return 3;
+    if (type.contains('archive') || type.contains('document') ||
+        type.contains('cultural')) return 7;
+    if (type.contains('music') || type.contains('audio')) return 6;
+    if (type.contains('explore') || type.contains('heritage')) return 2;
+    return null;
+  }
+
   Future<void> _open(Map<String, dynamic> item) async {
     final assetId = item['entity_id']?.toString();
     if (item['notification_type'] != 'admin_media_published' ||
         assetId == null ||
         assetId.isEmpty) {
       await _markRead(item);
+      if (!mounted) return;
+      final destination = _destinationFor(item);
+      if (destination != null && widget.onOpenSection != null) {
+        Navigator.of(context).pop();
+        widget.onOpenSection!(destination);
+      } else {
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => _NotificationDetailPage(item: item),
+        ));
+      }
       return;
     }
 
@@ -181,6 +208,45 @@ class _NotificationsPageState extends State<NotificationsPage> {
               },
             );
           },
+        ),
+      );
+}
+
+
+class _NotificationDetailPage extends StatelessWidget {
+  const _NotificationDetailPage({required this.item});
+
+  final Map<String, dynamic> item;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Notification')),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Icon(
+              Icons.notifications_active_outlined,
+              size: 42,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 18),
+            Text(
+              item['title']?.toString() ?? 'Bakenye update',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              item['body']?.toString() ?? '',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            if (item['entity_id'] != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                'Reference: ${item['entity_id']}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ],
         ),
       );
 }
