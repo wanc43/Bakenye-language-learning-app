@@ -101,7 +101,9 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
         }
       });
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not start recording. Check microphone access.');
+      if (mounted) setState(() => _error = Platform.isWindows
+          ? 'Recording failed. Enable microphone access for desktop apps in Windows Privacy settings.'
+          : 'Could not start recording. Check microphone permission in app settings.');
     }
   }
 
