@@ -132,13 +132,13 @@ class _MediaViewerPageState extends State<MediaViewerPage> with WidgetsBindingOb
     final position = _position.inMilliseconds.toDouble().clamp(0.0, max > 0 ? max : 1.0).toDouble();
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Slider(value: position, max: max > 0 ? max : 1, onChanged: max > 0 ? _seek : null),
-      Row(children: [
+      Wrap(crossAxisAlignment: WrapCrossAlignment.center, alignment: WrapAlignment.center, children: [
         IconButton(tooltip: _playing ? 'Pause' : 'Play', onPressed: _toggle, icon: Icon(_playing ? Icons.pause : Icons.play_arrow)),
         Text('${_time(_position)} / ${_time(_duration)}'),
-        const Spacer(),
+        const SizedBox(width: 8),
         const Icon(Icons.volume_up),
         SizedBox(width: 110, child: Slider(value: _volume, onChanged: _setVolume)),
-        if (_isVideo) IconButton(tooltip: _fullscreen ? 'Exit fullscreen' : 'Fullscreen',
+        if (_isVideo || _isImage) IconButton(tooltip: _fullscreen ? 'Exit fullscreen' : 'Fullscreen',
           onPressed: () => setState(() => _fullscreen = !_fullscreen),
           icon: Icon(_fullscreen ? Icons.fullscreen_exit : Icons.fullscreen)),
       ]),
@@ -150,13 +150,17 @@ class _MediaViewerPageState extends State<MediaViewerPage> with WidgetsBindingOb
     return PopScope(
       onPopInvokedWithResult: (didPop, result) { if (didPop) unawaited(_pause()); },
       child: Scaffold(
-        appBar: _fullscreen ? null : AppBar(title: Text(widget.title, overflow: TextOverflow.ellipsis)),
+        appBar: _fullscreen ? null : AppBar(title: Text(widget.title, overflow: TextOverflow.ellipsis), actions: [
+          if (_isImage) IconButton(tooltip: 'Fullscreen', onPressed: () => setState(() => _fullscreen = true), icon: const Icon(Icons.fullscreen)),
+        ]),
         body: SafeArea(child: _isImage
-          ? LayoutBuilder(builder: (context, constraints) => InteractiveViewer(
+          ? Stack(children: [Positioned.fill(child: LayoutBuilder(builder: (context, constraints) => InteractiveViewer(
               minScale: 1, maxScale: 5,
               child: SizedBox(width: constraints.maxWidth, height: constraints.maxHeight,
                 child: Image.network(widget.url, fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Center(child: Text('Image could not be opened.'))))))
+                  errorBuilder: (_, __, ___) => const Center(child: Text('Image could not be opened.'))))))),
+              if (_fullscreen) Align(alignment: Alignment.topRight, child: IconButton(tooltip: 'Exit fullscreen', onPressed: () => setState(() => _fullscreen = false), icon: const Icon(Icons.fullscreen_exit))),
+            ])
           : !_isVideo && !_isAudio
             ? const Center(child: Text('Unsupported media format.'))
             : _error != null ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
