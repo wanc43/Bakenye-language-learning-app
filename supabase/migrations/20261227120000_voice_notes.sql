@@ -55,6 +55,51 @@ alter table public.app_news
   add column if not exists audio_duration_ms integer;
 
 alter table public.direct_messages
+  drop constraint if exists direct_messages_audio_path_duration_check;
+alter table public.direct_messages
+  add constraint direct_messages_audio_path_duration_check
+  check (
+    (audio_path is null and audio_duration_ms is null)
+    or (audio_path is not null and audio_duration_ms between 1 and 120000)
+  );
+
+alter table public.community_group_messages
+  drop constraint if exists community_group_messages_audio_path_duration_check;
+alter table public.community_group_messages
+  add constraint community_group_messages_audio_path_duration_check
+  check (
+    (audio_path is null and audio_duration_ms is null)
+    or (audio_path is not null and audio_duration_ms between 1 and 120000)
+  );
+
+alter table public.community_posts
+  drop constraint if exists community_posts_audio_path_duration_check;
+alter table public.community_posts
+  add constraint community_posts_audio_path_duration_check
+  check (
+    (audio_path is null and audio_duration_ms is null)
+    or (audio_path is not null and audio_duration_ms between 1 and 120000)
+  );
+
+alter table public.community_announcements
+  drop constraint if exists community_announcements_audio_path_duration_check;
+alter table public.community_announcements
+  add constraint community_announcements_audio_path_duration_check
+  check (
+    (audio_path is null and audio_duration_ms is null)
+    or (audio_path is not null and audio_duration_ms between 1 and 120000)
+  );
+
+alter table public.app_news
+  drop constraint if exists app_news_audio_path_duration_check;
+alter table public.app_news
+  add constraint app_news_audio_path_duration_check
+  check (
+    (audio_path is null and audio_duration_ms is null)
+    or (audio_path is not null and audio_duration_ms between 1 and 120000)
+  );
+
+alter table public.direct_messages
   drop constraint if exists direct_messages_audio_duration_check;
 alter table public.direct_messages
   add constraint direct_messages_audio_duration_check
@@ -113,12 +158,7 @@ using (
       where p.audio_path = name
         and (
           p.moderation_status = 'approved'
-          or exists (
-            select 1 from public.profiles admin_profile
-            where admin_profile.id = auth.uid()
-              and admin_profile.role in ('admin', 'super_admin')
-              and admin_profile.status = 'active'
-          )
+          or private.is_admin()
         )
     )
     or exists (
