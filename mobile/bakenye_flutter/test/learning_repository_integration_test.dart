@@ -54,8 +54,9 @@ void main() {
       'listening',
       'sentence_construction',
     };
-    final lessonById = {for (final lesson in lessons) lesson.id: lesson};
     for (final exercise in exerciseGroups.expand((group) => group)) {
+      expect(supportedExerciseTypes, contains(exercise.type),
+          reason: 'Unsupported exercise type: ${exercise.type}');
       if (exercise.type == 'fill_in_the_blank' ||
           exercise.type == 'short_answer') {
         expect(exercise.options, isEmpty);
