@@ -104,6 +104,25 @@ jobs:
           }
           Compress-Archive -Path "$source/*" -DestinationPath "build/bakenye-windows-x64.zip" -Force
 
+      - name: Generate Windows artifact checksums
+        shell: pwsh
+        run: |
+          $files = @("build/installer/Bakenye-Setup.exe", "build/bakenye-windows-x64.zip")
+          $lines = foreach ($file in $files) {
+            if (-not (Test-Path -LiteralPath $file)) { throw "Missing artifact: $file" }
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLowerInvariant()
+            "$hash  $([System.IO.Path]::GetFileName($file))"
+          }
+          $lines | Set-Content -Encoding ascii build/windows-sha256.txt
+
+      - name: Upload Windows checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: bakenye-windows-checksums
+          path: mobile/bakenye_flutter/build/windows-sha256.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
