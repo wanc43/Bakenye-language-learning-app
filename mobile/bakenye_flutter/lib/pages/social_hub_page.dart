@@ -105,10 +105,15 @@ class _SocialHubPageState extends State<SocialHubPage> with WidgetsBindingObserv
                   allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp'],
                   withData: true,
                 );
+                if (picked != null && picked.files.single.size > 5 * 1024 * 1024) {
+                  update(() => validation = 'Choose an image smaller than 5 MB.');
+                  return;
+                }
                 if (picked != null && picked.files.single.bytes != null) {
                   update(() {
                     avatarBytes = picked.files.single.bytes;
                     avatarFileName = picked.files.single.name;
+                    validation = null;
                   });
                 }
               },
