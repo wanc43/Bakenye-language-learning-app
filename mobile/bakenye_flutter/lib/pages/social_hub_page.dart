@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'members_page.dart';
+import '../widgets/voice_note_widgets.dart';
 
 class SocialHubPage extends StatefulWidget {
   const SocialHubPage({
@@ -484,7 +485,7 @@ class _ChatPageState extends State<_ChatPage> {
 
   Future<void> load() async {
     try {
-      final rows = await db.from(table).select('id,sender_id,body,created_at')
+      final rows = await db.from(table).select('id,sender_id,body,audio_path,audio_duration_ms,created_at')
         .eq(column, widget.conversationId).order('created_at', ascending: false).limit(100);
       if (mounted) setState(() { messages = List<Map<String, dynamic>>.from(rows); loading = false; error = null; });
     } catch (_) {
@@ -517,13 +518,36 @@ class _ChatPageState extends State<_ChatPage> {
         : ListView.builder(reverse: true, itemCount: messages.length, itemBuilder: (context, i) {
           final row = messages[i];
           final mine = row['sender_id'] == db.auth.currentUser?.id;
+          final audioPath = row['audio_path']?.toString();
+          final audioDuration = (row['audio_duration_ms'] as num?)?.toInt() ?? 0;
           return Align(alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-            child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(row['body'].toString()))));
+            child: Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if ((row['body']?.toString() ?? '').trim().isNotEmpty)
+                  Text(row['body'].toString()),
+                if (audioPath != null && audioPath.isNotEmpty)
+                  VoiceNotePlayer(storagePath: audioPath, durationMs: audioDuration),
+              ],
+            ))));
         })),
-      SafeArea(top: false, child: Padding(padding: const EdgeInsets.all(8), child: Row(children: [
-        Expanded(child: TextField(controller: input, maxLength: 4000, decoration: const InputDecoration(hintText: 'Write a message', counterText: ''))),
-        IconButton(onPressed: sending ? null : send, icon: const Icon(Icons.send)),
-      ]))),
+      SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Row(children: [
+          Expanded(child: TextField(controller: input, maxLength: 4000, decoration: const InputDecoration(hintText: 'Write a message', counterText: ''))),
+          IconButton(onPressed: sending ? null : send, icon: const Icon(Icons.send)),
+        ])),
+        VoiceNoteComposer(onUploaded: (storagePath, durationMs) async {
+          await db.from(table).insert({
+            column: widget.conversationId,
+            'sender_id': db.auth.currentUser!.id,
+            'body': '',
+            'audio_path': storagePath,
+            'audio_duration_ms': durationMs,
+          });
+          await load();
+        }),
+      ])),
     ]),
   );
 }
