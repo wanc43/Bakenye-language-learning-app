@@ -171,6 +171,7 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
     setState(() { _uploading = true; _error = null; });
     widget.onUploadingChanged?.call(true);
     String? uploadedStoragePath;
+    var attachedToContent = false;
     try {
       final extension = path.split('.').last.toLowerCase();
       final storagePath = '${user.id}/${DateTime.now().microsecondsSinceEpoch}.$extension';
@@ -187,7 +188,8 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
       );
       final durationMs = _elapsed.inMilliseconds.clamp(1, widget.maxDuration.inMilliseconds).toInt();
       await widget.onUploaded(storagePath, durationMs);
-      await _previewPlayer.stop();
+      attachedToContent = true;
+      try { await _previewPlayer.stop(); } catch (_) {}
       await File(path).delete().catchError((_) => File(path));
       if (mounted) setState(() {
         _recordingPath = null;
@@ -196,7 +198,7 @@ class _VoiceNoteComposerState extends State<VoiceNoteComposer> {
         _previewing = false;
       });
     } catch (_) {
-      if (uploadedStoragePath != null) {
+      if (!attachedToContent && uploadedStoragePath != null) {
         try { await Supabase.instance.client.storage.from(widget.bucket).remove([uploadedStoragePath]); } catch (_) {}
       }
       if (mounted) setState(() => _error = 'Upload failed. Your recording is still available to retry.');
