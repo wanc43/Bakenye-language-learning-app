@@ -110,7 +110,16 @@ using (
     )
     or exists (
       select 1 from public.community_posts p
-      where p.audio_path = name and p.moderation_status = 'approved'
+      where p.audio_path = name
+        and (
+          p.moderation_status = 'approved'
+          or exists (
+            select 1 from public.profiles admin_profile
+            where admin_profile.id = auth.uid()
+              and admin_profile.role in ('admin', 'super_admin')
+              and admin_profile.status = 'active'
+          )
+        )
     )
     or exists (
       select 1 from public.community_announcements a
