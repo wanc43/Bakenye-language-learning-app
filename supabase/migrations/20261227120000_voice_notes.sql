@@ -18,6 +18,34 @@ alter table public.community_posts
   add column if not exists audio_path text,
   add column if not exists audio_duration_ms integer;
 
+-- Voice-only posts/messages are valid, but empty text without an audio object is not.
+alter table public.direct_messages
+  drop constraint if exists direct_messages_body_check;
+alter table public.direct_messages
+  add constraint direct_messages_body_or_audio_check
+  check (
+    char_length(trim(body)) <= 4000
+    and (char_length(trim(body)) >= 1 or audio_path is not null)
+  );
+
+alter table public.community_group_messages
+  drop constraint if exists community_group_messages_body_check;
+alter table public.community_group_messages
+  add constraint community_group_messages_body_or_audio_check
+  check (
+    char_length(trim(body)) <= 4000
+    and (char_length(trim(body)) >= 1 or audio_path is not null)
+  );
+
+alter table public.community_posts
+  drop constraint if exists community_posts_body_check;
+alter table public.community_posts
+  add constraint community_posts_body_or_audio_check
+  check (
+    length(btrim(body)) <= 4000
+    and (length(btrim(body)) >= 3 or audio_path is not null)
+  );
+
 alter table public.community_announcements
   add column if not exists audio_path text,
   add column if not exists audio_duration_ms integer;
