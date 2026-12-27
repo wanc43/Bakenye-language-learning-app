@@ -289,14 +289,6 @@ class _SocialListState extends State<_SocialList> {
   }
 
 
-  Future<void> request(Map<String, dynamic> row) async {
-    final message = await prompt('Message request');
-    if (message == null || !mounted) return;
-    await action(() async {
-      await db.from('direct_message_requests').insert({'sender_id': uid, 'recipient_id': row['user_id'], 'intro_message': message});
-    });
-  }
-
   Future<void> respond(Map<String, dynamic> row, String status) async {
     final isRecipient = row['recipient_id'] == uid;
     final isSender = row['sender_id'] == uid;
@@ -333,62 +325,6 @@ class _SocialListState extends State<_SocialList> {
       const SnackBar(content: Text('Join request submitted for administrator review.')),
     );
   }
-
-  Future<void> blockMember(Map<String, dynamic> row) async {
-    final confirmed = await showDialog<bool>(context: context, builder: (d) => AlertDialog(
-      title: const Text('Block this member?'),
-      content: const Text('They will no longer be able to contact you through supported community messaging.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Block')),
-      ],
-    ));
-    if (confirmed != true || !mounted) return;
-    final blocked = await action(() async {
-      await db.from('user_blocks').insert({'blocker_id': uid, 'blocked_id': row['user_id']});
-    });
-    if (blocked && mounted) ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Member blocked.')),
-    );
-  }
-
-  Future<void> reportMember(Map<String, dynamic> row) async {
-    const reasons = ['harassment', 'bullying', 'hate', 'sexual_content', 'spam', 'scam', 'self_harm', 'privacy', 'underage_safety', 'other'];
-    String reason = 'harassment';
-    final details = TextEditingController();
-    final submit = await showDialog<bool>(context: context, builder: (d) => StatefulBuilder(
-      builder: (context, update) => AlertDialog(
-        title: const Text('Report member'),
-        content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          DropdownButtonFormField<String>(
-            value: reason,
-            items: reasons.map((v) => DropdownMenuItem(value: v, child: Text(v.replaceAll('_', ' ')))).toList(),
-            onChanged: (v) { if (v != null) update(() => reason = v); },
-            decoration: const InputDecoration(labelText: 'Reason'),
-          ),
-          TextField(controller: details, maxLength: 2000, maxLines: 3,
-            decoration: const InputDecoration(labelText: 'Details (optional)')),
-        ])),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Submit report')),
-        ],
-      ),
-    ));
-    if (submit == true && mounted) {
-      final reported = await action(() async {
-        await db.from('user_safety_reports').insert({
-          'reporter_id': uid, 'reported_user_id': row['user_id'],
-          'reason': reason, 'details': details.text.trim(),
-        });
-      });
-      if (reported && mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Report submitted to the moderation team.')),
-      );
-    }
-    details.dispose();
-  }
-
 
   Future<void> unblockMember(Map<String, dynamic> row) async {
     final confirmed = await showDialog<bool>(context: context, builder: (d) => AlertDialog(
