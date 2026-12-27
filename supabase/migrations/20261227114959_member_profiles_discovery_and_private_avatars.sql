@@ -1,8 +1,7 @@
 create extension if not exists pg_trgm with schema extensions;
 
 alter table public.member_profiles
-  add column if not exists avatar_path text,
-  add column if not exists last_seen_at timestamptz;
+  add column if not exists avatar_path text;
 
 do $$
 begin
@@ -21,10 +20,6 @@ $$;
 create index if not exists member_profiles_discovery_search_idx
   on public.member_profiles using gin (username extensions.gin_trgm_ops, display_name extensions.gin_trgm_ops)
   where is_discoverable = true;
-
-create index if not exists member_profiles_online_status_idx
-  on public.member_profiles (last_seen_at desc)
-  where is_discoverable = true and show_online_status = true;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
