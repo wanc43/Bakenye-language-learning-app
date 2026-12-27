@@ -103,7 +103,14 @@ class _CommunityPageState extends State<CommunityPage> {
         });
         _message('Post submitted. It will appear after moderator approval.');
         _refresh();
-      } catch (_) { _message('Post could not be submitted. Check your connection and try again.'); }
+      } catch (_) {
+        if (audioPath != null) {
+          try { await Supabase.instance.client.storage.from('voice-notes').remove([audioPath]); } catch (_) {}
+        }
+        _message('Post could not be submitted. Check your connection and try again.');
+      }
+    } else if (audioPath != null) {
+      try { await Supabase.instance.client.storage.from('voice-notes').remove([audioPath]); } catch (_) {}
     }
     title.dispose(); body.dispose();
   }
