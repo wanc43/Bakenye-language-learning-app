@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CommunityPage extends StatefulWidget {
-  const CommunityPage({super.key, required this.supabaseConfigured, this.onOpenMusic, this.onOpenVideos, this.onOpenLibrary, this.onOpenNews});
+  const CommunityPage({super.key, required this.supabaseConfigured, this.onOpenMusic, this.onOpenVideos, this.onOpenLibrary, this.onOpenNews, this.onOpenSection});
   final bool supabaseConfigured;
   final VoidCallback? onOpenMusic;
   final VoidCallback? onOpenVideos;
   final VoidCallback? onOpenLibrary;
   final VoidCallback? onOpenNews;
+  final ValueChanged<int>? onOpenSection;
   @override
   State<CommunityPage> createState() => _CommunityPageState();
 }
@@ -157,7 +158,7 @@ class _CommunityPageState extends State<CommunityPage> {
           subtitle: const Text('Discover adult members, manage message requests and join groups'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => SocialHubPage(supabaseConfigured: widget.supabaseConfigured),
+            builder: (_) => SocialHubPage(supabaseConfigured: widget.supabaseConfigured, onOpenSection: widget.onOpenSection),
           )),
         )),
         const SizedBox(height: 12),
