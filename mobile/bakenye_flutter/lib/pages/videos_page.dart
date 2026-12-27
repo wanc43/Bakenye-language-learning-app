@@ -4,9 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
 class VideosPage extends StatefulWidget {
-  const VideosPage({super.key, required this.supabaseConfigured, this.isActive = true});
+  const VideosPage({super.key, required this.supabaseConfigured, this.isActive = true, this.initialClipId});
   final bool supabaseConfigured;
   final bool isActive;
+  final String? initialClipId;
 
   @override
   State<VideosPage> createState() => _VideosPageState();
@@ -117,12 +118,14 @@ class _VideosPageState extends State<VideosPage> {
   Future<List<Map<String, dynamic>>> _loadClips() async {
     if (!widget.supabaseConfigured) return [];
     final db = Supabase.instance.client;
-    final rows = await db.from('video_clips')
+    var query = db.from('video_clips')
         .select('id,title,caption,storage_path,created_at')
         .eq('review_status', 'approved')
-        .eq('is_published', true)
-        .order('created_at', ascending: false)
-        .limit(30);
+        .eq('is_published', true);
+    if (widget.initialClipId != null && widget.initialClipId!.isNotEmpty) {
+      query = query.eq('id', widget.initialClipId!);
+    }
+    final rows = await query.order('created_at', ascending: false).limit(30);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList(growable: false);
   }
 
