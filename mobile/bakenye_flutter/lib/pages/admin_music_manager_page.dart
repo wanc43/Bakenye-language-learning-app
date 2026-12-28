@@ -241,7 +241,7 @@ class _AdminMusicManagerPageState extends State<AdminMusicManagerPage> {
       var audioPath = existing?['audio_storage_path']?.toString();
       final existingCoverPath = existing?['cover_storage_path']?.toString();
       var coverUrl = (existingCoverPath == null || existingCoverPath.isEmpty)
-          ? existing?['cover_image_url']?.toString()
+          ? (existing?['cover_image_url']?.toString())
           : null;
       var coverPath = existingCoverPath;
 
