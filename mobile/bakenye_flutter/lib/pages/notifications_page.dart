@@ -183,8 +183,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
               .eq('review_status', 'approved').eq('is_published', true).maybeSingle();
           if (!mounted) return;
           if (clip != null) {
-            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-              VideosPage(supabaseConfigured: true, initialClipId: id)));
+            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (context) => Scaffold(
+              appBar: AppBar(
+                leading: BackButton(onPressed: () => Navigator.of(context).pop()),
+                title: const Text('Videos'),
+              ),
+              body: VideosPage(supabaseConfigured: true, initialClipId: id),
+            )));
           } else { _notice('This video is no longer available.'); }
           return;
         }
