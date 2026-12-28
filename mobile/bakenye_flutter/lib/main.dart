@@ -378,14 +378,24 @@ class _BakenyeShellState extends State<BakenyeShell> {
   }
 }
 
-class _NotificationAction extends StatelessWidget {
+class _NotificationAction extends StatefulWidget {
   const _NotificationAction({required this.supabaseConfigured, required this.onOpenSection});
 
   final bool supabaseConfigured;
   final ValueChanged<int> onOpenSection;
 
   @override
+  State<_NotificationAction> createState() => _NotificationActionState();
+}
+
+class _NotificationActionState extends State<_NotificationAction> {
+  String? _streamUserId;
+  Stream<List<Map<String, dynamic>>>? _stream;
+
+  @override
   Widget build(BuildContext context) {
+    final supabaseConfigured = widget.supabaseConfigured;
+    final onOpenSection = widget.onOpenSection;
     final user = supabaseConfigured ? Supabase.instance.client.auth.currentUser : null;
     if (user == null) {
       return IconButton(
@@ -397,10 +407,14 @@ class _NotificationAction extends StatelessWidget {
       );
     }
 
-    final stream = Supabase.instance.client
-        .from('app_notifications')
-        .stream(primaryKey: ['id'])
-        .eq('user_id', user.id);
+    if (_streamUserId != user.id) {
+      _streamUserId = user.id;
+      _stream = Supabase.instance.client
+          .from('app_notifications')
+          .stream(primaryKey: ['id'])
+          .eq('user_id', user.id);
+    }
+    final stream = _stream;
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: stream,
       builder: (context, snapshot) {
