@@ -1,21 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
+import '../lib/services/usage_cost_calculations.dart';
 
 void main() {
   group('Usage dashboard calculations', () {
-    test('annual projection is twelve recurring monthly totals', () {
-      const monthly = 25.0 + 4.0;
-      expect(monthly * 12, 348.0);
+    test('annual projection uses twelve recurring monthly totals', () {
+      final monthly = UsageCostCalculations.monthlyRecurring(25, 4);
+      expect(monthly, 29);
+      expect(UsageCostCalculations.annualRecurring(monthly), 348);
     });
-    test('one-time store fees are separate from recurring monthly costs', () {
-      const recurring = 25.0 + 3.0;
-      const oneTime = 25.0;
-      expect(recurring, 28.0);
-      expect(oneTime, 25.0);
+
+    test('registered stores do not add one-time fees again', () {
+      expect(UsageCostCalculations.pendingOneTimeFees(
+        playRegistered: true, playFee: 25,
+        microsoftStoreRegistered: false, microsoftStoreFee: 0,
+      ), 0);
+      expect(UsageCostCalculations.pendingOneTimeFees(
+        playRegistered: false, playFee: 25,
+        microsoftStoreRegistered: false, microsoftStoreFee: 0,
+      ), 25);
     });
-    test('budget warning respects configured threshold', () {
-      const budget = 50.0;
-      const threshold = 80.0;
-      expect(40.0 >= budget * threshold / 100, isTrue);
+
+    test('monthly and annual budget warnings respect the threshold', () {
+      expect(UsageCostCalculations.overBudgetThreshold(40, 50, 80), isTrue);
+      expect(UsageCostCalculations.overBudgetThreshold(39.99, 50, 80), isFalse);
+      expect(UsageCostCalculations.overBudgetThreshold(10, 0, 80), isFalse);
     });
   });
 }
