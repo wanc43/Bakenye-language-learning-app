@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../services/usage_cost_calculations.dart';
 
 class AdminUsageCostDashboardPage extends StatefulWidget {
   const AdminUsageCostDashboardPage({super.key});
@@ -194,16 +195,23 @@ class _AdminUsageCostDashboardPageState extends State<AdminUsageCostDashboardPag
         body: const Center(child: Text('Restricted to active super administrators.')));
       final latest = data.snapshots.isEmpty ? null : data.snapshots.first;
       final settings = data.settings;
-      final monthly = latest == null ? 0.0 :
-        _n(latest['supabase_estimated_bill_usd']) + _n(latest['other_monthly_costs_usd']);
-      final annual = monthly * 12;
+      final monthly = latest == null ? 0.0 : UsageCostCalculations.monthlyRecurring(
+        _n(latest['supabase_estimated_bill_usd']),
+        _n(latest['other_monthly_costs_usd']),
+      );
+      final annual = UsageCostCalculations.annualRecurring(monthly);
       final budget = _n(settings['monthly_budget_usd']);
       final warningAt = _n(settings['warning_threshold_percent'] ?? 80);
-      final warning = budget > 0 && monthly >= budget * warningAt / 100;
+      final warning = UsageCostCalculations.overBudgetThreshold(monthly, budget, warningAt);
+      final annualBudget = _n(settings['annual_budget_usd']);
+      final annualWarning = UsageCostCalculations.overBudgetThreshold(annual, annualBudget, warningAt);
       final rate = settings['exchange_rate_ugx_per_usd'] ?? latest?['exchange_rate_ugx_per_usd'] ?? 0;
-      final oneTime = latest == null ? 0.0 :
-        (latest['play_console_status'] == 'registered' ? 0 : _n(latest['play_console_fee_usd'])) +
-        (latest['microsoft_store_status'] == 'registered' ? 0 : _n(latest['microsoft_store_fee_usd']));
+      final oneTime = latest == null ? 0.0 : UsageCostCalculations.pendingOneTimeFees(
+        playRegistered: latest['play_console_status'] == 'registered',
+        playFee: _n(latest['play_console_fee_usd']),
+        microsoftStoreRegistered: latest['microsoft_store_status'] == 'registered',
+        microsoftStoreFee: _n(latest['microsoft_store_fee_usd']),
+      );
       return Scaffold(appBar: AppBar(title: const Text('Usage and costs'), actions: [
         IconButton(tooltip: 'Budget settings', onPressed: () => _editBudget(settings),
           icon: const Icon(Icons.tune_rounded)),
