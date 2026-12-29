@@ -210,6 +210,7 @@ class _BakenyeShellState extends State<BakenyeShell> {
       onOpenVideos: () => _selectTab(3),
       onOpenLibrary: () => _selectTab(7),
       onOpenNews: () => _selectTab(5),
+      onOpenSection: _selectTab,
     ) else const SizedBox.shrink(),
     if (_visitedIndices.contains(5)) NewsPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),
     if (_visitedIndices.contains(6)) LukenyeMusicPage(supabaseConfigured: widget.supabaseConfigured) else const SizedBox.shrink(),

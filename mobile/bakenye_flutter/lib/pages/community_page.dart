@@ -1,14 +1,16 @@
 import 'demo_preview.dart';
+import 'social_hub_page.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CommunityPage extends StatefulWidget {
-  const CommunityPage({super.key, required this.supabaseConfigured, this.onOpenMusic, this.onOpenVideos, this.onOpenLibrary, this.onOpenNews});
+  const CommunityPage({super.key, required this.supabaseConfigured, this.onOpenMusic, this.onOpenVideos, this.onOpenLibrary, this.onOpenNews, this.onOpenSection});
   final bool supabaseConfigured;
   final VoidCallback? onOpenMusic;
   final VoidCallback? onOpenVideos;
   final VoidCallback? onOpenLibrary;
   final VoidCallback? onOpenNews;
+  final ValueChanged<int>? onOpenSection;
   @override
   State<CommunityPage> createState() => _CommunityPageState();
 }
@@ -76,7 +78,7 @@ class _CommunityPageState extends State<CommunityPage> {
           TextField(controller: body, minLines: 4, maxLines: 7, maxLength: 4000,
             onChanged: (_) => setDialogState(() {}),
             decoration: const InputDecoration(labelText: 'Your post')),
-          const Text('Posts are reviewed before publication. Do not share phone numbers, addresses or private information. Direct messages are not available.',
+          const Text('Posts are reviewed before publication. Member connections require consent. Do not share phone numbers, addresses or private information.',
             style: TextStyle(fontSize: 12, height: 1.4)),
         ]))),
         actions: [
@@ -147,9 +149,20 @@ class _CommunityPageState extends State<CommunityPage> {
           const SizedBox(height: 10),
           Text('Stay connected across generations.', style: TextStyle(color: colors.onPrimaryContainer, fontSize: 24, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Text('A moderated space for young people, elders, cultural leaders and Bakenye living away from home.', style: TextStyle(color: colors.onPrimaryContainer, height: 1.5)),
+          Text('A moderated space for verified adult members aged 18 and over, cultural leaders and Bakenye living away from home.', style: TextStyle(color: colors.onPrimaryContainer, height: 1.5)),
         ])),
-      const SizedBox(height: 12),
+      if (signedIn) ...[
+        Card(child: ListTile(
+          leading: const Icon(Icons.people_outline),
+          title: const Text('Member social hub'),
+          subtitle: const Text('Discover adult members, manage message requests and join groups'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => SocialHubPage(supabaseConfigured: widget.supabaseConfigured, onOpenSection: widget.onOpenSection),
+          )),
+        )),
+        const SizedBox(height: 12),
+      ],
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Community spaces', style: TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
@@ -162,7 +175,7 @@ class _CommunityPageState extends State<CommunityPage> {
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
         Text('Community safety', style: TextStyle(fontWeight: FontWeight.bold)),
         SizedBox(height: 5),
-        Text('No private messaging. Posts are reviewed before publication. Report harmful content, protect personal information and treat people respectfully. Members under 18 should not share school details, phone numbers, addresses, private images or other identifying information.', style: TextStyle(height: 1.45)),
+        Text('Member connections require consent. Posts are reviewed before publication. Report harmful content, protect personal information and treat other adult members respectfully. Do not share phone numbers, home addresses, private images or other identifying information.', style: TextStyle(height: 1.45)),
       ]))),
       const SizedBox(height: 18),
       Row(children: [
