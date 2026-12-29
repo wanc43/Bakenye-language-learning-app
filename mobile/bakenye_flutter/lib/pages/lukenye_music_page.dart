@@ -54,7 +54,7 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
     final results = await Future.wait([
       client
           .from('lukenye_music_tracks')
-          .select('id, title, artist, cultural_context, audio_url, duration_seconds')
+          .select('id, title, artist, album, cultural_context, audio_url, audio_storage_path, duration_seconds')
           .eq('is_published', true)
           .order('created_at', ascending: false),
       client
@@ -66,7 +66,21 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
     ]);
     final rows = results[0];
     final placeholders = results[1];
-    final tracks = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final tracks = <Map<String, dynamic>>[];
+    for (final row in rows) {
+      final track = Map<String, dynamic>.from(row);
+      final path = track['audio_storage_path']?.toString();
+      if (path != null && path.isNotEmpty) {
+        try {
+          track['audio_url'] = await client.storage
+              .from('lukenye-music').createSignedUrl(path, 3600);
+        } catch (_) {
+          track['audio_url'] = null;
+          track['audio_unavailable'] = true;
+        }
+      }
+      tracks.add(track);
+    }
     for (final row in placeholders) {
       tracks.add({
         'id': row['id'],
@@ -81,7 +95,7 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
     return tracks;
   }
   Future<void> _toggleTrack(Map<String, dynamic> track) async {
-    final id = track['id'] as String;
+    final id = track['id'].toString();
     if (_playingId == id && _playerState == PlayerState.playing) {
       await _player.pause();
       return;
@@ -92,7 +106,7 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
     }
     final url = track['audio_url'] as String?;
     if (url == null || !url.startsWith('https://')) {
-      setState(() => _error = 'This is a catalogue placeholder. Add a permission-cleared recording before playback.');
+      setState(() => _error = track['audio_unavailable'] == true ? 'The recording is temporarily unavailable. Refresh and try again.' : 'This is a catalogue placeholder. Add a permission-cleared recording before playback.');
       return;
     }
     try {
@@ -155,11 +169,18 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
               ),
               const DemoPreview(section: 'Music'),
               const SizedBox(height: 22),
-              Text('Music collection',
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold)),
+              Row(children: [
+                Expanded(child: Text('Music collection',
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold))),
+                IconButton(
+                  tooltip: 'Refresh music collection',
+                  onPressed: () => setState(() => _tracks = _loadTracks()),
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ]),
               const SizedBox(height: 8),
               if (snapshot.connectionState == ConnectionState.waiting)
                 const Center(
@@ -196,7 +217,7 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
                           color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
-                      title: Text(track['title'] as String,
+                      title: Text(track['title']?.toString() ?? 'Untitled recording',
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text([
                         if ((track['artist'] as String?)?.isNotEmpty ?? false)

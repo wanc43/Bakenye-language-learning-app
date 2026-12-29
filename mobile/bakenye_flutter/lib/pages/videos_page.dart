@@ -4,9 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
 class VideosPage extends StatefulWidget {
-  const VideosPage({super.key, required this.supabaseConfigured, this.isActive = true});
+  const VideosPage({super.key, required this.supabaseConfigured, this.isActive = true, this.initialClipId});
   final bool supabaseConfigured;
   final bool isActive;
+  final String? initialClipId;
 
   @override
   State<VideosPage> createState() => _VideosPageState();
@@ -21,7 +22,7 @@ class _VideosPageState extends State<VideosPage> {
   void initState() {
     super.initState();
     _clips = _loadClips();
-    _myClips = _loadMyClips();
+
   }
 
   @override
@@ -117,13 +118,26 @@ class _VideosPageState extends State<VideosPage> {
   Future<List<Map<String, dynamic>>> _loadClips() async {
     if (!widget.supabaseConfigured) return [];
     final db = Supabase.instance.client;
-    final rows = await db.from('video_clips')
+    var query = db.from('video_clips')
         .select('id,title,caption,storage_path,created_at')
         .eq('review_status', 'approved')
-        .eq('is_published', true)
-        .order('created_at', ascending: false)
-        .limit(30);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList(growable: false);
+        .eq('is_published', true);
+    final rows = await query.order('created_at', ascending: false).limit(30);
+    final clips = rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    final target = widget.initialClipId;
+    if (target != null && target.isNotEmpty) {
+      final index = clips.indexWhere((clip) => clip['id'] == target);
+      if (index >= 0) {
+        clips.insert(0, clips.removeAt(index));
+      } else {
+        final selected = await db.from('video_clips')
+            .select('id,title,caption,storage_path,created_at')
+            .eq('id', target).eq('review_status', 'approved')
+            .eq('is_published', true).maybeSingle();
+        if (selected != null) clips.insert(0, Map<String, dynamic>.from(selected));
+      }
+    }
+    return clips;
   }
 
   Future<void> _submitClip() async {
@@ -256,7 +270,6 @@ class _VideosPageState extends State<VideosPage> {
   void _refresh() => setState(() {
     _activeIndex = 0;
     _clips = _loadClips();
-    _myClips = _loadMyClips();
   });
 
   @override

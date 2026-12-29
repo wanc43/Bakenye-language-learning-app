@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class VocabularyPage extends StatefulWidget {
-  const VocabularyPage({super.key, required this.supabaseConfigured});
+  const VocabularyPage({super.key, required this.supabaseConfigured, this.initialEntryId});
   final bool supabaseConfigured;
+  final String? initialEntryId;
   @override
   State<VocabularyPage> createState() => _VocabularyPageState();
 }
@@ -23,10 +24,13 @@ class _VocabularyPageState extends State<VocabularyPage> {
   }
   Future<List<Map<String,dynamic>>> _load() async {
     if (!widget.supabaseConfigured) return [];
-    final rows = await Supabase.instance.client.from('learning_pronunciation_entries')
+    var query = Supabase.instance.client.from('learning_pronunciation_entries')
       .select('id,lukenye_text,english_gloss,pronunciation_guide,sample_sentence,audio_url,speaker_name,dialect_note,storage_path')
-      .eq('review_status','approved').eq('is_demo',false).not('lukenye_text','is',null)
-      .order('sort_order');
+      .eq('review_status','approved').eq('is_demo',false).not('lukenye_text','is',null);
+    if (widget.initialEntryId != null && widget.initialEntryId!.isNotEmpty) {
+      query = query.eq('id', widget.initialEntryId!);
+    }
+    final rows = await query.order('sort_order');
     return rows.map((r) => Map<String,dynamic>.from(r)).toList();
   }
   Future<void> _play(Map<String,dynamic> entry) async {
@@ -83,7 +87,7 @@ class _VocabularyPageState extends State<VocabularyPage> {
             if ((row['speaker_name'] ?? '').toString().isNotEmpty) 'Speaker: ' + row['speaker_name'].toString(),
             row['dialect_note']?.toString() ?? '',
           ].where((v) => v.isNotEmpty).join('\n'))),
-          trailing: row['audio_url'] == null ? const Icon(Icons.mic_off_outlined) : IconButton(
+          trailing: row['audio_url'] == null && row['storage_path'] == null ? const Icon(Icons.mic_off_outlined) : IconButton(
             tooltip: 'Play native-speaker audio',
             onPressed: () => _play(row),
             icon: Icon(_playingId == row['id'].toString() ? Icons.graphic_eq_rounded : Icons.play_circle_fill_rounded),
