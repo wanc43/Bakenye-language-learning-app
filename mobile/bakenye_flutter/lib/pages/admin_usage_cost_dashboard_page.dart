@@ -34,7 +34,7 @@ class _AdminUsageCostDashboardPageState extends State<AdminUsageCostDashboardPag
 
   void _refresh() => setState(() => _future = _load());
   double _n(dynamic value) => value is num ? value.toDouble() : double.tryParse('$value') ?? 0;
-  String _usd(dynamic value) => '$${_n(value).toStringAsFixed(2)}';
+  String _usd(dynamic value) => '\${_n(value).toStringAsFixed(2)}';
   String _bytes(dynamic value) {
     final b = _n(value);
     return b >= 1073741824 ? '${(b / 1073741824).toStringAsFixed(2)} GB'
@@ -44,7 +44,7 @@ class _AdminUsageCostDashboardPageState extends State<AdminUsageCostDashboardPag
       ? 'Set an exchange rate to show UGX'
       : 'UGX ${(_n(value) * _n(rate)).toStringAsFixed(0)}';
 
-  TextField _field(TextEditingController c, String label, {bool numeric = true}) =>
+  Widget _field(TextEditingController c, String label, {bool numeric = true}) =>
       Padding(padding: const EdgeInsets.only(top: 10), child: TextField(
         controller: c,
         keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
