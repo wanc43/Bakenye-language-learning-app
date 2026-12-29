@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AdminGroupRequestsPage extends StatefulWidget {
-  const AdminGroupRequestsPage({super.key});
+  const AdminGroupRequestsPage({super.key, this.initialRequestId});
+  final String? initialRequestId;
 
   @override
   State<AdminGroupRequestsPage> createState() => _AdminGroupRequestsPageState();
@@ -13,12 +14,14 @@ class _AdminGroupRequestsPageState extends State<AdminGroupRequestsPage> {
   bool _busy = false;
 
   Future<List<Map<String, dynamic>>> _load() async {
-    final rows = await Supabase.instance.client
+    var query = Supabase.instance.client
         .from('community_group_join_requests')
         .select('id,group_id,user_id,message,status,created_at,community_groups(name)')
-        .eq('status', 'pending')
-        .order('created_at')
-        .limit(100);
+        .eq('status', 'pending');
+    if (widget.initialRequestId != null && widget.initialRequestId!.isNotEmpty) {
+      query = query.eq('id', widget.initialRequestId!);
+    }
+    final rows = await query.order('created_at').limit(100);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
