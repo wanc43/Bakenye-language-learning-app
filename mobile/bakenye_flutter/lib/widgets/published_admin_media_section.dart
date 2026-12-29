@@ -3,19 +3,41 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:video_player/video_player.dart';
 
-class PublishedAdminMediaSection extends StatelessWidget {
+class PublishedAdminMediaSection extends StatefulWidget {
   const PublishedAdminMediaSection({super.key, required this.area, this.targetRecordId});
   final String area;
   final String? targetRecordId;
+
+  @override
+  State<PublishedAdminMediaSection> createState() => _PublishedAdminMediaSectionState();
+}
+
+class _PublishedAdminMediaSectionState extends State<PublishedAdminMediaSection> {
+  late Future<List<Map<String, dynamic>>> _items;
+
+  @override
+  void initState() {
+    super.initState();
+    _items = _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant PublishedAdminMediaSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.area != widget.area ||
+        oldWidget.targetRecordId != widget.targetRecordId) {
+      _items = _load();
+    }
+  }
 
   Future<List<Map<String, dynamic>>> _load() async {
     final client = Supabase.instance.client;
     final baseQuery = client.from('admin_media_assets')
         .select('id,title,description,media_type,mime_type,storage_path,published_at')
-        .eq('target_area', area)
+        .eq('target_area', widget.area)
         .eq('review_status', 'approved')
         .eq('is_published', true);
-    final targetId = targetRecordId;
+    final targetId = widget.targetRecordId;
     final rows = targetId == null
         ? await baseQuery
             .isFilter('target_record_id', null)
@@ -28,7 +50,7 @@ class PublishedAdminMediaSection extends StatelessWidget {
                 .limit(12),
             client.from('admin_media_assets')
                 .select('id,title,description,media_type,mime_type,storage_path,published_at')
-                .eq('target_area', area)
+                .eq('target_area', widget.area)
                 .eq('review_status', 'approved')
                 .eq('is_published', true)
                 .eq('target_record_id', targetId)
@@ -40,47 +62,95 @@ class PublishedAdminMediaSection extends StatelessWidget {
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
+  void _retry() => setState(() => _items = _load());
+
   @override
   Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
-    future: _load(),
+    future: _items,
     builder: (context, snapshot) {
-      if (snapshot.hasError || (snapshot.hasData && snapshot.data!.isEmpty)) return const SizedBox.shrink();
+      if (snapshot.hasError) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(children: [
+            const Expanded(child: Text('Official media could not be loaded.')),
+            TextButton(onPressed: _retry, child: const Text('Retry')),
+          ]),
+        );
+      }
+      if (snapshot.hasData && snapshot.data!.isEmpty) return const SizedBox.shrink();
       if (!snapshot.hasData) return const Padding(
         padding: EdgeInsets.symmetric(vertical: 12), child: LinearProgressIndicator());
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Official ' + area[0].toUpperCase() + area.substring(1) + ' media',
+        Text('Official ' + widget.area[0].toUpperCase() + widget.area.substring(1) + ' media',
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        for (final item in snapshot.data!) _PublishedMediaTile(item: item),
+        for (final item in snapshot.data!) _PublishedMediaTile(
+          key: ValueKey(item['id']), item: item),
         const SizedBox(height: 14),
       ]);
     },
   );
 }
 
-class _PublishedMediaTile extends StatelessWidget {
-  const _PublishedMediaTile({required this.item});
+class _PublishedMediaTile extends StatefulWidget {
+  const _PublishedMediaTile({super.key, required this.item});
   final Map<String, dynamic> item;
-  Future<String> _url() => Supabase.instance.client.storage.from('admin-media')
-      .createSignedUrl(item['storage_path'].toString(), 900);
+
+  @override
+  State<_PublishedMediaTile> createState() => _PublishedMediaTileState();
+}
+
+class _PublishedMediaTileState extends State<_PublishedMediaTile> {
+  late Future<String> _signedUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _signedUrl = _createSignedUrl();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PublishedMediaTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item['storage_path'] != widget.item['storage_path']) {
+      _signedUrl = _createSignedUrl();
+    }
+  }
+
+  Future<String> _createSignedUrl() => Supabase.instance.client.storage
+      .from('admin-media')
+      .createSignedUrl(widget.item['storage_path'].toString(), 900);
 
   @override
   Widget build(BuildContext context) => FutureBuilder<String>(
-    future: _url(),
+    future: _signedUrl,
     builder: (context, snapshot) {
+      final item = widget.item;
       final type = item['media_type'].toString();
       return Card(elevation: 0, child: ListTile(
         leading: Icon(type == 'image' ? Icons.image_outlined :
             type == 'audio' ? Icons.headphones : Icons.play_circle_outline, size: 30),
         title: Text(item['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(item['description']?.toString() ?? ''),
-        trailing: snapshot.hasData ? IconButton(
-          tooltip: 'Preview media', icon: const Icon(Icons.play_arrow_rounded),
-          onPressed: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
-            title: Text(item['title'].toString()),
-            content: SizedBox(width: 520, child: _PublishedMediaPreview(url: snapshot.data!, type: type)),
-          )),
-        ) : const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+        subtitle: Text(snapshot.hasError
+            ? 'Preview unavailable. Retry to request a fresh link.'
+            : item['description']?.toString() ?? ''),
+        trailing: snapshot.hasData
+            ? IconButton(
+                tooltip: 'Preview media', icon: const Icon(Icons.play_arrow_rounded),
+                onPressed: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
+                  title: Text(item['title'].toString()),
+                  content: SizedBox(width: 520, child: _PublishedMediaPreview(
+                    url: snapshot.data!, type: type)),
+                )),
+              )
+            : snapshot.hasError
+                ? IconButton(
+                    tooltip: 'Retry media link',
+                    icon: const Icon(Icons.refresh_rounded),
+                    onPressed: () => setState(() => _signedUrl = _createSignedUrl()),
+                  )
+                : const SizedBox(width: 20, height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2)),
       ));
     },
   );

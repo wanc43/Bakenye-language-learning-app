@@ -72,7 +72,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
         .eq('review_status', 'approved')
         .eq('is_published', true)
         .order('created_at', ascending: false)
-        .limit(60);
+        .limit(60)
+        .timeout(const Duration(seconds: 25));
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
@@ -84,7 +85,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
         .select('id,title,description,collection_key,file_name,storage_path,mime_type,file_size,contributor_display_name,review_status,created_at,reviewer_note')
         .eq('uploaded_by', user.id)
         .order('created_at', ascending: false)
-        .limit(40);
+        .limit(40)
+        .timeout(const Duration(seconds: 25));
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
@@ -529,7 +531,7 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
   PdfControllerPinch? _pdfPinchController;
   File? _temporaryPdf;
   String? _wordText;
-  late final Future<void> _ready;
+  late Future<void> _ready;
 
   bool get _isPdf => widget.document['mime_type'] == 'application/pdf';
 
@@ -542,7 +544,8 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
   Future<void> _prepareDocument() async {
     final bytes = await Supabase.instance.client.storage
         .from(widget.bucket)
-        .download(widget.document['storage_path'] as String);
+        .download(widget.document['storage_path'] as String)
+        .timeout(const Duration(seconds: 45));
     if (_isPdf) {
       final temporaryDirectory = await getTemporaryDirectory();
       final id = widget.document['id'].toString().replaceAll('-', '');
@@ -576,9 +579,20 @@ class _CommunityDocumentReaderPageState extends State<CommunityDocumentReaderPag
       future: _ready,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return const Center(child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('This document could not be opened. Check your connection and try again.', textAlign: TextAlign.center),
+        if (snapshot.hasError) return Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text(
+              'This document could not be opened. Check your connection and try again.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: () => setState(() => _ready = _prepareDocument()),
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Retry download'),
+            ),
+          ]),
         ));
         if (_isPdf) {
           return Column(children: [
