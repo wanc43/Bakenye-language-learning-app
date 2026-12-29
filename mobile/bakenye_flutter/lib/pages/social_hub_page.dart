@@ -7,10 +7,23 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'members_page.dart';
 
 class SocialHubPage extends StatefulWidget {
-  const SocialHubPage({super.key, required this.supabaseConfigured, this.onOpenSection, this.initialTab = 0});
+  const SocialHubPage({
+    super.key,
+    required this.supabaseConfigured,
+    this.onOpenSection,
+    this.initialTab = 0,
+    this.initialChatId,
+    this.initialChatIsGroup = false,
+    this.initialRequestId,
+    this.initialGroupId,
+  });
   final bool supabaseConfigured;
   final ValueChanged<int>? onOpenSection;
   final int initialTab;
+  final String? initialChatId;
+  final bool initialChatIsGroup;
+  final String? initialRequestId;
+  final String? initialGroupId;
   @override
   State<SocialHubPage> createState() => _SocialHubPageState();
 }
@@ -25,7 +38,17 @@ class _SocialHubPageState extends State<SocialHubPage> {
   @override
   void initState() {
     super.initState();
-    if (signedIn) loadProfile();
+    if (signedIn) {
+      loadProfile();
+      final chatId = widget.initialChatId;
+      if (chatId != null && chatId.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !signedIn) return;
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+            _ChatPage(conversationId: chatId, isGroup: widget.initialChatIsGroup)));
+        });
+      }
+    }
   }
 
   Future<void> loadProfile() async {
@@ -164,17 +187,21 @@ class _SocialHubPageState extends State<SocialHubPage> {
         Tab(text: 'Members'), Tab(text: 'Messages'), Tab(text: 'Groups'), Tab(text: 'Alerts'), Tab(text: 'Blocked'),
       ]),
       Expanded(child: TabBarView(children: [
-        const MembersPage(), _SocialList(kind: 'messages'),
-        _SocialList(kind: 'groups'), _SocialList(kind: 'notifications', onOpenSection: widget.onOpenSection), _SocialList(kind: 'blocked'),
+        const MembersPage(),
+        _SocialList(kind: 'messages', initialItemId: widget.initialRequestId),
+        _SocialList(kind: 'groups', initialItemId: widget.initialGroupId),
+        _SocialList(kind: 'notifications', onOpenSection: widget.onOpenSection),
+        _SocialList(kind: 'blocked'),
       ])),
     ])));
   }
 }
 
 class _SocialList extends StatefulWidget {
-  const _SocialList({required this.kind, this.onOpenSection});
+  const _SocialList({required this.kind, this.onOpenSection, this.initialItemId});
   final String kind;
   final ValueChanged<int>? onOpenSection;
+  final String? initialItemId;
   @override
   State<_SocialList> createState() => _SocialListState();
 }
@@ -199,10 +226,21 @@ class _SocialListState extends State<_SocialList> {
       Map<String, String> loadedBlockedNames = {};
       switch (widget.kind) {
         case 'messages':
-          data = await db.from('direct_message_requests').select('id,sender_id,recipient_id,intro_message,status,created_at').order('created_at', ascending: false).limit(100);
+          var messageQuery = db.from('direct_message_requests')
+              .select('id,sender_id,recipient_id,intro_message,status,created_at');
+          if (widget.initialItemId != null && widget.initialItemId!.isNotEmpty) {
+            messageQuery = messageQuery.eq('id', widget.initialItemId!);
+          }
+          data = await messageQuery.order('created_at', ascending: false).limit(100);
           break;
         case 'groups':
-          data = await db.from('community_groups').select('id,name,description,visibility,created_at').eq('is_active', true).eq('visibility', 'listed').order('name').limit(100);
+          var groupQuery = db.from('community_groups')
+              .select('id,name,description,visibility,created_at')
+              .eq('is_active', true).eq('visibility', 'listed');
+          if (widget.initialItemId != null && widget.initialItemId!.isNotEmpty) {
+            groupQuery = groupQuery.eq('id', widget.initialItemId!);
+          }
+          data = await groupQuery.order('name').limit(100);
           final requests = await db.from('community_group_join_requests')
               .select('id,group_id,status,created_at,community_groups(name)')
               .eq('user_id', uid).order('created_at', ascending: false).limit(100);
