@@ -7,14 +7,14 @@ relation_rows AS (
     SELECT COALESCE(jsonb_agg(jsonb_build_object('position',a.attnum,'name',a.attname,'type',format_type(a.atttypid,a.atttypmod),'not_null',a.attnotnull,'default',pg_get_expr(ad.adbin,ad.adrelid),'identity',a.attidentity,'generated',a.attgenerated) ORDER BY a.attnum),'[]'::jsonb)
     FROM pg_attribute a LEFT JOIN pg_attrdef ad ON ad.adrelid=a.attrelid AND ad.adnum=a.attnum WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
   )::text),
-  'constraints',md5((
-    SELECT COALESCE(jsonb_agg(jsonb_build_object('name',con.conname,'type',con.contype,'definition',pg_get_constraintdef(con.oid,true),'validated',con.convalidated,'deferrable',con.condeferrable,'initially_deferred',con.condeferred) ORDER BY con.conname),'[]'::jsonb)
+  'constraints',(
+    SELECT COALESCE(jsonb_object_agg(con.conname,md5(jsonb_build_object('type',con.contype,'definition',pg_get_constraintdef(con.oid,true),'validated',con.convalidated,'deferrable',con.condeferrable,'initially_deferred',con.condeferred)::text)),'{}'::jsonb)
     FROM pg_constraint con WHERE con.conrelid=c.oid
-  )::text),
-  'indexes',md5((
-    SELECT COALESCE(jsonb_agg(jsonb_build_object('name',i.indexname,'definition',i.indexdef) ORDER BY i.indexname),'[]'::jsonb)
+  ),
+  'indexes',(
+    SELECT COALESCE(jsonb_object_agg(i.indexname,md5(i.indexdef)),'{}'::jsonb)
     FROM pg_indexes i WHERE i.schemaname=n.nspname AND i.tablename=c.relname
-  )::text)
+  )
  ) AS components
  FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','private') AND c.relkind IN ('r','p','v','m','f')
