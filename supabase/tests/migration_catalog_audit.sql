@@ -1,6 +1,12 @@
 \set ON_ERROR_STOP on
 \pset pager off
 
+\echo '=== Storage policy inventory (diagnostic; runs before assertions) ==='
+SELECT schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check
+FROM pg_policies
+WHERE schemaname = 'storage'
+ORDER BY tablename, policyname;
+
 \echo '=== Migration replay integrity ==='
 DO $audit$
 DECLARE
