@@ -144,7 +144,5 @@ CREATE POLICY admin_media_storage_super_admin_update
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
   );
 
--- These two policies are present in historical migrations but absent from
--- the current production catalog after later manual policy cleanup.
-DROP POLICY IF EXISTS cultural_media_read_own_or_admin ON storage.objects;
-DROP POLICY IF EXISTS cultural_media_read_published_archive ON storage.objects;
+-- The two historical policies above are removed by the post-replay
+-- production-catalog reconciliation script, not at baseline creation time.
