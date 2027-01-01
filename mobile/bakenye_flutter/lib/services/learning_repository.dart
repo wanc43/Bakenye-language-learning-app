@@ -317,6 +317,7 @@ class LearningRepository {
         .from('learning_courses')
         .select('id, slug, title, description, level, review_status, is_demo')
         .eq('status', 'published')
+        .eq('is_demo', false)
         .order('sort_order')
         .order('title');
     return rows
@@ -330,6 +331,7 @@ class LearningRepository {
         .select('id, course_id, slug, title, summary, lesson_order, estimated_minutes, xp_reward, content, review_status, is_demo')
         .eq('course_id', courseId)
         .eq('status', 'published')
+        .eq('is_demo', false)
         .order('lesson_order');
     return rows
         .map((row) => MobileLearningLesson.fromMap(row))
@@ -342,6 +344,7 @@ class LearningRepository {
         .select('id, course_id, slug, title, summary, lesson_order, estimated_minutes, xp_reward, content, review_status, is_demo')
         .eq('id', lessonId)
         .eq('status', 'published')
+        .eq('is_demo', false)
         .maybeSingle();
     return row == null ? null : MobileLearningLesson.fromMap(row);
   }
