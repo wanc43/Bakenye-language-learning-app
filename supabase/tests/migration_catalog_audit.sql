@@ -31,8 +31,16 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM pg_policies WHERE schemaname = 'storage') <> 29 THEN
-    RAISE EXCEPTION 'Expected 29 production storage policies after baseline reconciliation; found %',
-      (SELECT count(*) FROM pg_policies WHERE schemaname = 'storage');
+    RAISE EXCEPTION E'Expected 29 production storage policies after baseline reconciliation; found %\\nActual storage policies:\\n%',
+      (SELECT count(*) FROM pg_policies WHERE schemaname = 'storage'),
+      (
+        SELECT string_agg(
+          format('%I.%I: %I [%s; roles=%s]', schemaname, tablename, policyname, cmd, array_to_string(roles, ',')),
+          E'\\n' ORDER BY tablename, policyname
+        )
+        FROM pg_policies
+        WHERE schemaname = 'storage'
+      );
   END IF;
 
   IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND policyname IN ('cultural_media_read_own_or_admin','cultural_media_read_published_archive')) THEN
