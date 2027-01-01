@@ -3,29 +3,29 @@
 **Production project:** `mmkucjtoulveeowyiccv`  
 **Audit snapshot:** 2027-01-01  
 **Production migration records:** 101  
-**Restored canonical SQL files:** 100  
-**Unresolved source files:** 1
+**Restored canonical SQL files:** 101  
+**Unresolved source files:** 0
 
 ## Status
 
-This branch restores 100 migration SQL sources under filenames whose 14-digit prefixes match the versions recorded by the production Supabase migration history. Existing SQL blobs were reused from retained Git branches; the SQL bodies were not rewritten.
+This branch contains all 101 production migration SQL sources under filenames whose 14-digit prefixes match the production Supabase migration history. Ninety-nine sources were recovered from retained Git branches. The two previously missing migrations were restored from the exact SQL statement text recorded for their versions in `supabase_migrations.schema_migrations`; their files match those recorded SQL bodies byte-for-byte after line-ending normalization.
 
-Five local files whose prefixes did not match the production history were removed and replaced with correctly versioned filenames. The resulting `supabase/migrations` directory has 100 files, 100 unique version prefixes, no unexpected versions, and no duplicate prefixes.
+Five local files whose prefixes did not match the production history were removed and replaced with correctly versioned filenames. The expected inventory is 101 files, 101 unique version prefixes, with no missing production versions, unexpected versions, or duplicate prefixes. The source inventory is reconciled against all 101 production migration records.
 
-**This is not yet a complete reproducible migration history. Do not run `supabase db push`, `supabase migration repair`, or a production schema change based on this branch.** A clean-database replay must wait until the two missing source files are recovered and the full sequence is tested in an isolated database.
+**This is not yet a complete reproducible migration history. Do not run `supabase db push`, `supabase migration repair`, or a production schema change based on this branch.** A clean-database replay and schema-object audit are now the remaining validation gates. Do not run `supabase db push`, `supabase migration repair`, or a production schema change based on this branch.
 
 ## Unresolved migrations
 
 | Production version | Recorded name | Status |
 |---|---|---|
-| 20261222084458 | `transactional_cultural_submission_approval` | Recovered unchanged from PR #9 original blob `6b891208a6464c8a88a1b89bd810794a8126ca0c` |
-| 20261225113605 | `interactive_learning_exercises` | Source not found in the retained repository branches or reviewed PR file lists |
+| 20261222084458 | `transactional_cultural_submission_approval` | Recovered from the exact recorded SQL in `supabase_migrations.schema_migrations`; file matches the applied SQL |
+| 20261225113605 | `interactive_learning_exercises` | Recovered from the exact recorded SQL in `supabase_migrations.schema_migrations`; file matches the applied SQL |
 
-Do not synthesize replacement SQL from the current schema: that would not reproduce the historical migration's intent or exact behavior.
+The recovered files contain the SQL statement text retained by Supabase for the corresponding applied versions; they were not reverse-engineered from the current schema.
 
 ## Recovery inventory
 
-The source column records the retained branch and original filename from which the SQL blob was recovered. When multiple branches contained the same migration, identical blob content was confirmed before selecting a source. Where the original filename timestamp differed from the production version, the canonical filename now uses the production version while preserving the SQL blob unchanged.
+The source column records the retained branch and original filename for Git-recovered migrations. For the two recovered production-history records, the source is the applied SQL statement text in `supabase_migrations.schema_migrations`. Where an original filename timestamp differed from the production version, the canonical filename uses the production version.
 
 | Production version | Recorded migration name | Recovered source |
 |---|---|---|
@@ -38,7 +38,7 @@ The source column records the retained branch and original filename from which t
 | 20261222071135 | `community_culture_news` | `feat/flutter-app-integration/20261222071135_community_culture_news.sql` |
 | 20261222071519 | `fix_cultural_public_read_policy` | `feat/flutter-app-integration/20261222071519_fix_cultural_public_read_policy.sql` |
 | 20261222071545 | `fix_cultural_public_read_policy` | `feat/flutter-app-integration/20261222071545_fix_cultural_public_read_policy.sql` |
-| 20261222084458 | `transactional_cultural_submission_approval` | `feat/flutter-admin-moderation/20261222084458_transactional_cultural_submission_approval.sql` (original blob `6b891208a6464c8a88a1b89bd810794a8126ca0c`) |
+| 20261222084458 | `transactional_cultural_submission_approval` | Supabase recorded applied SQL (`statements`), exact match after line-ending normalization |
 | 20261222145648 | `cultural_media_and_contributor_verification` | `feat/flutter-app-integration/20261222090000_cultural_media_and_contributor_verification.sql` |
 | 20261222145743 | `cultural_media_paths` | `feat/flutter-app-integration/20261222150000_cultural_media_paths.sql` |
 | 20261222150224 | `cultural_media_published_access` | `feat/flutter-app-integration/20261222153000_cultural_media_published_access.sql` |
@@ -104,7 +104,7 @@ The source column records the retained branch and original filename from which t
 | 20261224004108 | `allow_published_lesson_audio` | `main/20261224004108_allow_published_lesson_audio.sql` |
 | 20261224115548 | `harden_video_clip_storage_delete` | `main/20261224115548_harden_video_clip_storage_delete.sql` |
 | 20261225112415 | `require_adult_age_assurance_for_learning_submissions` | `main/20261225112415_require_adult_age_assurance_for_learning_submissions.sql` |
-| 20261225113605 | `interactive_learning_exercises` | **MISSING — source not recovered** |
+| 20261225113605 | `interactive_learning_exercises` | Supabase recorded applied SQL (`statements`), exact match after line-ending normalization |
 | 20261225162415 | `admin_media_notifications` | `main/20261225000100_admin_media_notifications.sql` |
 | 20261225194852 | `media_record_linking` | `main/20261225194852_media_record_linking.sql` |
 | 20261226051334 | `admin_true_false_exercise_authoring` | `main/20261225000300_admin_true_false_exercise_authoring.sql` |
@@ -133,7 +133,7 @@ The source column records the retained branch and original filename from which t
 
 ## Next safe steps
 
-1. Recover the two unresolved SQL sources from the original authoring history, deployment logs, or a trusted backup.
+1. Verify the full 101-file migration inventory against production and check version uniqueness.
 2. Compare all 101 SQL sources against the production migration sequence and inspect any historical manual SQL deployments.
 3. Replay the full sequence against a disposable clean Postgres/Supabase environment.
 4. Verify schema objects, RLS policies, functions, triggers, storage policies, and seed data against production.
