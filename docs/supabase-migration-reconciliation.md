@@ -18,7 +18,7 @@ Five local files whose prefixes did not match the production history were remove
 
 | Production version | Recorded name | Status |
 |---|---|---|
-| 20261222084458 | `transactional_cultural_submission_approval` | Source not found in the retained repository branches or reviewed PR file lists |
+| 20261222084458 | `transactional_cultural_submission_approval` | Recovered unchanged from PR #9 original blob `6b891208a6464c8a88a1b89bd810794a8126ca0c` |
 | 20261225113605 | `interactive_learning_exercises` | Source not found in the retained repository branches or reviewed PR file lists |
 
 Do not synthesize replacement SQL from the current schema: that would not reproduce the historical migration's intent or exact behavior.
@@ -38,7 +38,7 @@ The source column records the retained branch and original filename from which t
 | 20261222071135 | `community_culture_news` | `feat/flutter-app-integration/20261222071135_community_culture_news.sql` |
 | 20261222071519 | `fix_cultural_public_read_policy` | `feat/flutter-app-integration/20261222071519_fix_cultural_public_read_policy.sql` |
 | 20261222071545 | `fix_cultural_public_read_policy` | `feat/flutter-app-integration/20261222071545_fix_cultural_public_read_policy.sql` |
-| 20261222084458 | `transactional_cultural_submission_approval` | **MISSING — source not recovered** |
+| 20261222084458 | `transactional_cultural_submission_approval` | `feat/flutter-admin-moderation/20261222084458_transactional_cultural_submission_approval.sql` (original blob `6b891208a6464c8a88a1b89bd810794a8126ca0c`) |
 | 20261222145648 | `cultural_media_and_contributor_verification` | `feat/flutter-app-integration/20261222090000_cultural_media_and_contributor_verification.sql` |
 | 20261222145743 | `cultural_media_paths` | `feat/flutter-app-integration/20261222150000_cultural_media_paths.sql` |
 | 20261222150224 | `cultural_media_published_access` | `feat/flutter-app-integration/20261222153000_cultural_media_published_access.sql` |
