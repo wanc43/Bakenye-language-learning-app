@@ -1,5 +1,5 @@
 -- Private member profiles and age-aware discovery foundation.
--- Public identity is separate from authentication and role administration data.
+-- Keep public identity separate from authentication/profile administration data.
 
 create table public.member_profiles (
   user_id uuid primary key references public.profiles(id) on delete cascade,
@@ -78,10 +78,8 @@ grant update (
   is_discoverable, show_online_status
 ) on public.member_profiles to authenticated;
 
--- This view intentionally runs with its owner's privileges so its age-band
--- filter can be applied without granting clients access to the age_band column.
 create view public.discoverable_profiles
-with (security_barrier = true)
+with (security_invoker = true)
 as
 select user_id, username, display_name, bio, location_label, interests,
        show_online_status, created_at
@@ -91,7 +89,7 @@ where is_discoverable = true
 
 grant select on public.discoverable_profiles to authenticated;
 
--- Self-declared safety band is write-once and never returned in discovery.
+-- Self-declared safety band is write-once; it is never returned in discovery.
 create or replace function public.set_my_age_band(p_age_band text)
 returns text language plpgsql security definer set search_path = ''
 as $$
