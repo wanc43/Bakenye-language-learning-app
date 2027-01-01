@@ -45,9 +45,6 @@ jobs:
       - name: Add production project baseline prerequisite for the isolated test only
         run: cp supabase/tests/bootstrap_project_rls_event_trigger.sql supabase/migrations/20261221175248_test_only_project_rls_event_trigger.sql
 
-      - name: Add out-of-history admin media table baseline for the isolated test only
-        run: cp supabase/tests/bootstrap_admin_media_assets.sql supabase/migrations/20261221175250_test_only_admin_media_assets.sql
-
       - name: Add test-only admin media table baseline
         run: cp supabase/tests/bootstrap_admin_media_assets.sql supabase/migrations/20261225162414_test_only_admin_media_assets.sql
 
