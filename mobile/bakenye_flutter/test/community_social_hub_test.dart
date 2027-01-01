@@ -86,4 +86,58 @@ void main() {
     expect(find.text('Online now'), findsOneWidget);
   });
 
+  test('safety report reasons retain safeguarding categories', () {
+    expect(memberSafetyReportReasons, contains('self_harm'));
+    expect(memberSafetyReportReasons, contains('underage_safety'));
+  });
+
+  test('online presence rejects future timestamps and stale timestamps', () {
+    final now = DateTime.utc(2027, 1, 1, 12);
+    expect(
+      isMemberOnline(
+        showOnlineStatus: true,
+        lastSeenAt: now.add(const Duration(minutes: 1)).toIso8601String(),
+        now: now,
+      ),
+      isFalse,
+    );
+    expect(
+      isMemberOnline(
+        showOnlineStatus: true,
+        lastSeenAt: now.subtract(const Duration(minutes: 3)).toIso8601String(),
+        now: now,
+      ),
+      isFalse,
+    );
+    expect(
+      isMemberOnline(
+        showOnlineStatus: false,
+        lastSeenAt: now.toIso8601String(),
+        now: now,
+      ),
+      isFalse,
+    );
+    expect(
+      isMemberOnline(
+        showOnlineStatus: true,
+        lastSeenAt: now.subtract(const Duration(seconds: 30)).toIso8601String(),
+        now: now,
+      ),
+      isTrue,
+    );
+  });
+
+  test('group-message notifications route to Groups, not Messages', () {
+    expect(socialNotificationTabForType('group_message'), 2);
+    expect(socialNotificationTabForType('direct_message'), 1);
+    expect(socialNotificationTabForType('message_request'), 1);
+  });
+
+  test('non-social notifications retain their exact app destinations', () {
+    expect(socialNotificationDestinationForType('lesson_published'), 1);
+    expect(socialNotificationDestinationForType('news_published'), 5);
+    expect(socialNotificationDestinationForType('music_published'), 6);
+  });
+
 }
+

@@ -4,7 +4,40 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'admin_group_requests_page.dart';
 import 'members_page.dart';
+
+int? socialNotificationTabForType(String type) {
+  final normalized = type.toLowerCase();
+  if (normalized == 'group_message') return 2;
+  if (normalized == 'message_request' ||
+      normalized == 'direct_message' ||
+      normalized.contains('direct_request')) {
+    return 1;
+  }
+  return null;
+}
+
+int? socialNotificationDestinationForType(String type) {
+  final normalized = type.toLowerCase();
+  if (normalized.contains('lesson') ||
+      normalized.contains('course') ||
+      normalized.contains('exercise') ||
+      normalized.contains('learning') ||
+      normalized.contains('pronunciation')) return 1;
+  if (normalized.contains('news') || normalized.contains('announcement')) return 5;
+  if (normalized.contains('community') ||
+      normalized.contains('post') ||
+      normalized.contains('comment') ||
+      normalized.contains('message')) return 4;
+  if (normalized.contains('video') || normalized.contains('clip')) return 3;
+  if (normalized.contains('archive') ||
+      normalized.contains('document') ||
+      normalized.contains('cultural')) return 7;
+  if (normalized.contains('music') || normalized.contains('audio')) return 6;
+  if (normalized.contains('explore') || normalized.contains('heritage')) return 2;
+  return null;
+}
 
 class SocialHubPage extends StatefulWidget {
   const SocialHubPage({
@@ -135,6 +168,7 @@ class _SocialHubPageState extends State<SocialHubPage> {
         ],
       )));
     if (saved == true && mounted) {
+      String? uploadedAvatarPath;
       try {
         final oldAvatarPath = profile!['avatar_path']?.toString();
         String? avatarPath = oldAvatarPath;
@@ -152,6 +186,7 @@ class _SocialHubPageState extends State<SocialHubPage> {
             avatarBytes!,
             fileOptions: FileOptions(contentType: contentType),
           );
+          uploadedAvatarPath = newAvatarPath;
           avatarPath = newAvatarPath;
         }
         await db.from('member_profiles').update({
@@ -161,14 +196,25 @@ class _SocialHubPageState extends State<SocialHubPage> {
           'avatar_path': avatarPath,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         }).eq('user_id', uid);
+        // The new object is now referenced by the profile; do not remove it
+        // if the subsequent profile refresh fails.
+        uploadedAvatarPath = null;
         if (oldAvatarPath != null && oldAvatarPath != avatarPath) {
           try { await db.storage.from('member-avatars').remove([oldAvatarPath]); } catch (_) {}
         }
         await loadProfile();
         notice('Profile updated.');
       } on PostgrestException catch (e) {
+        if (uploadedAvatarPath != null) {
+          try { await db.storage.from('member-avatars').remove([uploadedAvatarPath]); } catch (_) {}
+        }
         notice(e.code == '23505' ? 'Username already taken.' : 'Could not save profile.');
-      } catch (_) { notice('Could not save profile. Check the image format and connection.'); }
+      } catch (_) {
+        if (uploadedAvatarPath != null) {
+          try { await db.storage.from('member-avatars').remove([uploadedAvatarPath]); } catch (_) {}
+        }
+        notice('Could not save profile. Check the image format and connection.');
+      }
     }
     name.dispose(); username.dispose(); bio.dispose();
   }
@@ -356,26 +402,23 @@ class _SocialListState extends State<_SocialList> {
       }
       if (!mounted) return;
       final type = (row['notification_type'] ?? '').toString().toLowerCase();
-      if (type.contains('message') || type.contains('direct_request')) {
-        DefaultTabController.of(context).animateTo(1);
+      final socialTab = socialNotificationTabForType(type);
+      if (socialTab != null) {
+        DefaultTabController.of(context).animateTo(socialTab);
         await refresh();
         return;
       }
-      if (type.contains('group')) {
-        DefaultTabController.of(context).animateTo(2);
-        await refresh();
+      if (type == 'group_join_request') {
+        final requestId = row['entity_id']?.toString();
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => AdminGroupRequestsPage(initialRequestId: requestId),
+        ));
+        if (mounted) await refresh();
         return;
       }
-      int? destination;
-      if (type.contains('lesson') || type.contains('course') || type.contains('exercise') || type.contains('learning') || type.contains('pronunciation')) destination = 1;
-      else if (type.contains('news') || type.contains('announcement')) destination = 5;
-      else if (type.contains('community') || type.contains('post') || type.contains('comment') || type.contains('message') || type.contains('group')) destination = 4;
-      else if (type.contains('video') || type.contains('clip')) destination = 3;
-      else if (type.contains('archive') || type.contains('document') || type.contains('cultural')) destination = 7;
-      else if (type.contains('music') || type.contains('audio')) destination = 6;
-      else if (type.contains('explore') || type.contains('heritage')) destination = 2;
+      final destination = socialNotificationDestinationForType(type);
       if (destination != null && widget.onOpenSection != null) {
-        Navigator.of(context).pop();
+        Navigator.of(context).popUntil((route) => route.isFirst);
         widget.onOpenSection!(destination);
         return;
       }
