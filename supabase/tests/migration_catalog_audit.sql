@@ -16,11 +16,11 @@ BEGIN
       migration_count, unique_count;
   END IF;
 
-  IF (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version NOT IN ('20261221175248','20261225162414')) <> 101 THEN
+  IF (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version NOT IN ('20261221175248','20261221175250')) <> 101 THEN
     RAISE EXCEPTION 'Expected all 101 production migrations to be applied';
   END IF;
 
-  IF (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version IN ('20261221175248','20261225162414')) <> 2 THEN
+  IF (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version IN ('20261221175248','20261221175250')) <> 2 THEN
     RAISE EXCEPTION 'Expected exactly two test-only baseline migrations';
   END IF;
 
