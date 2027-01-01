@@ -60,8 +60,8 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \\
-            --no-psqlrc --set ON_ERROR_STOP=1 \\
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
             --file supabase/tests/reconcile_production_storage_policies.sql
 
       - name: Audit schema, RLS policies, functions, triggers and constraints
