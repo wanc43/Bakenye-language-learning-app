@@ -1,4 +1,4 @@
-\WITH
+WITH
 relations AS (
  SELECT COALESCE(jsonb_agg(jsonb_build_object(
   'schema',n.nspname,'name',c.relname,'kind',c.relkind,'rls',c.relrowsecurity,'force_rls',c.relforcerowsecurity,
