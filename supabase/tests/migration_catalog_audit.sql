@@ -11,17 +11,17 @@ BEGIN
     INTO migration_count, unique_count
     FROM supabase_migrations.schema_migrations;
 
-  IF migration_count <> 102 OR unique_count <> 102 THEN
-    RAISE EXCEPTION 'Expected 102 applied unique migrations (101 production + 1 test baseline); found % rows and % unique versions',
+  IF migration_count <> 103 OR unique_count <> 103 THEN
+    RAISE EXCEPTION 'Expected 103 applied unique migrations (101 production + 2 test baselines); found % rows and % unique versions',
       migration_count, unique_count;
   END IF;
 
-  IF (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version <> '20261221175248') <> 101 THEN
+  IF (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version NOT IN ('20261221175248','20261225162414')) <> 101 THEN
     RAISE EXCEPTION 'Expected all 101 production migrations to be applied';
   END IF;
 
-  IF (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version = '20261221175248') <> 1 THEN
-    RAISE EXCEPTION 'Expected exactly one test-only baseline migration';
+  IF (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version IN ('20261221175248','20261225162414')) <> 2 THEN
+    RAISE EXCEPTION 'Expected exactly two test-only baseline migrations';
   END IF;
 
   IF to_regprocedure('public.rls_auto_enable()') IS NULL
@@ -35,6 +35,14 @@ BEGIN
      OR to_regclass('public.learning_answer_keys') IS NULL
      OR to_regclass('public.learning_progress') IS NULL THEN
     RAISE EXCEPTION 'One or more core learning tables are missing after replay';
+  END IF;
+
+  IF to_regclass('public.admin_media_assets') IS NULL
+     OR to_regprocedure('private.notify_admin_media_published()') IS NULL
+     OR to_regprocedure('private.validate_admin_media_target()') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'notify_admin_media_published' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'validate_admin_media_target' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'Admin media table, functions or triggers are missing';
   END IF;
 
   IF to_regprocedure('bakenye_learning_private.check_learning_exercise(uuid,jsonb)') IS NULL
