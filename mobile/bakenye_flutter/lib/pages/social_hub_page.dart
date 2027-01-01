@@ -168,6 +168,7 @@ class _SocialHubPageState extends State<SocialHubPage> {
         ],
       )));
     if (saved == true && mounted) {
+      String? uploadedAvatarPath;
       try {
         final oldAvatarPath = profile!['avatar_path']?.toString();
         String? avatarPath = oldAvatarPath;
@@ -185,6 +186,7 @@ class _SocialHubPageState extends State<SocialHubPage> {
             avatarBytes!,
             fileOptions: FileOptions(contentType: contentType),
           );
+          uploadedAvatarPath = newAvatarPath;
           avatarPath = newAvatarPath;
         }
         await db.from('member_profiles').update({
@@ -194,14 +196,25 @@ class _SocialHubPageState extends State<SocialHubPage> {
           'avatar_path': avatarPath,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         }).eq('user_id', uid);
+        // The new object is now referenced by the profile; do not remove it
+        // if the subsequent profile refresh fails.
+        uploadedAvatarPath = null;
         if (oldAvatarPath != null && oldAvatarPath != avatarPath) {
           try { await db.storage.from('member-avatars').remove([oldAvatarPath]); } catch (_) {}
         }
         await loadProfile();
         notice('Profile updated.');
       } on PostgrestException catch (e) {
+        if (uploadedAvatarPath != null) {
+          try { await db.storage.from('member-avatars').remove([uploadedAvatarPath]); } catch (_) {}
+        }
         notice(e.code == '23505' ? 'Username already taken.' : 'Could not save profile.');
-      } catch (_) { notice('Could not save profile. Check the image format and connection.'); }
+      } catch (_) {
+        if (uploadedAvatarPath != null) {
+          try { await db.storage.from('member-avatars').remove([uploadedAvatarPath]); } catch (_) {}
+        }
+        notice('Could not save profile. Check the image format and connection.');
+      }
     }
     name.dispose(); username.dispose(); bio.dispose();
   }
