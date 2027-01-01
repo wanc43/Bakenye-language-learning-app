@@ -1,0 +1,142 @@
+# Supabase migration reconciliation
+
+**Production project:** `mmkucjtoulveeowyiccv`  
+**Audit snapshot:** 2027-01-01  
+**Production migration records:** 101  
+**Restored canonical SQL files:** 99  
+**Unresolved source files:** 2
+
+## Status
+
+This branch restores 99 migration SQL sources under filenames whose 14-digit prefixes match the versions recorded by the production Supabase migration history. Existing SQL blobs were reused from retained Git branches; the SQL bodies were not rewritten.
+
+Five local files whose prefixes did not match the production history were removed and replaced with correctly versioned filenames. The resulting `supabase/migrations` directory has 99 files, 99 unique version prefixes, no unexpected versions, and no duplicate prefixes.
+
+**This is not yet a complete reproducible migration history. Do not run `supabase db push`, `supabase migration repair`, or a production schema change based on this branch.** A clean-database replay must wait until the two missing source files are recovered and the full sequence is tested in an isolated database.
+
+## Unresolved migrations
+
+| Production version | Recorded name | Status |
+|---|---|---|
+| 20261222084458 | `transactional_cultural_submission_approval` | Source not found in the retained repository branches or reviewed PR file lists |
+| 20261225113605 | `interactive_learning_exercises` | Source not found in the retained repository branches or reviewed PR file lists |
+
+Do not synthesize replacement SQL from the current schema: that would not reproduce the historical migration's intent or exact behavior.
+
+## Recovery inventory
+
+The source column records the retained branch and original filename from which the SQL blob was recovered. When multiple branches contained the same migration, identical blob content was confirmed before selecting a source. Where the original filename timestamp differed from the production version, the canonical filename now uses the production version while preserving the SQL blob unchanged.
+
+| Production version | Recorded migration name | Recovered source |
+|---|---|---|
+| 20261221175249 | `learning_mvp_foundation` | `main/20261221175249_learning_mvp_foundation.sql` |
+| 20261221202022 | `20261221190000_flutter_learning_engine_foundation` | `main/20261221202022_20261221190000_flutter_learning_engine_foundation.sql` |
+| 20261221202032 | `20261221190500_idempotent_attempts_and_streaks` | `main/20261221202032_20261221190500_idempotent_attempts_and_streaks.sql` |
+| 20261221203211 | `enable_rls_learning_attempt_requests` | `main/20261221203211_enable_rls_learning_attempt_requests.sql` |
+| 20261222052842 | `lukenye_music_catalogue` | `feat/flutter-app-integration/20261222000100_lukenye_music.sql` |
+| 20261222060946 | `demo_learning_content` | `feat/flutter-app-integration/20261222000200_demo_learning_content.sql` |
+| 20261222071135 | `community_culture_news` | `feat/flutter-app-integration/20261222071135_community_culture_news.sql` |
+| 20261222071519 | `fix_cultural_public_read_policy` | `feat/flutter-app-integration/20261222071519_fix_cultural_public_read_policy.sql` |
+| 20261222071545 | `fix_cultural_public_read_policy` | `feat/flutter-app-integration/20261222071545_fix_cultural_public_read_policy.sql` |
+| 20261222084458 | `transactional_cultural_submission_approval` | **MISSING — source not recovered** |
+| 20261222145648 | `cultural_media_and_contributor_verification` | `feat/flutter-app-integration/20261222090000_cultural_media_and_contributor_verification.sql` |
+| 20261222145743 | `cultural_media_paths` | `feat/flutter-app-integration/20261222150000_cultural_media_paths.sql` |
+| 20261222150224 | `cultural_media_published_access` | `feat/flutter-app-integration/20261222153000_cultural_media_published_access.sql` |
+| 20261222150308 | `cultural_submission_access_level` | `feat/flutter-app-integration/20261222160000_cultural_submission_access_level.sql` |
+| 20261222162539 | `moderated_video_clips` | `main/20261222162539_moderated_video_clips.sql` |
+| 20261222162740 | `video_clip_consent` | `main/20261222162740_video_clip_consent.sql` |
+| 20261222171954 | `member_profiles_privacy_age_safety` | `feat/flutter-app-integration/20261222171954_member_profiles_privacy_age_safety.sql` |
+| 20261222172047 | `secure_member_profile_discovery` | `feat/flutter-app-integration/20261222172047_secure_member_profile_discovery.sql` |
+| 20261222172130 | `member_profile_age_cohort_discovery` | `feat/flutter-app-integration/20261222172130_member_profile_age_cohort_discovery.sql` |
+| 20261222172330 | `enforce_super_admin_role_hierarchy` | `feat/flutter-app-integration/20261222172330_enforce_super_admin_role_hierarchy.sql` |
+| 20261222172356 | `restrict_profile_guard_function_execution` | `feat/flutter-app-integration/20261222172356_restrict_profile_guard_function_execution.sql` |
+| 20261222182411 | `messaging_safety_and_managed_groups` | `feat/flutter-app-integration/20261222182411_messaging_safety_and_managed_groups.sql` |
+| 20261222182425 | `fix_group_membership_rls_and_admin_guard` | `feat/flutter-app-integration/20261222182425_fix_group_membership_rls_and_admin_guard.sql` |
+| 20261222182435 | `conversation_profile_access_and_adult_presence` | `feat/flutter-app-integration/20261222182435_conversation_profile_access_and_adult_presence.sql` |
+| 20261222182527 | `avoid_recursive_group_membership_policies` | `feat/flutter-app-integration/20261222182527_avoid_recursive_group_membership_policies.sql` |
+| 20261222182542 | `notifications_and_adult_presence_opt_in` | `feat/flutter-app-integration/20261222182542_notifications_and_adult_presence_opt_in.sql` |
+| 20261222182646 | `tighten_chat_block_and_notification_access` | `feat/flutter-app-integration/20261222182646_tighten_chat_block_and_notification_access.sql` |
+| 20261222182821 | `restrict_adult_presence_to_presence_extension` | `feat/flutter-app-integration/20261222182821_restrict_adult_presence_to_presence_extension.sql` |
+| 20261222182852 | `enforce_messaging_discovery_and_group_age_safety` | `feat/flutter-app-integration/20261222182852_enforce_messaging_discovery_and_group_age_safety.sql` |
+| 20261222183000 | `allow_group_join_request_resubmission_safely` | `feat/flutter-app-integration/20261222183000_allow_group_join_request_resubmission_safely.sql` |
+| 20261222183037 | `fix_recipient_read_receipt_guard` | `feat/flutter-app-integration/20261222183037_fix_recipient_read_receipt_guard.sql` |
+| 20261222183058 | `allow_adults_to_view_presence_without_sharing_their_own` | `feat/flutter-app-integration/20261222183058_allow_adults_to_view_presence_without_sharing_their_own.sql` |
+| 20261222183138 | `allow_age_cohort_group_member_directory` | `feat/flutter-app-integration/20261222183138_allow_age_cohort_group_member_directory.sql` |
+| 20261222183142 | `fix_same_group_member_profile_policy` | `feat/flutter-app-integration/20261222183142_fix_same_group_member_profile_policy.sql` |
+| 20261222183247 | `authorize_private_realtime_channels` | `feat/flutter-app-integration/20261222183247_authorize_private_realtime_channels.sql` |
+| 20261222183254 | `guard_private_group_channel_topic_cast` | `feat/flutter-app-integration/20261222183254_guard_private_group_channel_topic_cast.sql` |
+| 20261222183330 | `use_private_age_lookup_for_presence_rpc` | `feat/flutter-app-integration/20261222183330_use_private_age_lookup_for_presence_rpc.sql` |
+| 20261222183415 | `isolate_discovery_and_community_by_exact_age_group` | `feat/flutter-app-integration/20261222183415_isolate_discovery_and_community_by_exact_age_group.sql` |
+| 20261222200258 | `fix_group_join_request_membership_scope` | `feat/flutter-app-integration/20261222200258_fix_group_join_request_membership_scope.sql` |
+| 20261222202218 | `age_assurance_and_guardian_consent` | `feat/flutter-app-integration/20261222203000_age_assurance_and_guardian_consent.sql` |
+| 20261222202230 | `age_assurance_service_rpcs` | `feat/flutter-app-integration/20261222203100_age_assurance_service_rpcs.sql` |
+| 20261222202447 | `gate_community_reads_on_age_assurance` | `feat/flutter-app-integration/20261222203200_gate_community_reads_on_age_assurance.sql` |
+| 20261222202526 | `minimize_guardian_contact_and_lock_verified_age` | `feat/flutter-app-integration/20261222203300_minimize_guardian_contact_and_lock_verified_age.sql` |
+| 20261222202747 | `gate_learning_records_on_age_assurance` | `feat/flutter-app-integration/20261222203400_gate_learning_records_on_age_assurance.sql` |
+| 20261222202838 | `rate_limit_guardian_consent_requests` | `feat/flutter-app-integration/20261222203500_rate_limit_guardian_consent_requests.sql` |
+| 20261222204117 | `pre_signup_guardian_consent_and_auth_hook` | `feat/flutter-app-integration/20261222210000_pre_signup_guardian_consent_and_auth_hook.sql` |
+| 20261222204120 | `fix_pre_signup_authorization_expiry` | `feat/flutter-app-integration/20261222210100_fix_pre_signup_authorization_expiry.sql` |
+| 20261222204123 | `fix_pre_signup_member_profile_creation` | `feat/flutter-app-integration/20261222210200_fix_pre_signup_member_profile_creation.sql` |
+| 20261222204126 | `rate_limit_pre_signup_age_assurance` | `feat/flutter-app-integration/20261222210300_rate_limit_pre_signup_age_assurance.sql` |
+| 20261222204159 | `harden_signup_profile_defaults` | `feat/flutter-app-integration/20261222210400_harden_signup_profile_defaults.sql` |
+| 20261222204334 | `expire_stale_pre_signup_authorizations` | `feat/flutter-app-integration/20261222210500_expire_stale_pre_signup_authorizations.sql` |
+| 20261223151101 | `adult_only_registration_remove_guardian_consent` | `feat/task-5-community-social/20261223151101_adult_only_registration_remove_guardian_consent.sql` |
+| 20261223151227 | `adult_attestation_cleanup_and_community_guard` | `feat/task-5-community-social/20261223151227_adult_attestation_cleanup_and_community_guard.sql` |
+| 20261223211506 | `enforce_reviewed_learning_content` | `main/20261223211506_enforce_reviewed_learning_content.sql` |
+| 20261223211517 | `remove_legacy_unreviewed_lesson_read_policy` | `main/20261223211517_remove_legacy_unreviewed_lesson_read_policy.sql` |
+| 20261223211814 | `review_pronunciation_and_media_public_access` | `main/20261223211814_review_pronunciation_and_media_public_access.sql` |
+| 20261223211943 | `enforce_speaker_reviewed_pronunciation_audio` | `main/20261223211943_enforce_speaker_reviewed_pronunciation_audio.sql` |
+| 20261223212518 | `create_admin_learning_exercise_rpc` | `main/20261223212518_create_admin_learning_exercise_rpc.sql` |
+| 20261223212705 | `complete_admin_learning_exercise_management` | `main/20261223212705_complete_admin_learning_exercise_management.sql` |
+| 20261223223600 | `community_document_library` | `main/20261223223600_community_document_library.sql` |
+| 20261223223614 | `community_document_policy_hardening` | `main/20261223223614_community_document_policy_hardening.sql` |
+| 20261223224004 | `community_document_profile_display_name` | `main/20261223224004_community_document_profile_display_name.sql` |
+| 20261223224129 | `community_document_consent` | `main/20261223224129_community_document_consent.sql` |
+| 20261223224431 | `community_document_profile_precedence` | `main/20261223224431_community_document_profile_precedence.sql` |
+| 20261223224948 | `private_vocabulary_audio` | `main/20261223224948_private_vocabulary_audio.sql` |
+| 20261224000443 | `enforce_sequential_lesson_prerequisites` | `main/20261224000443_enforce_sequential_lesson_prerequisites.sql` |
+| 20261224001255 | `flutter_collection_upload_notifications` | `main/20261224001255_flutter_collection_upload_notifications.sql` |
+| 20261224001536 | `notify_published_learning_media` | `main/20261224001536_notify_published_learning_media.sql` |
+| 20261224001621 | `extend_notification_types_for_published_content` | `main/20261224001621_extend_notification_types_for_published_content.sql` |
+| 20261224002125 | `restore_collection_defaults_for_legacy_clients` | `main/20261224002125_restore_collection_defaults_for_legacy_clients.sql` |
+| 20261224003635 | `allow_cultural_media_paths` | `main/20261224003635_allow_cultural_media_paths.sql` |
+| 20261224003650 | `allow_cultural_media_docx` | `main/20261224003650_allow_cultural_media_docx.sql` |
+| 20261224004108 | `allow_published_lesson_audio` | `main/20261224004108_allow_published_lesson_audio.sql` |
+| 20261224115548 | `harden_video_clip_storage_delete` | `main/20261224115548_harden_video_clip_storage_delete.sql` |
+| 20261225112415 | `require_adult_age_assurance_for_learning_submissions` | `main/20261225112415_require_adult_age_assurance_for_learning_submissions.sql` |
+| 20261225113605 | `interactive_learning_exercises` | **MISSING — source not recovered** |
+| 20261225162415 | `admin_media_notifications` | `main/20261225000100_admin_media_notifications.sql` |
+| 20261225194852 | `media_record_linking` | `main/20261225194852_media_record_linking.sql` |
+| 20261226051334 | `admin_true_false_exercise_authoring` | `main/20261225000300_admin_true_false_exercise_authoring.sql` |
+| 20261226053216 | `text_answer_exercises` | `main/20261226000100_text_answer_exercises.sql` |
+| 20261226054946 | `lesson_revision_history` | `main/20261226000100_lesson_revision_history.sql` |
+| 20261226063522 | `exercise_revision_history_and_restore` | `main/20261226070000_exercise_revision_history_and_restore.sql` |
+| 20261227075033 | `atomic_community_group_request_review` | `main/20261227075033_atomic_community_group_request_review.sql` |
+| 20261227114959 | `member_profiles_discovery_and_private_avatars` | `main/20261227114959_member_profiles_discovery_and_private_avatars.sql` |
+| 20261227115325 | `preserve_profile_updated_at_during_presence_heartbeat` | `main/20261227115325_preserve_profile_updated_at_during_presence_heartbeat.sql` |
+| 20261227115705 | `separate_member_presence_from_profile_visibility` | `main/20261227115705_separate_member_presence_from_profile_visibility.sql` |
+| 20261227122415 | `hybrid_community_group_management` | `feature/community-group-management/20261227090000_hybrid_community_group_management.sql` |
+| 20261227122558 | `private_group_management_rpcs` | `feature/community-group-management/20261227091000_private_group_management_rpcs.sql` |
+| 20261227122645 | `unique_pending_group_join_requests` | `feature/community-group-management/20261227092000_unique_pending_group_join_requests.sql` |
+| 20261227122706 | `private_group_invite_codes` | `feature/community-group-management/20261227093000_private_group_invite_codes.sql` |
+| 20261227122743 | `lock_group_writes_to_rpcs` | `feature/community-group-management/20261227094000_lock_group_writes_to_rpcs.sql` |
+| 20261227122753 | `remove_anon_group_table_access` | `feature/community-group-management/20261227095000_remove_anon_group_table_access.sql` |
+| 20261227122828 | `require_active_group_moderators` | `feature/community-group-management/20261227096000_require_active_group_moderators.sql` |
+| 20261227124827 | `admin_music_management` | `feature/admin-music-management/20261227090000_admin_music_management.sql` |
+| 20261227124856 | `secure_music_storage` | `feature/admin-music-management/20261227100000_secure_music_storage.sql` |
+| 20261227131810 | `voice_notes` | `feature/voice-notes/20261227120000_voice_notes.sql` |
+| 20261227131902 | `voice_note_storage_indexes` | `feature/voice-notes/20261227131900_voice_note_storage_indexes.sql` |
+| 20261227131929 | `voice_note_metadata_pair_integrity` | `feature/voice-notes/20261227132000_voice_note_metadata_pair_integrity.sql` |
+| 20261227132222 | `voice_note_delete_unreferenced_only` | `feature/voice-notes/20261227132200_voice_note_delete_unreferenced_only.sql` |
+| 20261227132335 | `voice_note_message_notifications_and_immutability` | `feature/voice-notes/20261227132500_voice_note_message_notifications_and_immutability.sql` |
+| 20261229145020 | `music_publication_notifications` | `main/20261229145020_music_publication_notifications.sql` |
+
+## Next safe steps
+
+1. Recover the two unresolved SQL sources from the original authoring history, deployment logs, or a trusted backup.
+2. Compare all 101 SQL sources against the production migration sequence and inspect any historical manual SQL deployments.
+3. Replay the full sequence against a disposable clean Postgres/Supabase environment.
+4. Verify schema objects, RLS policies, functions, triggers, storage policies, and seed data against production.
+5. Only after the clean replay succeeds, reconcile any remaining CLI metadata and resume feature migrations.
+
+No production database changes were made during this reconciliation.
