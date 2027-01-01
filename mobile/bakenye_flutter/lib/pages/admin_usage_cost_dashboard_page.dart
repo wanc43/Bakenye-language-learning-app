@@ -17,7 +17,10 @@ class _AdminUsageCostDashboardPageState extends State<AdminUsageCostDashboardPag
     if (user == null) return const _UsageData(allowed: false);
     final profile = await db.from('profiles').select('role,status')
         .eq('id', user.id).maybeSingle();
-    if (profile == null || profile['role'] != 'super_admin' || profile['status'] != 'active') {
+    if (profile == null || !UsageCostCalculations.canAccessDashboard(
+      role: profile['role']?.toString(),
+      status: profile['status']?.toString(),
+    )) {
       return const _UsageData(allowed: false);
     }
     final results = await Future.wait([
