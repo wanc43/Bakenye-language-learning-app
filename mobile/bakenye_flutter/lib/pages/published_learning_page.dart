@@ -7,7 +7,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/learning_repository.dart';
 import '../services/pending_learning_attempt_store.dart';
 import 'learning_dashboard_page.dart';
-import 'demo_learning_page.dart';
 import 'vocabulary_page.dart';
 import 'listening_practice_page.dart';
 import '../widgets/published_admin_media_section.dart';
@@ -132,16 +131,6 @@ class _PublishedLearningPageState extends State<PublishedLearningPage> {
           const _InfoMessage(
             text: 'Browse published lessons without an account. Sign in is required only to submit exercises and save synced progress.',
           ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const DemoLearningPage(),
-              ),
-            ),
-            icon: const Icon(Icons.science_outlined),
-            label: const Text('Explore demo courses'),
-          ),
         ],
       );
 }
@@ -181,16 +170,12 @@ class _PublishedCoursePageState extends State<PublishedCoursePage> {
             .where((item) => item.completedAt != null)
             .map((item) => item.lessonId)
             .toSet();
-        final courseIsReviewed =
-            (widget.course.reviewStatus == 'approved' && !widget.course.isDemo) ||
-            (widget.course.reviewStatus == 'demo' && widget.course.isDemo);
         final earlierLessons = lessons
             .where((item) =>
-                courseIsReviewed &&
+                widget.course.reviewStatus == 'approved' &&
                 item.order < requestedLesson.order &&
-                item.isDemo == widget.course.isDemo &&
-                ((item.reviewStatus == 'approved' && !item.isDemo) ||
-                    (item.reviewStatus == 'demo' && item.isDemo)))
+                item.reviewStatus == 'approved' &&
+                !item.isDemo)
             .toList()
           ..sort((a, b) => a.order.compareTo(b.order));
         for (final earlierLesson in earlierLessons) {
