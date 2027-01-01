@@ -4,24 +4,52 @@
 **Audit snapshot:** 2027-01-01  
 **Production migration records:** 101  
 **Restored canonical SQL files:** 101  
+**Matched retained Git SQL sources:** 75  
+**Restored from production SQL records:** 26  
 **Unresolved source files:** 0
 
 ## Status
 
-This branch contains all 101 production migration SQL sources under filenames whose 14-digit prefixes match the production Supabase migration history. Ninety-nine sources were recovered from retained Git branches. The two previously missing migrations were restored from the exact SQL statement text recorded for their versions in `supabase_migrations.schema_migrations`; their files match those recorded SQL bodies byte-for-byte after line-ending normalization.
+This branch contains all 101 production migration SQL files. The 75 sources retained from Git branches matched the applied SQL after SQL-comment and whitespace normalization. Twenty-six files were restored from the exact statement text retained in `supabase_migrations.schema_migrations`: two previously missing files and 24 files whose Git copies differed from the applied production SQL.
 
 Five local files whose prefixes did not match the production history were removed and replaced with correctly versioned filenames. The expected inventory is 101 files, 101 unique version prefixes, with no missing production versions, unexpected versions, or duplicate prefixes. The source inventory is reconciled against all 101 production migration records.
 
 **This is not yet a complete reproducible migration history. Do not run `supabase db push`, `supabase migration repair`, or a production schema change based on this branch.** A clean-database replay and schema-object audit are now the remaining validation gates. Do not run `supabase db push`, `supabase migration repair`, or a production schema change based on this branch.
 
-## Unresolved migrations
+## Migrations restored from production history
 
-| Production version | Recorded name | Status |
+The following 26 migration files now contain the SQL statement text recorded by Supabase for their applied production versions. The two previously missing sources were recovered; 24 additional Git copies were corrected after comparison showed they did not match the applied SQL.
+
+| Production version | Recorded name | Recovery |
 |---|---|---|
-| 20261222084458 | `transactional_cultural_submission_approval` | Recovered from the exact recorded SQL in `supabase_migrations.schema_migrations`; file matches the applied SQL |
-| 20261225113605 | `interactive_learning_exercises` | Recovered from the exact recorded SQL in `supabase_migrations.schema_migrations`; file matches the applied SQL |
+| 20261222071135 | `community_culture_news` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222071519 | `fix_cultural_public_read_policy` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222071545 | `fix_cultural_public_read_policy` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222084458 | `transactional_cultural_submission_approval` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222145648 | `cultural_media_and_contributor_verification` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222150224 | `cultural_media_published_access` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222162539 | `moderated_video_clips` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222171954 | `member_profiles_privacy_age_safety` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222182425 | `fix_group_membership_rls_and_admin_guard` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222182435 | `conversation_profile_access_and_adult_presence` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222182527 | `avoid_recursive_group_membership_policies` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222182542 | `notifications_and_adult_presence_opt_in` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222182646 | `tighten_chat_block_and_notification_access` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222182852 | `enforce_messaging_discovery_and_group_age_safety` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222183138 | `allow_age_cohort_group_member_directory` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222183142 | `fix_same_group_member_profile_policy` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222183247 | `authorize_private_realtime_channels` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222183254 | `guard_private_group_channel_topic_cast` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222183415 | `isolate_discovery_and_community_by_exact_age_group` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222202218 | `age_assurance_and_guardian_consent` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222202230 | `age_assurance_service_rpcs` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222202447 | `gate_community_reads_on_age_assurance` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261222202526 | `minimize_guardian_contact_and_lock_verified_age` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261225113605 | `interactive_learning_exercises` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261227114959 | `member_profiles_discovery_and_private_avatars` | Restored from `supabase_migrations.schema_migrations.statements` |
+| 20261227124827 | `admin_music_management` | Restored from `supabase_migrations.schema_migrations.statements` |
 
-The recovered files contain the SQL statement text retained by Supabase for the corresponding applied versions; they were not reverse-engineered from the current schema.
+These files were not reverse-engineered from the current schema.
 
 ## Recovery inventory
 
@@ -35,43 +63,43 @@ The source column records the retained branch and original filename for Git-reco
 | 20261221203211 | `enable_rls_learning_attempt_requests` | `main/20261221203211_enable_rls_learning_attempt_requests.sql` |
 | 20261222052842 | `lukenye_music_catalogue` | `feat/flutter-app-integration/20261222000100_lukenye_music.sql` |
 | 20261222060946 | `demo_learning_content` | `feat/flutter-app-integration/20261222000200_demo_learning_content.sql` |
-| 20261222071135 | `community_culture_news` | `feat/flutter-app-integration/20261222071135_community_culture_news.sql` |
-| 20261222071519 | `fix_cultural_public_read_policy` | `feat/flutter-app-integration/20261222071519_fix_cultural_public_read_policy.sql` |
-| 20261222071545 | `fix_cultural_public_read_policy` | `feat/flutter-app-integration/20261222071545_fix_cultural_public_read_policy.sql` |
-| 20261222084458 | `transactional_cultural_submission_approval` | Supabase recorded applied SQL (`statements`), exact match after line-ending normalization |
-| 20261222145648 | `cultural_media_and_contributor_verification` | `feat/flutter-app-integration/20261222090000_cultural_media_and_contributor_verification.sql` |
+| 20261222071135 | `community_culture_news` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222071519 | `fix_cultural_public_read_policy` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222071545 | `fix_cultural_public_read_policy` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222084458 | `transactional_cultural_submission_approval` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222145648 | `cultural_media_and_contributor_verification` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
 | 20261222145743 | `cultural_media_paths` | `feat/flutter-app-integration/20261222150000_cultural_media_paths.sql` |
-| 20261222150224 | `cultural_media_published_access` | `feat/flutter-app-integration/20261222153000_cultural_media_published_access.sql` |
+| 20261222150224 | `cultural_media_published_access` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
 | 20261222150308 | `cultural_submission_access_level` | `feat/flutter-app-integration/20261222160000_cultural_submission_access_level.sql` |
-| 20261222162539 | `moderated_video_clips` | `main/20261222162539_moderated_video_clips.sql` |
+| 20261222162539 | `moderated_video_clips` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
 | 20261222162740 | `video_clip_consent` | `main/20261222162740_video_clip_consent.sql` |
-| 20261222171954 | `member_profiles_privacy_age_safety` | `feat/flutter-app-integration/20261222171954_member_profiles_privacy_age_safety.sql` |
+| 20261222171954 | `member_profiles_privacy_age_safety` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
 | 20261222172047 | `secure_member_profile_discovery` | `feat/flutter-app-integration/20261222172047_secure_member_profile_discovery.sql` |
 | 20261222172130 | `member_profile_age_cohort_discovery` | `feat/flutter-app-integration/20261222172130_member_profile_age_cohort_discovery.sql` |
 | 20261222172330 | `enforce_super_admin_role_hierarchy` | `feat/flutter-app-integration/20261222172330_enforce_super_admin_role_hierarchy.sql` |
 | 20261222172356 | `restrict_profile_guard_function_execution` | `feat/flutter-app-integration/20261222172356_restrict_profile_guard_function_execution.sql` |
 | 20261222182411 | `messaging_safety_and_managed_groups` | `feat/flutter-app-integration/20261222182411_messaging_safety_and_managed_groups.sql` |
-| 20261222182425 | `fix_group_membership_rls_and_admin_guard` | `feat/flutter-app-integration/20261222182425_fix_group_membership_rls_and_admin_guard.sql` |
-| 20261222182435 | `conversation_profile_access_and_adult_presence` | `feat/flutter-app-integration/20261222182435_conversation_profile_access_and_adult_presence.sql` |
-| 20261222182527 | `avoid_recursive_group_membership_policies` | `feat/flutter-app-integration/20261222182527_avoid_recursive_group_membership_policies.sql` |
-| 20261222182542 | `notifications_and_adult_presence_opt_in` | `feat/flutter-app-integration/20261222182542_notifications_and_adult_presence_opt_in.sql` |
-| 20261222182646 | `tighten_chat_block_and_notification_access` | `feat/flutter-app-integration/20261222182646_tighten_chat_block_and_notification_access.sql` |
+| 20261222182425 | `fix_group_membership_rls_and_admin_guard` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222182435 | `conversation_profile_access_and_adult_presence` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222182527 | `avoid_recursive_group_membership_policies` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222182542 | `notifications_and_adult_presence_opt_in` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222182646 | `tighten_chat_block_and_notification_access` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
 | 20261222182821 | `restrict_adult_presence_to_presence_extension` | `feat/flutter-app-integration/20261222182821_restrict_adult_presence_to_presence_extension.sql` |
-| 20261222182852 | `enforce_messaging_discovery_and_group_age_safety` | `feat/flutter-app-integration/20261222182852_enforce_messaging_discovery_and_group_age_safety.sql` |
+| 20261222182852 | `enforce_messaging_discovery_and_group_age_safety` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
 | 20261222183000 | `allow_group_join_request_resubmission_safely` | `feat/flutter-app-integration/20261222183000_allow_group_join_request_resubmission_safely.sql` |
 | 20261222183037 | `fix_recipient_read_receipt_guard` | `feat/flutter-app-integration/20261222183037_fix_recipient_read_receipt_guard.sql` |
 | 20261222183058 | `allow_adults_to_view_presence_without_sharing_their_own` | `feat/flutter-app-integration/20261222183058_allow_adults_to_view_presence_without_sharing_their_own.sql` |
-| 20261222183138 | `allow_age_cohort_group_member_directory` | `feat/flutter-app-integration/20261222183138_allow_age_cohort_group_member_directory.sql` |
-| 20261222183142 | `fix_same_group_member_profile_policy` | `feat/flutter-app-integration/20261222183142_fix_same_group_member_profile_policy.sql` |
-| 20261222183247 | `authorize_private_realtime_channels` | `feat/flutter-app-integration/20261222183247_authorize_private_realtime_channels.sql` |
-| 20261222183254 | `guard_private_group_channel_topic_cast` | `feat/flutter-app-integration/20261222183254_guard_private_group_channel_topic_cast.sql` |
+| 20261222183138 | `allow_age_cohort_group_member_directory` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222183142 | `fix_same_group_member_profile_policy` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222183247 | `authorize_private_realtime_channels` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222183254 | `guard_private_group_channel_topic_cast` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
 | 20261222183330 | `use_private_age_lookup_for_presence_rpc` | `feat/flutter-app-integration/20261222183330_use_private_age_lookup_for_presence_rpc.sql` |
-| 20261222183415 | `isolate_discovery_and_community_by_exact_age_group` | `feat/flutter-app-integration/20261222183415_isolate_discovery_and_community_by_exact_age_group.sql` |
+| 20261222183415 | `isolate_discovery_and_community_by_exact_age_group` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
 | 20261222200258 | `fix_group_join_request_membership_scope` | `feat/flutter-app-integration/20261222200258_fix_group_join_request_membership_scope.sql` |
-| 20261222202218 | `age_assurance_and_guardian_consent` | `feat/flutter-app-integration/20261222203000_age_assurance_and_guardian_consent.sql` |
-| 20261222202230 | `age_assurance_service_rpcs` | `feat/flutter-app-integration/20261222203100_age_assurance_service_rpcs.sql` |
-| 20261222202447 | `gate_community_reads_on_age_assurance` | `feat/flutter-app-integration/20261222203200_gate_community_reads_on_age_assurance.sql` |
-| 20261222202526 | `minimize_guardian_contact_and_lock_verified_age` | `feat/flutter-app-integration/20261222203300_minimize_guardian_contact_and_lock_verified_age.sql` |
+| 20261222202218 | `age_assurance_and_guardian_consent` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222202230 | `age_assurance_service_rpcs` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222202447 | `gate_community_reads_on_age_assurance` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
+| 20261222202526 | `minimize_guardian_contact_and_lock_verified_age` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
 | 20261222202747 | `gate_learning_records_on_age_assurance` | `feat/flutter-app-integration/20261222203400_gate_learning_records_on_age_assurance.sql` |
 | 20261222202838 | `rate_limit_guardian_consent_requests` | `feat/flutter-app-integration/20261222203500_rate_limit_guardian_consent_requests.sql` |
 | 20261222204117 | `pre_signup_guardian_consent_and_auth_hook` | `feat/flutter-app-integration/20261222210000_pre_signup_guardian_consent_and_auth_hook.sql` |
@@ -104,7 +132,7 @@ The source column records the retained branch and original filename for Git-reco
 | 20261224004108 | `allow_published_lesson_audio` | `main/20261224004108_allow_published_lesson_audio.sql` |
 | 20261224115548 | `harden_video_clip_storage_delete` | `main/20261224115548_harden_video_clip_storage_delete.sql` |
 | 20261225112415 | `require_adult_age_assurance_for_learning_submissions` | `main/20261225112415_require_adult_age_assurance_for_learning_submissions.sql` |
-| 20261225113605 | `interactive_learning_exercises` | Supabase recorded applied SQL (`statements`), exact match after line-ending normalization |
+| 20261225113605 | `interactive_learning_exercises` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
 | 20261225162415 | `admin_media_notifications` | `main/20261225000100_admin_media_notifications.sql` |
 | 20261225194852 | `media_record_linking` | `main/20261225194852_media_record_linking.sql` |
 | 20261226051334 | `admin_true_false_exercise_authoring` | `main/20261225000300_admin_true_false_exercise_authoring.sql` |
@@ -112,7 +140,7 @@ The source column records the retained branch and original filename for Git-reco
 | 20261226054946 | `lesson_revision_history` | `main/20261226000100_lesson_revision_history.sql` |
 | 20261226063522 | `exercise_revision_history_and_restore` | `main/20261226070000_exercise_revision_history_and_restore.sql` |
 | 20261227075033 | `atomic_community_group_request_review` | `main/20261227075033_atomic_community_group_request_review.sql` |
-| 20261227114959 | `member_profiles_discovery_and_private_avatars` | `main/20261227114959_member_profiles_discovery_and_private_avatars.sql` |
+| 20261227114959 | `member_profiles_discovery_and_private_avatars` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
 | 20261227115325 | `preserve_profile_updated_at_during_presence_heartbeat` | `main/20261227115325_preserve_profile_updated_at_during_presence_heartbeat.sql` |
 | 20261227115705 | `separate_member_presence_from_profile_visibility` | `main/20261227115705_separate_member_presence_from_profile_visibility.sql` |
 | 20261227122415 | `hybrid_community_group_management` | `feature/community-group-management/20261227090000_hybrid_community_group_management.sql` |
@@ -122,7 +150,7 @@ The source column records the retained branch and original filename for Git-reco
 | 20261227122743 | `lock_group_writes_to_rpcs` | `feature/community-group-management/20261227094000_lock_group_writes_to_rpcs.sql` |
 | 20261227122753 | `remove_anon_group_table_access` | `feature/community-group-management/20261227095000_remove_anon_group_table_access.sql` |
 | 20261227122828 | `require_active_group_moderators` | `feature/community-group-management/20261227096000_require_active_group_moderators.sql` |
-| 20261227124827 | `admin_music_management` | `feature/admin-music-management/20261227090000_admin_music_management.sql` |
+| 20261227124827 | `admin_music_management` | Supabase recorded applied SQL (`statements`), restored to match the applied SQL |
 | 20261227124856 | `secure_music_storage` | `feature/admin-music-management/20261227100000_secure_music_storage.sql` |
 | 20261227131810 | `voice_notes` | `feature/voice-notes/20261227120000_voice_notes.sql` |
 | 20261227131902 | `voice_note_storage_indexes` | `feature/voice-notes/20261227131900_voice_note_storage_indexes.sql` |
