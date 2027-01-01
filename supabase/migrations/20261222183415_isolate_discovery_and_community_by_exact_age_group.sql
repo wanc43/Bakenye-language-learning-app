@@ -1,8 +1,11 @@
 drop policy if exists member_profiles_read_self_or_discoverable on public.member_profiles;
 create policy member_profiles_read_self_or_discoverable on public.member_profiles for select to authenticated
-using(user_id=auth.uid()
- or (is_discoverable=true and age_band in('13_15','16_17','18_plus') and age_band=(select private.current_member_age_band()))
- or exists(select 1 from public.direct_conversations c where auth.uid() in(c.user_one,c.user_two) and user_id in(c.user_one,c.user_two)));
+using(
+ user_id=auth.uid()
+ or (is_discoverable=true and age_band in('13_15','16_17','18_plus')
+   and age_band=(select private.current_member_age_band()))
+ or exists(select 1 from public.direct_conversations c where auth.uid() in(c.user_one,c.user_two) and user_id in(c.user_one,c.user_two))
+);
 
 create or replace function private.validate_direct_message_request()
 returns trigger language plpgsql security definer set search_path=''
@@ -44,14 +47,20 @@ begin
  if tg_op='DELETE' then return old; end if;
  select age_band into target_band from public.member_profiles where user_id=new.user_id;
  if target_band not in('13_15','16_17','18_plus') then raise exception 'Only eligible members can join community groups' using errcode='23514'; end if;
- select mp.age_band into existing_band from public.community_group_members gm join public.member_profiles mp on mp.user_id=gm.user_id
+ select mp.age_band into existing_band from public.community_group_members gm
+ join public.member_profiles mp on mp.user_id=gm.user_id
  where gm.group_id=new.group_id and gm.user_id<>new.user_id limit 1;
- if existing_band is not null and existing_band<>target_band then raise exception 'Community groups must contain members from one age group only' using errcode='23514'; end if;
+ if existing_band is not null and existing_band<>target_band then
+  raise exception 'Community groups must contain members from one age group only' using errcode='23514';
+ end if;
  return new;
 end $$;
 
 drop policy if exists member_profiles_read_same_group on public.member_profiles;
 create policy member_profiles_read_same_group on public.member_profiles for select to authenticated
-using(exists(select 1 from public.community_group_members mine join public.community_group_members theirs on theirs.group_id=mine.group_id
- where mine.user_id=auth.uid() and theirs.user_id=member_profiles.user_id
- and member_profiles.age_band=(select private.current_member_age_band())));
+using(
+ exists(select 1 from public.community_group_members mine
+  join public.community_group_members theirs on theirs.group_id=mine.group_id
+  where mine.user_id=auth.uid() and theirs.user_id=member_profiles.user_id
+   and member_profiles.age_band=(select private.current_member_age_band()))
+);
