@@ -1,0 +1,103 @@
+\set ON_ERROR_STOP on
+\pset pager off
+
+\echo '=== Migration replay integrity ==='
+DO $audit$
+DECLARE
+  migration_count integer;
+  unique_count integer;
+BEGIN
+  SELECT count(*), count(DISTINCT version)
+    INTO migration_count, unique_count
+    FROM supabase_migrations.schema_migrations;
+
+  IF migration_count <> 101 OR unique_count <> 101 THEN
+    RAISE EXCEPTION 'Expected 101 applied unique migrations; found % rows and % unique versions',
+      migration_count, unique_count;
+  END IF;
+
+  IF to_regclass('public.learning_courses') IS NULL
+     OR to_regclass('public.learning_lessons') IS NULL
+     OR to_regclass('public.learning_exercises') IS NULL
+     OR to_regclass('public.learning_answer_keys') IS NULL
+     OR to_regclass('public.learning_progress') IS NULL THEN
+    RAISE EXCEPTION 'One or more core learning tables are missing after replay';
+  END IF;
+
+  IF to_regprocedure('bakenye_learning_private.check_learning_exercise(uuid,jsonb)') IS NULL
+     OR to_regprocedure('public.check_learning_exercise(uuid,jsonb)') IS NULL THEN
+    RAISE EXCEPTION 'Expected protected exercise-checking functions are missing';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname IN ('learning_courses','learning_lessons','learning_exercises','learning_progress')
+      AND c.relrowsecurity IS NOT TRUE
+  ) THEN
+    RAISE EXCEPTION 'RLS is not enabled on every core learner table';
+  END IF;
+END
+$audit$;
+
+\echo '=== Applied migration versions ==='
+SELECT version, name
+FROM supabase_migrations.schema_migrations
+ORDER BY version;
+
+\echo '=== Tables and RLS state ==='
+SELECT n.nspname AS schema_name, c.relname AS table_name,
+       c.relrowsecurity AS rls_enabled, c.relforcerowsecurity AS force_rls
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind IN ('r','p')
+  AND n.nspname NOT IN ('pg_catalog','information_schema')
+ORDER BY n.nspname, c.relname;
+
+\echo '=== Row-level security policies ==='
+SELECT schemaname, tablename, policyname, permissive, roles,
+       cmd, qual, with_check
+FROM pg_policies
+ORDER BY schemaname, tablename, policyname;
+
+\echo '=== Functions, security mode, search_path and grants ==='
+SELECT n.nspname AS schema_name,
+       p.proname AS function_name,
+       pg_get_function_identity_arguments(p.oid) AS arguments,
+       l.lanname AS language,
+       p.prosecdef AS security_definer,
+       p.proconfig AS function_settings,
+       p.proacl AS privileges
+FROM pg_proc p
+JOIN pg_namespace n ON n.oid = p.pronamespace
+JOIN pg_language l ON l.oid = p.prolang
+WHERE n.nspname NOT IN ('pg_catalog','information_schema')
+ORDER BY n.nspname, p.proname, arguments;
+
+\echo '=== Non-internal triggers ==='
+SELECT n.nspname AS schema_name,
+       c.relname AS table_name,
+       t.tgname AS trigger_name,
+       pg_get_triggerdef(t.oid, true) AS definition,
+       p.proname AS trigger_function,
+       t.tgenabled AS enabled
+FROM pg_trigger t
+JOIN pg_class c ON c.oid = t.tgrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_proc p ON p.oid = t.tgfoid
+WHERE NOT t.tgisinternal
+ORDER BY n.nspname, c.relname, t.tgname;
+
+\echo '=== Constraints ==='
+SELECT n.nspname AS schema_name, c.relname AS table_name,
+       con.conname AS constraint_name, con.contype AS constraint_type,
+       pg_get_constraintdef(con.oid, true) AS definition
+FROM pg_constraint con
+JOIN pg_class c ON c.oid = con.conrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname NOT IN ('pg_catalog','information_schema')
+ORDER BY n.nspname, c.relname, con.conname;
+
+\echo '=== Audit complete ==='
