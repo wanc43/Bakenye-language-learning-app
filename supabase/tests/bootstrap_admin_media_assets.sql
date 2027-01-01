@@ -9,7 +9,6 @@ CREATE TABLE public.admin_media_assets (
   title text NOT NULL,
   description text NOT NULL DEFAULT '',
   target_area text NOT NULL,
-  target_record_id uuid,
   media_type text NOT NULL,
   mime_type text NOT NULL,
   file_size_bytes bigint NOT NULL,
@@ -57,9 +56,6 @@ CREATE TABLE public.admin_media_assets (
 
 CREATE INDEX admin_media_area_status_created_idx
   ON public.admin_media_assets (target_area, review_status, created_at DESC);
-CREATE INDEX admin_media_target_record_idx
-  ON public.admin_media_assets (target_record_id)
-  WHERE target_record_id IS NOT NULL;
 
 ALTER TABLE public.admin_media_assets ENABLE ROW LEVEL SECURITY;
 
