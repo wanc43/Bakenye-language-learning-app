@@ -11,9 +11,22 @@ BEGIN
     INTO migration_count, unique_count
     FROM supabase_migrations.schema_migrations;
 
-  IF migration_count <> 101 OR unique_count <> 101 THEN
-    RAISE EXCEPTION 'Expected 101 applied unique migrations; found % rows and % unique versions',
+  IF migration_count <> 102 OR unique_count <> 102 THEN
+    RAISE EXCEPTION 'Expected 102 applied unique migrations (101 production + 1 test baseline); found % rows and % unique versions',
       migration_count, unique_count;
+  END IF;
+
+  IF (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version <> '20261221175248') <> 101 THEN
+    RAISE EXCEPTION 'Expected all 101 production migrations to be applied';
+  END IF;
+
+  IF (SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version = '20261221175248') <> 1 THEN
+    RAISE EXCEPTION 'Expected exactly one test-only baseline migration';
+  END IF;
+
+  IF to_regprocedure('public.rls_auto_enable()') IS NULL
+     OR NOT EXISTS (SELECT 1 FROM pg_event_trigger WHERE evtname = 'ensure_rls') THEN
+    RAISE EXCEPTION 'Project RLS baseline prerequisite is missing';
   END IF;
 
   IF to_regclass('public.learning_courses') IS NULL
