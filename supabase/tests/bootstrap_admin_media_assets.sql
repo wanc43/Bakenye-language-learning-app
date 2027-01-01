@@ -65,7 +65,7 @@ CREATE TABLE public.admin_media_assets (
   CONSTRAINT admin_media_assets_target_area_check
     CHECK (target_area IN ('learn','explore','news')),
   CONSTRAINT admin_media_assets_title_check
-    CHECK (length(btrim(title)) >= 2 AND length(btrim(title)) <= 160),
+    CHECK (length(TRIM(BOTH FROM title)) >= 2 AND length(TRIM(BOTH FROM title)) <= 160),
   CONSTRAINT admin_media_mime_type_matches_kind
     CHECK (
       (media_type = 'image' AND mime_type IN ('image/jpeg','image/png','image/webp'))
