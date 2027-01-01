@@ -2,17 +2,25 @@ WITH
 relation_rows AS (
  SELECT n.nspname || '.' || c.relname AS object_key,
  jsonb_build_object(
-  'schema',n.nspname,'name',c.relname,'kind',c.relkind,'rls',c.relrowsecurity,'force_rls',c.relforcerowsecurity,
-  'columns',(SELECT COALESCE(jsonb_agg(jsonb_build_object('position',a.attnum,'name',a.attname,'type',format_type(a.atttypid,a.atttypmod),'not_null',a.attnotnull,'default',pg_get_expr(ad.adbin,ad.adrelid),'identity',a.attidentity,'generated',a.attgenerated) ORDER BY a.attnum),'[]'::jsonb)
-    FROM pg_attribute a LEFT JOIN pg_attrdef ad ON ad.adrelid=a.attrelid AND ad.adnum=a.attnum WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped),
-  'constraints',(SELECT COALESCE(jsonb_agg(jsonb_build_object('name',con.conname,'type',con.contype,'definition',pg_get_constraintdef(con.oid,true),'validated',con.convalidated,'deferrable',con.condeferrable,'initially_deferred',con.condeferred) ORDER BY con.conname),'[]'::jsonb) FROM pg_constraint con WHERE con.conrelid=c.oid),
-  'indexes',(SELECT COALESCE(jsonb_agg(jsonb_build_object('name',i.indexname,'definition',i.indexdef) ORDER BY i.indexname),'[]'::jsonb) FROM pg_indexes i WHERE i.schemaname=n.nspname AND i.tablename=c.relname)
- ) AS data
+  'metadata',md5(jsonb_build_object('kind',c.relkind,'rls',c.relrowsecurity,'force_rls',c.relforcerowsecurity)::text),
+  'columns',md5((
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('position',a.attnum,'name',a.attname,'type',format_type(a.atttypid,a.atttypmod),'not_null',a.attnotnull,'default',pg_get_expr(ad.adbin,ad.adrelid),'identity',a.attidentity,'generated',a.attgenerated) ORDER BY a.attnum),'[]'::jsonb)
+    FROM pg_attribute a LEFT JOIN pg_attrdef ad ON ad.adrelid=a.attrelid AND ad.adnum=a.attnum WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
+  )::text),
+  'constraints',md5((
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('name',con.conname,'type',con.contype,'definition',pg_get_constraintdef(con.oid,true),'validated',con.convalidated,'deferrable',con.condeferrable,'initially_deferred',con.condeferred) ORDER BY con.conname),'[]'::jsonb)
+    FROM pg_constraint con WHERE con.conrelid=c.oid
+  )::text),
+  'indexes',md5((
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('name',i.indexname,'definition',i.indexdef) ORDER BY i.indexname),'[]'::jsonb)
+    FROM pg_indexes i WHERE i.schemaname=n.nspname AND i.tablename=c.relname
+  )::text)
+ ) AS components
  FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','private') AND c.relkind IN ('r','p','v','m','f')
 ),
 relations AS (
- SELECT count(*) AS object_count, COALESCE(jsonb_object_agg(object_key,md5(data::text)),'{}'::jsonb) AS objects FROM relation_rows
+ SELECT count(*) AS object_count, COALESCE(jsonb_object_agg(object_key,components),'{}'::jsonb) AS objects FROM relation_rows
 ),
 policy_rows AS (
  SELECT COALESCE(jsonb_agg(jsonb_build_object('schema',schemaname,'table',tablename,'name',policyname,'permissive',permissive,'roles',roles,'command',cmd,'using',qual,'check',with_check) ORDER BY schemaname,tablename,policyname),'[]'::jsonb) AS data
@@ -20,12 +28,17 @@ policy_rows AS (
 ),
 function_rows AS (
  SELECT n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' AS object_key,
- jsonb_build_object('schema',n.nspname,'name',p.proname,'identity_args',pg_get_function_identity_arguments(p.oid),'definition',pg_get_functiondef(p.oid),'security_definer',p.prosecdef,'settings',p.proconfig,'acl',COALESCE(p.proacl::text,'<default>')) AS data
+ jsonb_build_object(
+  'definition',md5(pg_get_functiondef(p.oid)),
+  'security_definer',p.prosecdef,
+  'settings',md5(COALESCE(p.proconfig::text,'<null>')),
+  'acl',md5(COALESCE(p.proacl::text,'<default>'))
+ ) AS components
  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
  WHERE n.nspname IN ('public','private') AND p.prokind IN ('f','p')
 ),
 functions AS (
- SELECT count(*) AS object_count, COALESCE(jsonb_object_agg(object_key,md5(data::text)),'{}'::jsonb) AS objects FROM function_rows
+ SELECT count(*) AS object_count, COALESCE(jsonb_object_agg(object_key,components),'{}'::jsonb) AS objects FROM function_rows
 ),
 trigger_rows AS (
  SELECT COALESCE(jsonb_agg(jsonb_build_object('schema',n.nspname,'table',c.relname,'name',t.tgname,'definition',pg_get_triggerdef(t.oid,true),'enabled',t.tgenabled) ORDER BY n.nspname,c.relname,t.tgname),'[]'::jsonb) AS data
