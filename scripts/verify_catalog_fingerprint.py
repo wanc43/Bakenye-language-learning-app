@@ -43,18 +43,7 @@ if not psql:
     fail("psql was not found on PATH")
 
 completed = subprocess.run(
-    [
-        psql,
-        "-X",
-        "-A",
-        "-t",
-        "-v",
-        "ON_ERROR_STOP=1",
-        "-d",
-        database_url,
-        "-f",
-        str(SQL_FILE),
-    ],
+    [psql, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-d", database_url, "-f", str(SQL_FILE)],
     check=False,
     capture_output=True,
     text=True,
@@ -71,13 +60,9 @@ except (json.JSONDecodeError, KeyError, OSError) as exc:
 
 differences = collect_differences(expected, actual)
 if differences:
-    fail(
-        "Production catalog fingerprint mismatch. Differences:\n"
-        + "\n".join(differences[:80])
-    )
+    fail("Production catalog fingerprint mismatch. Differences:\n" + "\n".join(differences[:100]))
 
 for name, details in actual.items():
     count = details.get("count", "present" if details.get("present") else "missing")
     print(f"PASS: {name} matches production baseline ({count})")
-
 print("PASS: replayed catalog matches the captured production catalog fingerprint")
