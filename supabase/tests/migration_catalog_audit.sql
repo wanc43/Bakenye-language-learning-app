@@ -24,6 +24,25 @@ BEGIN
     RAISE EXCEPTION 'Expected exactly two test-only baseline migrations';
   END IF;
 
+  IF (SELECT count(*) FROM pg_policies WHERE schemaname = 'storage') <> 29 THEN
+    RAISE EXCEPTION 'Expected 29 production storage policies after baseline reconciliation';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND policyname IN ('cultural_media_read_own_or_admin','cultural_media_read_published_archive')) THEN
+    RAISE EXCEPTION 'Obsolete cultural media storage policies remain';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND policyname = 'admin_media_storage_read_authorized')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND policyname = 'admin_media_storage_super_admin_delete')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND policyname = 'admin_media_storage_super_admin_insert')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND policyname = 'admin_media_storage_super_admin_update') THEN
+    RAISE EXCEPTION 'Production admin-media storage policies are incomplete';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'admin-media' AND public = false AND file_size_limit = 52428800) THEN
+    RAISE EXCEPTION 'Private admin-media storage bucket baseline is missing';
+  END IF;
+
   IF to_regprocedure('public.rls_auto_enable()') IS NULL
      OR NOT EXISTS (SELECT 1 FROM pg_event_trigger WHERE evtname = 'ensure_rls') THEN
     RAISE EXCEPTION 'Project RLS baseline prerequisite is missing';
