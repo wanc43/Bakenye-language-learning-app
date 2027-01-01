@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   clean-database-replay:
-    name: Replay 101 migrations and audit schema
+    name: Replay 101 production migrations plus 2 test-only baselines and audit schema
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
