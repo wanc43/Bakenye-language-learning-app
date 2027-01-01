@@ -1,4 +1,5 @@
 name: Supabase Migration Replay
+# Keep the post-replay storage-policy reconciliation before the catalog audit.
 
 on:
   pull_request:
