@@ -6,7 +6,8 @@
 **Restored canonical SQL files:** 101  
 **Matched retained Git SQL sources:** 75  
 **Restored from production SQL records:** 26  
-**Unresolved source files:** 0
+**Unresolved source files:** 0  
+**Final review status:** awaiting human approval; PR remains draft
 
 ## Status
 
@@ -14,7 +15,7 @@ This branch contains all 101 production migration SQL files. The 75 sources reta
 
 Five local files whose prefixes did not match the production history were removed and replaced with correctly versioned filenames. The expected inventory is 101 files, 101 unique version prefixes, with no missing production versions, unexpected versions, or duplicate prefixes. The source inventory is reconciled against all 101 production migration records.
 
-**The 101 recorded migration SQL sources are reconciled, but the original DDL for `public.admin_media_assets` is not present in the production migration history or retained PR #32.** The table was provisioned outside those 101 records. For isolated replay only, `supabase/tests/bootstrap_admin_media_assets.sql` recreates its pre-linking structure from the live catalog; the workflow inserts it as a clearly named test-only prerequisite after the foundation migration. This is a catalog-derived test baseline, not a recovered original migration and not a production migration. The clean replay and schema-object audit remain required. Do not run `supabase db push`, `supabase migration repair`, or a production schema change based on this branch.
+**The 101 recorded migration SQL sources are reconciled, but the original DDL for `public.admin_media_assets` is not present in the production migration history or retained PR #32.** The table was provisioned outside those 101 records. For isolated replay only, `supabase/tests/bootstrap_admin_media_assets.sql` recreates its pre-linking structure from the live catalog; the workflow inserts it as a clearly named test-only prerequisite after the foundation migration. This is a catalog-derived test baseline, not a recovered original migration and not a production migration. The clean replay and catalog audit have passed in the isolated CI environment. The original DDL for this pre-existing table remains unavailable; the fixture is explicitly a catalog-derived test baseline, not proof of the original provisioning history. Do not run `supabase db push`, `supabase migration repair`, or a production schema change based on this branch.
 
 ## Migrations restored from production history
 
@@ -181,11 +182,21 @@ These fixtures are test-environment prerequisites, not recovered production migr
   - 34 public functions, including 10 SECURITY DEFINER functions; none is missing a configured `search_path`.
   - 36 public triggers.
   - 281 public constraints.
-- Android and Windows CI for the latest PR commit remain the final outstanding checks.
+- Supabase migration replay, Flutter Android MVP, and Flutter Windows Desktop workflows passed on PR head `4de53284b4fef2165703037809b3a6384b3767f8` on 2027-01-01.
+- No review submissions or unresolved inline review threads were present at the time of final review.
+- The catalog audit reports 43/43 public tables with RLS enabled, 99 public RLS policies, 29 storage policies, 34 public functions (10 SECURITY DEFINER), 36 public triggers, and 281 public constraints. The audit script emits catalog definitions and enforces selected invariants; these aggregate counts are recorded review results, not all independently asserted count constraints in the SQL script.
 
-## Next safe steps
+## Final review notes and limitations
 
-1. Wait for Android and Windows CI to finish on the final PR commit.
-2. Review the completed migration inventory, test-only baseline fixtures and catalog audit.
-3. Keep PR #70 draft and unmerged until those checks are green and the final review is complete.
-No production database changes were made during this reconciliation.
+- The two test-only fixtures are required to reproduce project-level prerequisites absent from the 101 recorded migration versions. They are injected only into the ephemeral CI migration directory and are not committed as production migrations.
+- `public.admin_media_assets` was provisioned outside the recorded migration history. Its test fixture is reconstructed from the live catalog; the original DDL was not recovered. Treat this as a documented limitation, not as a recovered migration.
+- The catalog audit checks migration counts, selected baseline objects, core learning objects, storage-policy count and selected policy/function/trigger invariants, then prints catalog definitions. It is not a complete automated semantic diff of every production policy/function/trigger definition.
+- All three CI checks passed on the reviewed head, but any subsequent push requires fresh CI validation before merge.
+
+## Merge gate
+
+1. Confirm the latest PR head has successful Supabase migration replay, Android, and Windows checks.
+2. Obtain human approval of the migration reconciliation and documented test-only baseline limitation.
+3. Only then mark PR #70 ready for review and merge it.
+
+PR #70 remains draft and unmerged pending human approval. No production database changes were made during this reconciliation.
