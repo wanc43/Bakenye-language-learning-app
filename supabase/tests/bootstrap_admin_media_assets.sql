@@ -71,3 +71,60 @@ CREATE POLICY admin_media_super_admin_manage
   WITH CHECK ((SELECT private.current_role()) = 'super_admin');
 
 GRANT ALL PRIVILEGES ON TABLE public.admin_media_assets TO anon, authenticated, service_role;
+
+-- These four admin-media object policies were configured directly in the
+-- production project and are absent from the 101 recorded migrations.
+CREATE POLICY admin_media_storage_read_authorized
+  ON storage.objects
+  FOR SELECT TO anon, authenticated
+  USING (
+    bucket_id = 'admin-media'
+    AND (
+      (auth.uid() IS NOT NULL AND (SELECT private.current_role()) = 'super_admin')
+      OR EXISTS (
+        SELECT 1
+        FROM public.admin_media_assets a
+        WHERE a.bucket_id = objects.bucket_id
+          AND a.storage_path = objects.name
+          AND a.review_status = 'approved'
+          AND a.is_published = true
+      )
+    )
+  );
+
+CREATE POLICY admin_media_storage_super_admin_delete
+  ON storage.objects
+  FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'admin-media'
+    AND (SELECT private.current_role()) = 'super_admin'
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+  );
+
+CREATE POLICY admin_media_storage_super_admin_insert
+  ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'admin-media'
+    AND (SELECT private.current_role()) = 'super_admin'
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+  );
+
+CREATE POLICY admin_media_storage_super_admin_update
+  ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (
+    bucket_id = 'admin-media'
+    AND (SELECT private.current_role()) = 'super_admin'
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+  )
+  WITH CHECK (
+    bucket_id = 'admin-media'
+    AND (SELECT private.current_role()) = 'super_admin'
+    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+  );
+
+-- These two policies are present in historical migrations but absent from
+-- the current production catalog after later manual policy cleanup.
+DROP POLICY IF EXISTS cultural_media_read_own_or_admin ON storage.objects;
+DROP POLICY IF EXISTS cultural_media_read_published_archive ON storage.objects;
