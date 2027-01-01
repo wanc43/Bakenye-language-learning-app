@@ -784,12 +784,10 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
         child: ListTile(
           leading: const Icon(Icons.headphones_rounded),
           title: Text(widget.title),
-          subtitle: Text(_hasSource
-              ? 'Reviewed lesson audio'
-              : 'Reviewed lesson audio'),
+          subtitle: const Text('Reviewed lesson audio'),
           trailing: IconButton(
             tooltip: _playing ? 'Playing' : 'Play recording',
-            onPressed: !_hasSource || _playing ? null : _play,
+            onPressed: _playing ? null : _play,
             icon: Icon(_playing ? Icons.graphic_eq : Icons.play_arrow_rounded),
           ),
         ),
