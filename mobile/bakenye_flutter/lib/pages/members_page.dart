@@ -3,6 +3,31 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+const memberSafetyReportReasons = <String>[
+  'harassment',
+  'bullying',
+  'hate',
+  'sexual_content',
+  'self_harm',
+  'underage_safety',
+  'spam',
+  'scam',
+  'privacy',
+  'other',
+];
+
+bool isMemberOnline({
+  required bool showOnlineStatus,
+  required String? lastSeenAt,
+  DateTime? now,
+}) {
+  if (!showOnlineStatus) return false;
+  final lastSeen = DateTime.tryParse(lastSeenAt ?? '');
+  if (lastSeen == null) return false;
+  final age = (now ?? DateTime.now()).toUtc().difference(lastSeen.toUtc());
+  return !age.isNegative && age <= const Duration(minutes: 2);
+}
+
 class MembersPage extends StatefulWidget {
   const MembersPage({super.key});
 
@@ -23,6 +48,7 @@ class _MembersPageState extends State<MembersPage> {
   bool _hasMore = true;
   String? _error;
   Timer? _searchDebounce;
+  Timer? _presenceRefreshTimer;
   int _requestNumber = 0;
 
   @override
@@ -31,11 +57,16 @@ class _MembersPageState extends State<MembersPage> {
     _search.addListener(_onSearchChanged);
     _scroll.addListener(_onScroll);
     _load(reset: true);
+    _presenceRefreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _refreshPresence(),
+    );
   }
 
   @override
   void dispose() {
     _searchDebounce?.cancel();
+    _presenceRefreshTimer?.cancel();
     _search.removeListener(_onSearchChanged);
     _scroll.removeListener(_onScroll);
     _search.dispose();
@@ -141,6 +172,40 @@ class _MembersPageState extends State<MembersPage> {
 
   Future<void> _loadMore() => _load(reset: false);
 
+  Future<void> _refreshPresence() async {
+    if (!mounted || _members.isEmpty) return;
+    final presenceIds = _members
+        .where((member) => member['show_online_status'] == true)
+        .map((member) => member['user_id'])
+        .toList();
+    if (presenceIds.isEmpty) {
+      setState(() {});
+      return;
+    }
+    try {
+      final presenceRows = await db
+          .from('member_presence')
+          .select('user_id,last_seen_at')
+          .inFilter('user_id', presenceIds);
+      final presenceById = <String, dynamic>{
+        for (final row in presenceRows)
+          row['user_id'].toString(): row['last_seen_at'],
+      };
+      if (!mounted) return;
+      setState(() {
+        for (final member in _members) {
+          if (member['show_online_status'] == true) {
+            member['last_seen_at'] =
+                presenceById[member['user_id'].toString()];
+          }
+        }
+      });
+    } catch (_) {
+      // Keep the last known presence when a transient refresh fails.
+      if (mounted) setState(() {});
+    }
+  }
+
   void _notice(String message) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -220,7 +285,7 @@ class _MembersPageState extends State<MembersPage> {
   }
 
   Future<void> _reportMember(Map<String, dynamic> member) async {
-    const reasons = ['harassment', 'bullying', 'hate', 'sexual_content', 'spam', 'scam', 'privacy', 'other'];
+    const reasons = memberSafetyReportReasons;
     String reason = 'harassment';
     final details = TextEditingController();
     final submitted = await showDialog<bool>(
@@ -287,12 +352,10 @@ class _MembersPageState extends State<MembersPage> {
     ));
   }
 
-  bool _isOnline(Map<String, dynamic> member) {
-    if (member['show_online_status'] != true) return false;
-    final lastSeen = DateTime.tryParse(member['last_seen_at']?.toString() ?? '');
-    if (lastSeen == null) return false;
-    return DateTime.now().toUtc().difference(lastSeen.toUtc()) <= const Duration(minutes: 2);
-  }
+  bool _isOnline(Map<String, dynamic> member) => isMemberOnline(
+        showOnlineStatus: member['show_online_status'] == true,
+        lastSeenAt: member['last_seen_at']?.toString(),
+      );
 
   Widget _memberTile(Map<String, dynamic> member) {
     final path = member['avatar_path']?.toString();
@@ -458,12 +521,10 @@ class MemberProfilePage extends StatelessWidget {
   final Future<void> Function() onBlock;
   final Future<void> Function() onReport;
 
-  bool get _isOnline {
-    if (member['show_online_status'] != true) return false;
-    final lastSeen = DateTime.tryParse(member['last_seen_at']?.toString() ?? '');
-    return lastSeen != null &&
-        DateTime.now().toUtc().difference(lastSeen.toUtc()) <= const Duration(minutes: 2);
-  }
+  bool get _isOnline => isMemberOnline(
+        showOnlineStatus: member['show_online_status'] == true,
+        lastSeenAt: member['last_seen_at']?.toString(),
+      );
 
   @override
   Widget build(BuildContext context) {
