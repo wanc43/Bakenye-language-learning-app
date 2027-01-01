@@ -84,7 +84,7 @@ Do not publish invented Lukenye material. Obtain speaker-verified wording, meani
 
 ## Learner-facing content
 
-The learner app shows only published, non-demo courses, lessons and media. Local demo catalogues, sample announcements, archive examples and placeholder music tracks are not part of the learner experience. Demo seed records, where retained for administrator-only testing, remain read-only and are excluded from learner queries. Empty catalogues show a clear empty state rather than fabricated content.
+The learner app shows only published, non-demo courses, lessons and media. Local demo catalogues, sample announcements, archive examples and placeholder music tracks are not part of the learner experience. Demo seed records are not shown in learner or administrator content lists. The underlying records are left untouched, and defensive read-only safeguards remain in place. Empty catalogues show a clear empty state rather than fabricated content.
 
 Authentic Lukenye words, meanings, examples and pronunciation recordings must come from knowledgeable Bakenye speakers and be reviewed before publication. Do not invent language material.
 
