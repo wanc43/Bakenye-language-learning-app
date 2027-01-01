@@ -146,9 +146,9 @@ class _AccountPageState extends State<AccountPage> {
                       if (stats != null) ...[
                         const SizedBox(height: 14),
                         Row(children: [
-                          Expanded(child: _DemoStat(value: '${stats.courses}', label: 'Courses')),
-                          Expanded(child: _DemoStat(value: '${stats.lessons}', label: 'Lessons')),
-                          Expanded(child: _DemoStat(value: '${stats.exercises}', label: 'Practice checks')),
+                          Expanded(child: _CatalogueStat(value: '${stats.courses}', label: 'Courses')),
+                          Expanded(child: _CatalogueStat(value: '${stats.lessons}', label: 'Lessons')),
+                          Expanded(child: _CatalogueStat(value: '${stats.exercises}', label: 'Practice checks')),
                         ]),
                       ],
                     ],
@@ -361,8 +361,8 @@ class _BackendNotice extends StatelessWidget {
 }
 
 
-class _DemoStat extends StatelessWidget {
-  const _DemoStat({required this.value, required this.label});
+class _CatalogueStat extends StatelessWidget {
+  const _CatalogueStat({required this.value, required this.label});
 
   final String value;
   final String label;
