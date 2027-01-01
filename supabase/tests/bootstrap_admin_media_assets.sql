@@ -4,6 +4,26 @@
 -- target_record_type and its paired constraints are intentionally left for
 -- production migration 20261225194852_media_record_linking.
 
+-- This private bucket was also created outside the recorded migration history.
+INSERT INTO storage.buckets (
+  id, name, public, file_size_limit, allowed_mime_types
+) VALUES (
+  'admin-media',
+  'admin-media',
+  false,
+  52428800,
+  ARRAY[
+    'image/jpeg','image/png','image/webp',
+    'audio/mpeg','audio/mp4','audio/wav','audio/x-wav','audio/ogg',
+    'video/mp4','video/webm','video/quicktime'
+  ]
+)
+ON CONFLICT (id) DO UPDATE SET
+  name = EXCLUDED.name,
+  public = EXCLUDED.public,
+  file_size_limit = EXCLUDED.file_size_limit,
+  allowed_mime_types = EXCLUDED.allowed_mime_types;
+
 CREATE TABLE public.admin_media_assets (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   title text NOT NULL,
