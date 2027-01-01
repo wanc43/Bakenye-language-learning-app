@@ -836,6 +836,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     future: db.from('learning_exercises')
         .select('id,exercise_order,exercise_type,prompt,options,explanation,points')
         .eq('lesson_id', lesson['id'])
+        .eq('is_demo', false)
         .order('exercise_order'),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
@@ -1195,7 +1196,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             child: Text('No courses yet. Create the first course draft.'),
           ),
           const SizedBox(height: 12),
-          const Text('Demo content remains labelled as demo. Never mark a lesson approved unless its Lukenye wording and answers have been checked by a knowledgeable speaker.'),
+          const Text('Only publish Lukenye wording and answers after they have been checked by a knowledgeable speaker.'),
         ]);
       },
     ),
