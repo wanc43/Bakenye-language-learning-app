@@ -89,10 +89,32 @@ BEGIN
     FROM pg_class c
     JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public'
-      AND c.relname IN ('learning_courses','learning_lessons','learning_exercises','learning_progress')
+      AND c.relkind IN ('r','p')
       AND c.relrowsecurity IS NOT TRUE
   ) THEN
-    RAISE EXCEPTION 'RLS is not enabled on every core learner table';
+    RAISE EXCEPTION 'RLS is not enabled on every public application table';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_constraint con
+    JOIN pg_class c ON c.oid = con.conrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname IN ('public','private')
+      AND NOT con.convalidated
+  ) THEN
+    RAISE EXCEPTION 'An application constraint is not validated';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_index i
+    JOIN pg_class c ON c.oid = i.indrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname IN ('public','private')
+      AND (NOT i.indisvalid OR NOT i.indisready)
+  ) THEN
+    RAISE EXCEPTION 'An application index is invalid or not ready';
   END IF;
 END
 $audit$;
