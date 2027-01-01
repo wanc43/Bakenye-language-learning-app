@@ -540,8 +540,6 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
                 Text('Lukenye: $lukenyeValue${lukenyeStatus == 'verified' ? ' · verified' : ' · pending speaker review'}'),
               ],
             ),
-            trailing: const Icon(Icons.volume_off_outlined,
-                semanticLabel: 'Pronunciation placeholder'),
           ),
         );
       case 'audio':
@@ -568,15 +566,7 @@ class _PublishedLessonPageState extends State<PublishedLessonPage> {
             ),
           );
         }
-        return Card(
-          elevation: 0,
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          child: ListTile(
-            leading: const Icon(Icons.add_photo_alternate_outlined),
-            title: Text(block['alt']?.toString() ?? 'Lesson image placeholder'),
-            subtitle: const Text('A learning editor can add or remove this image.'),
-          ),
-        );
+        return const SizedBox.shrink();
       default:
         return const SizedBox.shrink();
     }
@@ -786,7 +776,9 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
   }
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) {
+    if (!_hasSource) return const SizedBox.shrink();
+    return Card(
         elevation: 0,
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: ListTile(
@@ -794,14 +786,15 @@ class _LessonAudioBlockState extends State<_LessonAudioBlock> {
           title: Text(widget.title),
           subtitle: Text(_hasSource
               ? 'Reviewed lesson audio'
-              : 'Pronunciation placeholder — add a speaker-approved recording'),
+              : 'Reviewed lesson audio'),
           trailing: IconButton(
-            tooltip: _hasSource ? (_playing ? 'Playing' : 'Play recording') : 'Recording not added',
+            tooltip: _playing ? 'Playing' : 'Play recording',
             onPressed: !_hasSource || _playing ? null : _play,
             icon: Icon(_playing ? Icons.graphic_eq : Icons.play_arrow_rounded),
           ),
         ),
       );
+  }
 }
 
 class _CourseCard extends StatelessWidget {
