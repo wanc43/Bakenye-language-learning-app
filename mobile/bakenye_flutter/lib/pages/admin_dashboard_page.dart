@@ -25,6 +25,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     if (!allowed) return const _LearningAdminData(allowed: false);
     final rows = await db.from('learning_courses')
         .select('id,slug,title,description,level,status,review_status,is_demo,sort_order')
+        .eq('is_demo', false)
         .order('sort_order').order('title');
     return _LearningAdminData(
       allowed: true,
@@ -1082,7 +1083,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Widget _lessonList(Map<String, dynamic> course) => FutureBuilder<List<Map<String, dynamic>>>(
     future: db.from('learning_lessons')
         .select('id,slug,title,summary,lesson_order,estimated_minutes,xp_reward,content,status,review_status,is_demo')
-        .eq('course_id', course['id']).order('lesson_order'),
+        .eq('course_id', course['id']).eq('is_demo', false).order('lesson_order'),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
       if (snapshot.hasError) return const Text('Could not load lessons for this course.');
