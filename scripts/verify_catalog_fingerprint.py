@@ -17,6 +17,23 @@ def fail(message: str) -> None:
     raise SystemExit(1)
 
 
+def collect_differences(expected: object, actual: object, path: str = "") -> list[str]:
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        differences: list[str] = []
+        for key in sorted(set(expected) | set(actual)):
+            child = f"{path}.{key}" if path else str(key)
+            if key not in expected:
+                differences.append(f"{child}: unexpected object")
+            elif key not in actual:
+                differences.append(f"{child}: missing from replay")
+            else:
+                differences.extend(collect_differences(expected[key], actual[key], child))
+        return differences
+    if expected != actual:
+        return [f"{path}: expected {expected!r}, actual {actual!r}"]
+    return []
+
+
 database_url = os.environ.get("DATABASE_URL")
 if not database_url:
     fail("DATABASE_URL is required")
@@ -52,14 +69,12 @@ try:
 except (json.JSONDecodeError, KeyError, OSError) as exc:
     fail(f"Could not read or parse catalog fingerprint data: {exc}")
 
-if actual != expected:
-    keys = sorted(set(actual) | set(expected))
-    differences = [
-        f"{key}: expected={expected.get(key)!r}, actual={actual.get(key)!r}"
-        for key in keys
-        if actual.get(key) != expected.get(key)
-    ]
-    fail("Production catalog fingerprint mismatch:\n" + "\n".join(differences))
+differences = collect_differences(expected, actual)
+if differences:
+    fail(
+        "Production catalog fingerprint mismatch. Differences:\n"
+        + "\n".join(differences[:80])
+    )
 
 for name, details in actual.items():
     count = details.get("count", "present" if details.get("present") else "missing")
