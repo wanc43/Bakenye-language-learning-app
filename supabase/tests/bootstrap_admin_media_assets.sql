@@ -1,8 +1,9 @@
 -- Test-only project baseline reconstructed from the live public.admin_media_assets
 -- catalog before production migration 20261225162415_admin_media_notifications.
 -- The original table DDL was applied outside the 101 tracked migration records.
--- target_record_type and its paired constraints are intentionally left for
--- production migration 20261225194852_media_record_linking.
+-- target_record_type and its paired constraints are added by production migration
+-- 20261225194852_media_record_linking. target_record_id already existed in the
+-- pre-migration production table and is part of this test-only baseline.
 
 -- This private bucket was also created outside the recorded migration history.
 INSERT INTO storage.buckets (
@@ -29,6 +30,7 @@ CREATE TABLE public.admin_media_assets (
   title text NOT NULL,
   description text NOT NULL DEFAULT '',
   target_area text NOT NULL,
+  target_record_id uuid,
   media_type text NOT NULL,
   mime_type text NOT NULL,
   file_size_bytes bigint NOT NULL,
@@ -76,6 +78,11 @@ CREATE TABLE public.admin_media_assets (
 
 CREATE INDEX admin_media_area_status_created_idx
   ON public.admin_media_assets (target_area, review_status, created_at DESC);
+
+-- This pre-existing lookup index is also absent from the recorded migration history.
+CREATE INDEX admin_media_target_record_idx
+  ON public.admin_media_assets (target_record_id)
+  WHERE target_record_id IS NOT NULL;
 
 ALTER TABLE public.admin_media_assets ENABLE ROW LEVEL SECURITY;
 
