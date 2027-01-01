@@ -1,7 +1,7 @@
 {
   "source_project_ref": "mmkucjtoulveeowyiccv",
   "captured_on": "2027-01-01",
-  "description": "Read-only production catalog baseline. Per-object fingerprints cover public/private relations, columns, constraints and indexes; public/private functions, definitions, security mode, settings and ACLs. Aggregate fingerprints cover public/private/storage RLS policies, non-internal triggers in public/private/storage, the ensure_rls event trigger, and the admin-media bucket.",
+  "description": "Read-only production catalog baseline. Per-object component fingerprints cover public/private relation metadata, columns, constraints and indexes; public/private function definitions, security mode, settings and ACLs. Aggregate fingerprints cover public/private/storage RLS policies, non-internal triggers in public/private/storage, the ensure_rls event trigger, and the admin-media bucket.",
   "fingerprints": {
     "policies": {
       "md5": "8797bedf4206d16d6b9e0896f05e0618",
@@ -14,121 +14,671 @@
     "functions": {
       "count": 65,
       "objects": {
-        "private.is_admin()": "dc66b25dd758989f0e94ed5764aed7c4",
-        "private.current_role()": "bbe1e22080b8e7cf8f298a17e8dba435",
-        "public.rls_auto_enable()": "148b8c3a46d09101b5fd886abe921990",
-        "private.handle_new_user()": "70341e9acf383997e9ff3170a39be3d0",
-        "public.is_learning_editor()": "14de82fedcd7bed2c661ae4a6fc72872",
-        "private.guard_direct_message()": "93e0533d4ab5577ef2047a06bd2fb6e5",
-        "public.can_use_adult_presence()": "5983e7bb67ec09f553d12c916020f8f8",
-        "public.get_my_learning_streak()": "35ad8f0c7dc94f5549323da1b767b6b9",
-        "private.guard_group_membership()": "d3423e383bedb787a354733eafaf1e95",
-        "private.current_member_age_band()": "5819a4665a727fc520dc0767f3a651c3",
-        "public.can_track_adult_presence()": "188efb96551c6f402fce7baae7b409d8",
-        "private.notify_published_content()": "4c16ba0859f0cc53c37d95b82afc1181",
-        "private.notify_group_join_request()": "d35d6ab371941d2077436950adb7d559",
-        "public.guard_member_profile_safety()": "8239367b3475a170f8d87e106f39df69",
-        "private.validate_admin_media_target()": "a854c457a31c5c643f399715576ace00",
-        "private.is_age_assured(p_user_id uuid)": "884d70c0cddea571637d952e6975c441",
-        "private.notify_admin_media_published()": "0c5befadcf390f511e24edfac85b194d",
-        "public.set_member_profile_updated_at()": "7b847049fa4b42637ad342e839229213",
-        "private.validate_safety_report_target()": "68ff38a3f2aabd1568ecbb1a29dda023",
-        "private.is_group_member(p_group_id uuid)": "21c4c495afdf4cbdf39288af491bf244",
-        "private.notify_direct_message_activity()": "c63100924eef82406f2645f6d17e6804",
-        "private.notify_published_lukenye_music()": "b00e0bd4d0ebd3231774bca0b9cb7023",
-        "private.guard_profile_privileged_fields()": "c4afdffd9f25c3305f896697bee3198b",
-        "private.validate_direct_message_request()": "2fd6cb4b5291fd633ed67a53f9d2ed76",
-        "private.create_conversation_after_accept()": "9c401665c6eb7ec2e2013d9756640c7b",
-        "private.is_group_moderator(p_group_id uuid)": "cae4ace04a7b75d8641563f39837d431",
-        "public.set_community_document_contributor()": "9473c602feec883d9fc5c075f60f00ef",
-        "private.enforce_age_assurance_for_community()": "427d675ee1b2691cbee8d221e27c3c16",
-        "public.leave_community_group(p_group_id uuid)": "505ab4a8e3adad9e48b2d35d1ca324e4",
-        "private.leave_community_group(p_group_id uuid)": "7bffa942862d2658ead4cde8f32baca1",
-        "private.unpublish_invalid_linked_admin_media()": "3367000d74f5b20170fb7f24909dac4b",
-        "public.archive_community_group(p_group_id uuid)": "a7bf72f0b2fceb3c59aadb8b72fcbb7b",
-        "public.bakenye_before_user_created(event jsonb)": "e92b4a2f4f098036a3fb5a88225064cf",
-        "private.archive_community_group(p_group_id uuid)": "88f71ecaae27a1d577b38e4fd91bdd95",
-        "public.admin_get_lesson_revisions(p_lesson_id uuid)": "691611c54c2ad20d34c93d6778b7b6be",
-        "public.admin_get_exercise_revisions(p_exercise_id uuid)": "ca85479e22b2e8723d63264fcd779d49",
-        "public.get_community_group_invite_code(p_group_id uuid)": "aa251268a438c229eeed1ac70a0784cb",
-        "private.get_community_group_invite_code(p_group_id uuid)": "85eaf7dab70f4f08e189a54a250d05a6",
-        "public.admin_delete_learning_exercise(p_exercise_id uuid)": "9cc025984fe9e29db7f15e7b4aea6123",
-        "public.admin_restore_lesson_revision(p_revision_id bigint)": "cbb42679823b817e3fb223926c8646bc",
-        "public.admin_restore_exercise_revision(p_revision_id bigint)": "4f3957e23248c0e17a38887c9782a6d5",
-        "public.submit_learning_attempt(p_lesson_id uuid, p_answers jsonb)": "3af6294ed339d2de4e285bad236e90b4",
-        "public.check_learning_exercise(p_exercise_id uuid, p_answer jsonb)": "aeb85435c538c6f8c3d602cc035a19ae",
-        "public.request_community_group_join(p_group_id uuid, p_message text)": "0fa91eef2b64057ca700895083c9b4d4",
-        "private.request_community_group_join(p_group_id uuid, p_message text)": "7aea58c3dea59d4448a068756661869d",
-        "public.remove_community_group_member(p_group_id uuid, p_member_id uuid)": "f6ae404eb651741de7839ef9f84ffde2",
-        "private.remove_community_group_member(p_group_id uuid, p_member_id uuid)": "06939e9c69613ea4d3e9c12db1ac5151",
-        "public.request_community_group_join_by_code(p_invite_code text, p_message text)": "5ad2cfbdac8e9e4549e07d71754fed44",
-        "private.request_community_group_join_by_code(p_invite_code text, p_message text)": "79e37e118bac6cfb57ffc3a18ff00dda",
-        "public.review_community_group_join_request(p_request_id uuid, p_approve boolean)": "1a3f74b32c80353c20fa2791160cac01",
-        "private.review_community_group_join_request(p_request_id uuid, p_approve boolean)": "51d887e7e8a85649600930a15e8620f3",
-        "public.admin_approve_cultural_submission(p_submission_id uuid, p_reviewer_note text)": "f5cced8c9b20570feae0c82ed8436e0d",
-        "public.admin_review_community_group_join_request(p_request_id uuid, p_approve boolean)": "57ec5aa34e14628a5990e46ce9262a4d",
-        "public.create_official_community_group(p_name text, p_description text, p_visibility text)": "05ae984e71b5abcddd5f102b32207d3b",
-        "private.create_official_community_group(p_name text, p_description text, p_visibility text)": "6c91bd1fa083d7dfcc620feb5ecf78bc",
-        "public.submit_learning_attempt_idempotent(p_lesson_id uuid, p_answers jsonb, p_request_id uuid)": "e19b1377b45d432be91ad88ebfe38c57",
-        "public.review_community_group_proposal(p_proposal_id uuid, p_approve boolean, p_review_note text)": "8a1bfcc61dbe83f83ed17cfbc79a3ba8",
-        "private.review_community_group_proposal(p_proposal_id uuid, p_approve boolean, p_review_note text)": "1f02ef8112e8cf8ae82d635f1d15aed8",
-        "public.submit_community_group_proposal(p_name text, p_description text, p_group_type text, p_visibility text)": "6e23b25045b4f607d91ac048e13310d5",
-        "private.submit_community_group_proposal(p_name text, p_description text, p_group_type text, p_visibility text)": "b531483f40ba568fbda658b9d4ebaa5d",
-        "public.admin_create_learning_exercise(p_lesson_id uuid, p_prompt text, p_options jsonb, p_correct_answer jsonb, p_explanation text, p_points integer)": "92dc0a58705f4a7d5fca1a587f758987",
-        "public.admin_save_text_learning_exercise(p_lesson_id uuid, p_exercise_id uuid, p_exercise_type text, p_prompt text, p_answer text, p_explanation text)": "7445b7f19bde7ca1e42b10200bdc6d9f",
-        "public.admin_update_learning_exercise(p_exercise_id uuid, p_prompt text, p_options jsonb, p_correct_answer jsonb, p_explanation text, p_points integer)": "1ff519f23bc0a2725f82829c3d48ff47",
-        "public.admin_create_learning_exercise(p_lesson_id uuid, p_exercise_type text, p_prompt text, p_options jsonb, p_correct_answer jsonb, p_explanation text, p_points integer)": "f030339ea30379dcfb2e0d4fdda118b7",
-        "public.admin_update_learning_exercise(p_exercise_id uuid, p_exercise_type text, p_prompt text, p_options jsonb, p_correct_answer jsonb, p_explanation text, p_points integer)": "6c3cf0a7c430a461626cbc714ab8d69e"
+        "private.is_admin()": {
+          "acl": "5fc13192159b7c60c3a808895ae2c2c8",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "7be889631ff867d7c251ca64466203f1",
+          "security_definer": true
+        },
+        "private.current_role()": {
+          "acl": "5fc13192159b7c60c3a808895ae2c2c8",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "9a04be088e2caf0ef6cb43cc79859c37",
+          "security_definer": true
+        },
+        "public.rls_auto_enable()": {
+          "acl": "db23e67d6fad77fdfa003856d807d6af",
+          "settings": "86848e74287bde206a1238f01a1c9b0b",
+          "definition": "846ec2fbff751d24b890656d63c3a9bf",
+          "security_definer": true
+        },
+        "private.handle_new_user()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "f97212cc81ebb24254d2dc62a381ac86",
+          "security_definer": true
+        },
+        "public.is_learning_editor()": {
+          "acl": "a2f8cac6b4067f4129f504cec24ab266",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "c4bf05d4523fb72590d7462b236ff05d",
+          "security_definer": false
+        },
+        "private.guard_direct_message()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "54ab53a5d7c6f99bbbf78d7c7c2a9b8b",
+          "security_definer": true
+        },
+        "public.can_use_adult_presence()": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "f4a5c1b979fc2c3f2e362a0c39dea741",
+          "security_definer": false
+        },
+        "public.get_my_learning_streak()": {
+          "acl": "06c8bd810f2d9a52a993cd903c13793a",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "7345e1befb2526a6188745ba00e30c09",
+          "security_definer": false
+        },
+        "private.guard_group_membership()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "800fd82d915b0fc3cf96107a9e8e3e33",
+          "security_definer": true
+        },
+        "private.current_member_age_band()": {
+          "acl": "5fc13192159b7c60c3a808895ae2c2c8",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "ac87e7de6772caf7d1f3af9f4a139650",
+          "security_definer": true
+        },
+        "public.can_track_adult_presence()": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "eb56c1e83485c80a913bcd2647ac689e",
+          "security_definer": false
+        },
+        "private.notify_published_content()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "7e5e5059f533cbbc9d2bbff72fe3de0e",
+          "security_definer": true
+        },
+        "private.notify_group_join_request()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "3a235b6982a0306207f0a2b11f778f86",
+          "security_definer": true
+        },
+        "public.guard_member_profile_safety()": {
+          "acl": "791d2b1e22edbb03f97770724fbb588b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "20037c3b730090121aa1b82f26f928a3",
+          "security_definer": false
+        },
+        "private.validate_admin_media_target()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "71ee30382274b6df80b9269e2c7db0c7",
+          "security_definer": false
+        },
+        "private.is_age_assured(p_user_id uuid)": {
+          "acl": "115be2b98435259cbbcaa793c9b9dffc",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "64778efd9fc6f3535fb524571261e119",
+          "security_definer": true
+        },
+        "private.notify_admin_media_published()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "dddaca0a25293883d2c21e5673a6ecf6",
+          "security_definer": true
+        },
+        "public.set_member_profile_updated_at()": {
+          "acl": "791d2b1e22edbb03f97770724fbb588b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "3ba13da93f30279d77bc9c9cd9390068",
+          "security_definer": false
+        },
+        "private.validate_safety_report_target()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "cef98aee0efa4b80c6d0e600f7fc704f",
+          "security_definer": true
+        },
+        "private.is_group_member(p_group_id uuid)": {
+          "acl": "5fc13192159b7c60c3a808895ae2c2c8",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "413564d2e33366b1a5e35690e7f8b9b4",
+          "security_definer": true
+        },
+        "private.notify_direct_message_activity()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "8b6667c5fbc17e66c79254a57aab7f06",
+          "security_definer": true
+        },
+        "private.notify_published_lukenye_music()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "ba6b5e849ae1357b0c937299954423da",
+          "security_definer": true
+        },
+        "private.guard_profile_privileged_fields()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "eb74f02e188239a445b958b7282744ef",
+          "security_definer": true
+        },
+        "private.validate_direct_message_request()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "e76f8e0e527405533aa74a08767b3918",
+          "security_definer": true
+        },
+        "private.create_conversation_after_accept()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "ce935ab95f3c6de134f92b9767677a60",
+          "security_definer": true
+        },
+        "private.is_group_moderator(p_group_id uuid)": {
+          "acl": "115be2b98435259cbbcaa793c9b9dffc",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "1f6a069091dbcb3dcbcc6106a4086ef2",
+          "security_definer": true
+        },
+        "public.set_community_document_contributor()": {
+          "acl": "791d2b1e22edbb03f97770724fbb588b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "9e54351d8b43c01c4f1d856e41417f12",
+          "security_definer": false
+        },
+        "private.enforce_age_assurance_for_community()": {
+          "acl": "115be2b98435259cbbcaa793c9b9dffc",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "fc2fb7e87ed8633c425f41151c5702c9",
+          "security_definer": true
+        },
+        "public.leave_community_group(p_group_id uuid)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "7a49555560c98e1c3b86de024b3c9922",
+          "security_definer": false
+        },
+        "private.leave_community_group(p_group_id uuid)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "e198b99f35ff419465bda3ab16e63b20",
+          "security_definer": true
+        },
+        "private.unpublish_invalid_linked_admin_media()": {
+          "acl": "dfda960bf9e0be03ea7516906ee58e3b",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "a5f27d8ef7242f0d56d9dce9f3c72743",
+          "security_definer": true
+        },
+        "public.archive_community_group(p_group_id uuid)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "7a80379ad1255c0b78103d7a0a16e4ca",
+          "security_definer": false
+        },
+        "public.bakenye_before_user_created(event jsonb)": {
+          "acl": "b86f14b1f604b957b4def591570b0530",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "bb18b42d541bcd09f1d6e2d493800760",
+          "security_definer": true
+        },
+        "private.archive_community_group(p_group_id uuid)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "bb565480df0613707246c97e06a1c353",
+          "security_definer": true
+        },
+        "public.admin_get_lesson_revisions(p_lesson_id uuid)": {
+          "acl": "06c8bd810f2d9a52a993cd903c13793a",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "ca4f32b5ec2c5291c0b0497fd2c5d37f",
+          "security_definer": true
+        },
+        "public.admin_get_exercise_revisions(p_exercise_id uuid)": {
+          "acl": "06c8bd810f2d9a52a993cd903c13793a",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "6ccdabb01a8fffe283ac00bd84af4df5",
+          "security_definer": true
+        },
+        "public.get_community_group_invite_code(p_group_id uuid)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "566cdf6710cad9d30ee58c6684557134",
+          "security_definer": false
+        },
+        "private.get_community_group_invite_code(p_group_id uuid)": {
+          "acl": "5fc13192159b7c60c3a808895ae2c2c8",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "6956bcf6069d04ce5ce06a83c3b113ca",
+          "security_definer": true
+        },
+        "public.admin_delete_learning_exercise(p_exercise_id uuid)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "f0f7795fae6d693c9654de6ba84b0232",
+          "security_definer": true
+        },
+        "public.admin_restore_lesson_revision(p_revision_id bigint)": {
+          "acl": "06c8bd810f2d9a52a993cd903c13793a",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "e2187e51f627833083d73e158e53bc34",
+          "security_definer": true
+        },
+        "public.admin_restore_exercise_revision(p_revision_id bigint)": {
+          "acl": "06c8bd810f2d9a52a993cd903c13793a",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "51234202f3580b422234d6beb9d8a606",
+          "security_definer": true
+        },
+        "public.submit_learning_attempt(p_lesson_id uuid, p_answers jsonb)": {
+          "acl": "06c8bd810f2d9a52a993cd903c13793a",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "1e57419a41df37ab967b0cd2bbab30fd",
+          "security_definer": false
+        },
+        "public.check_learning_exercise(p_exercise_id uuid, p_answer jsonb)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "bb6fd4d0b0833888b8df1d89c927399b",
+          "security_definer": false
+        },
+        "public.request_community_group_join(p_group_id uuid, p_message text)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "49c8d3d98f2c573523e93c15c775884f",
+          "security_definer": false
+        },
+        "private.request_community_group_join(p_group_id uuid, p_message text)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "ce94b8f6170967e4f8f7631af7b00846",
+          "security_definer": true
+        },
+        "public.remove_community_group_member(p_group_id uuid, p_member_id uuid)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "ec5029029f8ca71fc7e4740557e8d065",
+          "security_definer": false
+        },
+        "private.remove_community_group_member(p_group_id uuid, p_member_id uuid)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "4212f158e4a2458810181b117593969f",
+          "security_definer": true
+        },
+        "public.request_community_group_join_by_code(p_invite_code text, p_message text)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "64af192604111f66388cd09f9719d005",
+          "security_definer": false
+        },
+        "private.request_community_group_join_by_code(p_invite_code text, p_message text)": {
+          "acl": "5fc13192159b7c60c3a808895ae2c2c8",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "35c58773355f7d9149c1f82bc95ad978",
+          "security_definer": true
+        },
+        "public.review_community_group_join_request(p_request_id uuid, p_approve boolean)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "d37c9afe094e659bc4ad543522a4006e",
+          "security_definer": false
+        },
+        "private.review_community_group_join_request(p_request_id uuid, p_approve boolean)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "8741b8572156c7583b93aa5fa66bb9fe",
+          "security_definer": true
+        },
+        "public.admin_approve_cultural_submission(p_submission_id uuid, p_reviewer_note text)": {
+          "acl": "06c8bd810f2d9a52a993cd903c13793a",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "1d2ade42897f62358f8829e4213ba2ff",
+          "security_definer": false
+        },
+        "public.admin_review_community_group_join_request(p_request_id uuid, p_approve boolean)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "7774d38cba36ce40e77ebb72eae1d6b9",
+          "definition": "3672d7f62c954496d49ccba8cf68b1c9",
+          "security_definer": false
+        },
+        "public.create_official_community_group(p_name text, p_description text, p_visibility text)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "d3f9e407951284c0369209a1c83121a6",
+          "security_definer": false
+        },
+        "private.create_official_community_group(p_name text, p_description text, p_visibility text)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "d0f7245d9e412a1a0d6c9ec38d037b13",
+          "security_definer": true
+        },
+        "public.submit_learning_attempt_idempotent(p_lesson_id uuid, p_answers jsonb, p_request_id uuid)": {
+          "acl": "06c8bd810f2d9a52a993cd903c13793a",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "d8f64bfdd7dfafb196088f86533b6795",
+          "security_definer": false
+        },
+        "public.review_community_group_proposal(p_proposal_id uuid, p_approve boolean, p_review_note text)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "671c9ee0b8583de65e1d409aac197b0d",
+          "security_definer": false
+        },
+        "private.review_community_group_proposal(p_proposal_id uuid, p_approve boolean, p_review_note text)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "57d393d91262c502f37bd59fe30c2fff",
+          "security_definer": true
+        },
+        "public.submit_community_group_proposal(p_name text, p_description text, p_group_type text, p_visibility text)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "3f616bcdb211c49e345bd1f79474437a",
+          "security_definer": false
+        },
+        "private.submit_community_group_proposal(p_name text, p_description text, p_group_type text, p_visibility text)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "7add7f63d0190ac8d250e66534e48682",
+          "security_definer": true
+        },
+        "public.admin_create_learning_exercise(p_lesson_id uuid, p_prompt text, p_options jsonb, p_correct_answer jsonb, p_explanation text, p_points integer)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "1d579958ee8f60d83c8934330b742413",
+          "security_definer": false
+        },
+        "public.admin_save_text_learning_exercise(p_lesson_id uuid, p_exercise_id uuid, p_exercise_type text, p_prompt text, p_answer text, p_explanation text)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "d7c718bbc3f61aac4d3f604b439c66ae",
+          "security_definer": true
+        },
+        "public.admin_update_learning_exercise(p_exercise_id uuid, p_prompt text, p_options jsonb, p_correct_answer jsonb, p_explanation text, p_points integer)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "b33ef8a437cadb2d1ad04566b6d50f25",
+          "security_definer": false
+        },
+        "public.admin_create_learning_exercise(p_lesson_id uuid, p_exercise_type text, p_prompt text, p_options jsonb, p_correct_answer jsonb, p_explanation text, p_points integer)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "531dccf9a1ba6144f84ad90f82a5f8c0",
+          "security_definer": true
+        },
+        "public.admin_update_learning_exercise(p_exercise_id uuid, p_exercise_type text, p_prompt text, p_options jsonb, p_correct_answer jsonb, p_explanation text, p_points integer)": {
+          "acl": "d1707186c8e5f1577bde2338d7541aec",
+          "settings": "af3be9c3d4c2d891da1a7618c49685d3",
+          "definition": "2ba6484b91c2fe23b5a1b3b7e215b9f5",
+          "security_definer": true
+        }
       }
     },
     "relations": {
       "count": 45,
       "objects": {
-        "public.lessons": "c59dcfcb5ed9dbb864571104c0a9f68e",
-        "public.app_news": "9b37c494083f6089d7a0e855dea43c5a",
-        "public.profiles": "e07aa44a23e1165c6532080084cedd44",
-        "public.exercises": "c3912754162f102b6de85c8514a3340f",
-        "public.user_blocks": "d5b80cabdbcd0fb8ca17fcdb8fb91dd0",
-        "public.video_clips": "cf594b624a2a03ead115b320be543761",
-        "private.age_assurance": "e8c1cae53250478417c77840b88cd0ab",
-        "public.learning_paths": "4e7a4c25d0f2fd14f0367724c70d82ed",
-        "public.community_posts": "031c7a3994ce377c6937ce5b04e178b4",
-        "public.direct_messages": "82c9c69743bacf9fc3a9e26eab5f630a",
-        "public.lesson_progress": "73fb403ae650437db6bba212ce708fd8",
-        "public.member_presence": "1db98fb0abe6a39a207d4035ce7210c4",
-        "public.member_profiles": "feab4f7122c05f97bb3f4b47e6c18396",
-        "public.community_events": "10738a3b27693b43c8de8f3b79a41721",
-        "public.community_groups": "afbea6e5c8c86ce74ee12ecf10e58927",
-        "public.cultural_records": "9656dbfd1c16b6509462cf6c3764af51",
-        "public.exercise_options": "25094b0af5f7240b6a79dc98e3478651",
-        "public.learning_courses": "9dac31c1d2b8ef9d2938066eff24374e",
-        "public.learning_lessons": "3761945098786e80530127d4385964e6",
-        "public.learning_modules": "6812fbc32dec07f7fa173efb651b8496",
-        "public.app_notifications": "d84aa5011146a2c86173286466f3f194",
-        "public.community_reports": "a6248b17629dd8cafa43d5f20cc01220",
-        "public.learning_attempts": "6d0815a5c5d842cb8ca4a75cd1c200b9",
-        "public.learning_progress": "114ae509d80d8d0c8d746097afec87e2",
-        "public.admin_media_assets": "056106f52d4d18c2e1cc192e8100ed30",
-        "public.learning_exercises": "bda544015dae84c117a91fc1b97ec736",
-        "public.community_documents": "827a24b39f838158e313267078e29e2f",
-        "public.user_safety_reports": "e655efb3b971fe7a182956eabe1e05dd",
-        "public.cultural_submissions": "abc82daa60e13bd860303de5568f128a",
-        "public.direct_conversations": "2430b0e998c6b145b84fc5371bb508aa",
-        "public.exercise_answer_keys": "6eadacb61f7247d7c74ca0932ad32cac",
-        "public.learning_answer_keys": "39b6c0d3baa96d7a24ffba9981e0a671",
-        "public.lukenye_music_tracks": "5c1615f24a917d5e763afe17ba96fb94",
-        "public.discoverable_profiles": "70b06b8aec8c93d87866f6cab77d87fd",
-        "public.learning_media_assets": "53ff4a478a112b8bbf5211a06a983a3a",
-        "public.community_announcements": "b645ba92402fc6a196d92ba5e0f8e4f1",
-        "public.community_group_members": "21930a61d9034d6951fe103d9f4e6d1f",
-        "public.direct_message_requests": "61ca7bd2b07b010fd1e72d60be5a55de",
-        "public.community_group_messages": "80eba15379dd2fc7a6351efe8b7c805f",
-        "public.learning_game_challenges": "384cb7750a73bf00fe1f30b122d7c2d8",
-        "public.community_group_proposals": "bd8376fb6e0e821d5fa3eed658c4e3ce",
-        "public.community_group_join_requests": "010be61841fd761e186a208fe010cbe8",
-        "public.learning_course_roadmap_steps": "f72c90d0a57fbaf2cff4011dd475e096",
-        "public.learning_pronunciation_entries": "d7da4f7b7fa63994228b39560a06a983",
-        "public.contributor_verification_requests": "0bd515fa5076fbd209fa3408db4651f6"
+        "public.lessons": {
+          "columns": "eb47f78ea18abb26ba9655c4ae254b5a",
+          "indexes": "5a1ede4ac1768896b8d600d4dfe1c450",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "ad52b636b542e0d0fbb8628e99ea6642"
+        },
+        "public.app_news": {
+          "columns": "c11228d936b5a828df47c7722e410bbc",
+          "indexes": "d9f7fa9af6d7cc7f2ba286302dcdee62",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "0a7893e93d67c7a8d1b3cce0caa340ad"
+        },
+        "public.profiles": {
+          "columns": "4d31e454cb4dfca77891892f690dc48b",
+          "indexes": "549be6e0a892057c1e91da317394a880",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "2a65e42bd8741e8bcfee031d2787c0cb"
+        },
+        "public.exercises": {
+          "columns": "98b1db21969c2d6d03ae9721a1b12417",
+          "indexes": "4248f3533ccccc656a90a3eea010274e",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "f5c305278836dbb5d41285c426ca959e"
+        },
+        "public.user_blocks": {
+          "columns": "6a45dbb419c77b9f0ebcdf9a02379df6",
+          "indexes": "590555e44e453d4b29aabf3de6fc009b",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "15b29ef035418d7f4ca657154b1d5c61"
+        },
+        "public.video_clips": {
+          "columns": "4e6bc3306814adf7288b8082dcb139bc",
+          "indexes": "8df68f7c6221a31339378cd83da0ff72",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "cceb72ecc4375a89f2502dfd5395a562"
+        },
+        "private.age_assurance": {
+          "columns": "e0877f5b56ff78325499b18a57f4880c",
+          "indexes": "7da0360f6487c688f6de4821827ace00",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "d5eaf1ad2a63b44b424d10b9423a1702"
+        },
+        "public.learning_paths": {
+          "columns": "ca3a4c8391f55f4431276078ef7bab22",
+          "indexes": "29b5dc7158d977883f4ae3fe9562955b",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "42fe03867d3ddb982cdc37c29b2b39de"
+        },
+        "public.community_posts": {
+          "columns": "15c3ba18e97ded3c56dfe44cd45d3c69",
+          "indexes": "c674d9094a2b2fbb9b049ae6c2fdf79f",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "ac8067633fcffac0afc5e16a2e4d88ec"
+        },
+        "public.direct_messages": {
+          "columns": "fb91aa6da1ab43348d1a0a7f7c7d9bfb",
+          "indexes": "46fffdbb2d13e93bbb507b0812dc3f28",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "27529038d0f819b0396482ca0fdd5526"
+        },
+        "public.lesson_progress": {
+          "columns": "e31f6f6e07c39f7d935c4b14a7c5e30b",
+          "indexes": "7934e18be11a7d61b999b6bc9dd74763",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "3a1d228c7c0bb530a539f0525d4b254c"
+        },
+        "public.member_presence": {
+          "columns": "efff29de8d88ff5dea2e62a6f16424fa",
+          "indexes": "8f1c3cda9e9bcd4cdc7ede6492f42ee9",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "38f7b2e0ddd0335caa4c3be4280ffb74"
+        },
+        "public.member_profiles": {
+          "columns": "4e5b5a47d662abc4e973264f7710c690",
+          "indexes": "ad3815a2ecf10e1dd9c9a2e35d77e844",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "3132af5cb8e95ef48c894ad3f60f6d38"
+        },
+        "public.community_events": {
+          "columns": "054b97c9706cc4f2c3eb8e6d30dc7ed1",
+          "indexes": "7396ff9023389eca60eac50ea23fc4f5",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "5a116ad68de0a930db155168595683b8"
+        },
+        "public.community_groups": {
+          "columns": "d055e936eb4efa3af6803968a7d6ea1b",
+          "indexes": "d739374a639615c02a73337e0a8c6b6a",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "d0fb2fda2e0a2c5eb7c47d9d2eb855ff"
+        },
+        "public.cultural_records": {
+          "columns": "997241816958c29bc03ce8b5f1dcf4dd",
+          "indexes": "55a967d5e8757c4818ac410ebecd8036",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "fcddf2f88123a1d3738f11c6a549d976"
+        },
+        "public.exercise_options": {
+          "columns": "01933dba83e21923bd1cc6999344e7cd",
+          "indexes": "6363f7b4e3e7a219000786678c37edf8",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "4c16b5b1a19ed7310ed239f91be36c8f"
+        },
+        "public.learning_courses": {
+          "columns": "5a3a77fff053846b48d754dae7538afd",
+          "indexes": "44e4824d8ebc7c0c9f7bbcdb34dc1ff9",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "951aef464c67cde41d67c4131f446bff"
+        },
+        "public.learning_lessons": {
+          "columns": "561db31a0fd40149c1cbe54783a0b72a",
+          "indexes": "ed03990d2974b8af0b2bf2d769ac2270",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "6ffbecbe893e9345ad25c792b2002dc5"
+        },
+        "public.learning_modules": {
+          "columns": "82f6ca9367eef7492082f44587310e5b",
+          "indexes": "b04527cb0bafb70700a6261cb3567967",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "93b535eeb8a04437b6848077874396a9"
+        },
+        "public.app_notifications": {
+          "columns": "ce4eae1f743e66f736e22ca54f611b0a",
+          "indexes": "3c1b6ec7d914b098af70d0d7389587c2",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "b3a26611b3f7bbcc0ec56cfa944a12d5"
+        },
+        "public.community_reports": {
+          "columns": "619094e996af2b9cc4899ee6ad813217",
+          "indexes": "db351de15955e0d0df3bffaca74ecbf1",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "43b46542c621e4b8c3afdeff1675f8a5"
+        },
+        "public.learning_attempts": {
+          "columns": "1668865f13a57b589134ea53ee5637c0",
+          "indexes": "3d6e83dc0233122dd256b9a3d5faca36",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "c2e27a0de05195262b1f88f7ba8aa090"
+        },
+        "public.learning_progress": {
+          "columns": "096f1d7492d0e4008df9dfd913185969",
+          "indexes": "c1aa0f3c152d0fb1cb0c4cbece0a9d23",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "85436683666195e5c0a59f7bdcb49e81"
+        },
+        "public.admin_media_assets": {
+          "columns": "d8bf0400a8c44fa20eb3633c27152747",
+          "indexes": "a8b6898b67d91f4eabe155037c88793d",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "2ffa5f05f906b281767dce85d3ce678c"
+        },
+        "public.learning_exercises": {
+          "columns": "2ce7e6274c5b83d62c6afdc22c36cbb3",
+          "indexes": "f42338f9c2b596eb2affd8ed04705f5e",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "18cc31497a2c538d6287c0d4a05c33f5"
+        },
+        "public.community_documents": {
+          "columns": "808de50edf8969ab04330fa870e978fd",
+          "indexes": "a02a8377ec3283d64b602c417d19ecc9",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "c4ed4a0babdd36fae40957ce65ee7256"
+        },
+        "public.user_safety_reports": {
+          "columns": "26e9f668f0059c8c76ea25b641770452",
+          "indexes": "f9db3164dee5a2627427954deff27974",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "b0d6998172598a27a4cbf57ac1789cfa"
+        },
+        "public.cultural_submissions": {
+          "columns": "3589c93c4c21e53f62e9521f1ce3ca6d",
+          "indexes": "449eed4eb2b2650a7d2910e7c190bc18",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "3d12014893eecb9fec691b6f67883e56"
+        },
+        "public.direct_conversations": {
+          "columns": "67b72db4272c7f99d6fb8d68d6b0dd1d",
+          "indexes": "ed8784aceede12db59a4d3578f597c25",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "4c02cebf4aa0e9800c0f652a6ab6fff0"
+        },
+        "public.exercise_answer_keys": {
+          "columns": "24a6162975f9b2c61061a44ceec09ad4",
+          "indexes": "3132752dc77a930796276cf402e23626",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "90793d4634dd99cb6a6e741e912ef2be"
+        },
+        "public.learning_answer_keys": {
+          "columns": "b1e6942f2ccc026e8ed1db2f7a778efa",
+          "indexes": "c053dd504129c5029465631c2e9b97b1",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "eae403a1a5623035eb438e355914a87d"
+        },
+        "public.lukenye_music_tracks": {
+          "columns": "bdc6b57bb1fc85edeeb8bbd2c8e27bf2",
+          "indexes": "74033365dc53216b31656bd0a8a2aa7a",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "e7fdaa8377b32a5c13a78fdb82191708"
+        },
+        "public.discoverable_profiles": {
+          "columns": "18c444838fedc98aa72bd4a6cedf3e6d",
+          "indexes": "d751713988987e9331980363e24189ce",
+          "metadata": "af42885dff30a0cd61397559caef8a53",
+          "constraints": "d751713988987e9331980363e24189ce"
+        },
+        "public.learning_media_assets": {
+          "columns": "d6e9c537c118feebbe34cf3572a850e8",
+          "indexes": "5a056e6a694d5d6ba2f91351685f8110",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "c29223e1b9f49586c039bb627679d9aa"
+        },
+        "public.community_announcements": {
+          "columns": "da84d59624a9c20fb7998b869146cd10",
+          "indexes": "6dd0f11cfaf91cf9e31bb0a546c62332",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "6726e1a8fbcaa463db178d29154e7c9f"
+        },
+        "public.community_group_members": {
+          "columns": "246dd0970911a5cf1d21b68efc044efd",
+          "indexes": "62982d76908daf0311074e742609273b",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "6b31f970456f6f7f0aa0fb79eb227ddb"
+        },
+        "public.direct_message_requests": {
+          "columns": "bb8fa8f9d03d16860d3cb3e47fb889c0",
+          "indexes": "14ea33d3d3c7f5f7e2beff5429526c38",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "c803c01e7c16a37cd03089d95c1ebf4e"
+        },
+        "public.community_group_messages": {
+          "columns": "62a41721e02ccc1d4f9944194907f0a7",
+          "indexes": "47fd23559043701745292a71f8f628be",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "76b8594ab4d9d5e3f2bb32a51e44d088"
+        },
+        "public.learning_game_challenges": {
+          "columns": "b50ba0254dc1cdda4f184952061389dd",
+          "indexes": "756d8ddff44c7ac61383c777fda64b51",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "572e4c782d2bbf95b232365cf1207007"
+        },
+        "public.community_group_proposals": {
+          "columns": "b6f7971521c12b3595e6f8121cd34eef",
+          "indexes": "abe7e91bcb770915c8636ace3aaecb0f",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "6a614f9de89cdca0b1fe2fa70a2e05a5"
+        },
+        "public.community_group_join_requests": {
+          "columns": "36e55ab811d91961ae685bcc4f93f985",
+          "indexes": "c6e78881d69ee30c3a368139b207c95d",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "bda46ebefed0078ede73d7a98f0559b4"
+        },
+        "public.learning_course_roadmap_steps": {
+          "columns": "ef5460ba9dd888c33e3d5c9161e6c799",
+          "indexes": "7f86bb4b6b5bd46465e6c645b34789ea",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "c2c57ad03069449651ca400ad06b9352"
+        },
+        "public.learning_pronunciation_entries": {
+          "columns": "33e30ca0b4d1afb1faef18048e767f9b",
+          "indexes": "9d931b0ecf479540e39ac62413217866",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "cfbb7fe52395d1aa14390c8a881b7f80"
+        },
+        "public.contributor_verification_requests": {
+          "columns": "c53c8afdf52f0a2092b7ce04e16d0596",
+          "indexes": "287840c8a4b6934cab51c6de152e0cda",
+          "metadata": "0259f802efd2cc01554d3337c7baadd5",
+          "constraints": "427711211c955236e24c25f6c13cf1c7"
+        }
       }
     },
     "event_triggers": {
