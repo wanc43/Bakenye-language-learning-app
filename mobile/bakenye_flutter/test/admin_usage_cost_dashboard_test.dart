@@ -20,6 +20,14 @@ void main() {
       ), 25);
     });
 
+    test('dashboard access is limited to active super administrators', () {
+      expect(UsageCostCalculations.canAccessDashboard(role: 'super_admin', status: 'active'), isTrue);
+      expect(UsageCostCalculations.canAccessDashboard(role: 'super_admin', status: 'disabled'), isFalse);
+      expect(UsageCostCalculations.canAccessDashboard(role: 'admin', status: 'active'), isFalse);
+      expect(UsageCostCalculations.canAccessDashboard(role: 'learner', status: 'active'), isFalse);
+      expect(UsageCostCalculations.canAccessDashboard(role: null, status: null), isFalse);
+    });
+
     test('monthly and annual budget warnings respect the threshold', () {
       expect(UsageCostCalculations.overBudgetThreshold(40, 50, 80), isTrue);
       expect(UsageCostCalculations.overBudgetThreshold(39.99, 50, 80), isFalse);
