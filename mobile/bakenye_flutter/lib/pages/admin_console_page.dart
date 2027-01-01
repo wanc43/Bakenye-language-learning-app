@@ -9,6 +9,7 @@ import 'documents_page.dart';
 import 'admin_media_manager_page.dart';
 import 'admin_learning_studio_page.dart';
 import 'admin_music_management_page.dart';
+import 'admin_usage_cost_dashboard_page.dart';
 import 'admin_group_requests_page.dart';
 
 class AdminConsolePage extends StatefulWidget {
@@ -77,6 +78,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
             Map<String, dynamic>.from(row as Map)).toList();
     return _AdminData(
       allowed: true,
+      superAdmin: profile['role'] == 'super_admin',
       culturalSubmissions: rows(0),
       posts: rows(1),
       reports: rows(2),
@@ -398,8 +400,20 @@ class _AdminConsolePageState extends State<AdminConsolePage>
       return Scaffold(
         appBar: AppBar(
           title: const Text('Admin console'),
-          actions: [IconButton(onPressed: _refresh,
-            tooltip: 'Refresh', icon: const Icon(Icons.refresh_rounded))],
+          actions: [
+            if (data.superAdmin)
+              IconButton(
+                tooltip: 'Usage and costs',
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AdminUsageCostDashboardPage(),
+                  ),
+                ),
+              ),
+            IconButton(onPressed: _refresh,
+              tooltip: 'Refresh', icon: const Icon(Icons.refresh_rounded)),
+          ],
           bottom: TabBar(isScrollable: true, controller: _tabs, tabs: const [
             Tab(text: 'Moderation', icon: Icon(Icons.shield_outlined)),
             Tab(text: 'Group requests', icon: Icon(Icons.group_add_outlined)),
@@ -714,6 +728,7 @@ class _AdminConsolePageState extends State<AdminConsolePage>
 class _AdminData {
   const _AdminData({
     required this.allowed,
+    this.superAdmin = false,
     this.culturalSubmissions = const [],
     this.posts = const [],
     this.reports = const [],
@@ -725,6 +740,7 @@ class _AdminData {
     this.documents = const [],
   });
   final bool allowed;
+  final bool superAdmin;
   final List<Map<String, dynamic>> culturalSubmissions;
   final List<Map<String, dynamic>> posts;
   final List<Map<String, dynamic>> reports;
