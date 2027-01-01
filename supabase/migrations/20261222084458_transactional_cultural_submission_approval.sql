@@ -1,6 +1,3 @@
--- Make cultural-submission approval atomic and safe to retry.
--- Existing archive rows are left untouched; new approvals link to their source submission.
-
 alter table public.cultural_records
   add column if not exists source_submission_id uuid
   references public.cultural_submissions(id) on delete restrict;
@@ -25,12 +22,10 @@ declare
   v_note text := pg_catalog.left(pg_catalog.btrim(coalesce(p_reviewer_note, '')), 1000);
 begin
   if not coalesce(private.is_admin(), false) then
-    raise exception 'Administrator access required'
-      using errcode = '42501';
+    raise exception 'Administrator access required' using errcode = '42501';
   end if;
 
-  select *
-    into v_submission
+  select * into v_submission
     from public.cultural_submissions
    where id = p_submission_id
    for update;
@@ -40,17 +35,13 @@ begin
       using errcode = 'P0002';
   end if;
 
-  -- A successful earlier call is safe to repeat and returns the same archive ID.
   if v_submission.review_status = 'approved' then
-    select id
-      into v_record_id
+    select id into v_record_id
       from public.cultural_records
      where source_submission_id = v_submission.id;
-
     if v_record_id is not null then
       return v_record_id;
     end if;
-
     raise exception 'Submission is approved but has no linked archive record; manual reconciliation required'
       using errcode = '23514';
   end if;
@@ -59,57 +50,25 @@ begin
     raise exception 'Only pending submissions can be approved'
       using errcode = '23514';
   end if;
-
   if not v_submission.permission_confirmed then
     raise exception 'Permission must be confirmed before publication'
       using errcode = '23514';
   end if;
 
   insert into public.cultural_records (
-    source_submission_id,
-    record_type,
-    title,
-    summary,
-    body,
-    language_code,
-    contributor_display_name,
-    contributor_role,
-    source_attribution,
-    source_reference,
-    permission_confirmed,
-    access_level,
-    review_status,
-    is_published,
-    audio_url,
-    media_url,
-    created_by,
-    published_by,
-    published_at,
-    updated_at
+    source_submission_id, record_type, title, summary, body, language_code,
+    contributor_display_name, contributor_role, source_attribution, source_reference,
+    permission_confirmed, access_level, review_status, is_published, audio_url,
+    media_url, created_by, published_by, published_at, updated_at
   ) values (
     v_submission.id,
     case when v_submission.submission_type = 'audio_recording'
-      then 'archive_item'
-      else v_submission.submission_type
-    end,
-    v_submission.title,
-    '',
-    v_submission.content,
-    'und',
-    v_submission.contributor_display_name,
-    v_submission.contributor_role,
-    v_submission.source_attribution,
-    '',
-    true,
-    'public',
-    'approved',
-    true,
-    v_submission.audio_url,
-    v_submission.media_url,
-    v_submission.submitted_by,
-    auth.uid(),
-    v_now,
-    v_now
+      then 'archive_item' else v_submission.submission_type end,
+    v_submission.title, '', v_submission.content, 'und',
+    v_submission.contributor_display_name, v_submission.contributor_role,
+    v_submission.source_attribution, '', true, 'public', 'approved', true,
+    v_submission.audio_url, v_submission.media_url, v_submission.submitted_by,
+    auth.uid(), v_now, v_now
   )
   returning id into v_record_id;
 
@@ -130,9 +89,6 @@ begin
 end;
 $function$;
 
--- SECURITY INVOKER preserves the caller's RLS and table privileges.
--- Explicitly restrict the RPC to authenticated callers; the function also
--- verifies the administrator role before reading or changing any row.
 revoke all on function public.admin_approve_cultural_submission(uuid, text)
   from public, anon, authenticated;
 grant execute on function public.admin_approve_cultural_submission(uuid, text)
