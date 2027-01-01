@@ -1,0 +1,66 @@
+name: Supabase Migration Replay
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - 'docs/supabase-migration-reconciliation.md'
+      - 'scripts/verify_migration_inventory.py'
+      - '.github/workflows/supabase-migration-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-migration-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clean-database-replay:
+    name: Replay 101 migrations and audit schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify all production migration versions
+        run: python scripts/verify_migration_inventory.py
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Initialize isolated local Supabase configuration
+        run: supabase init
+
+      - name: Start clean local Supabase stack
+        run: supabase start -x studio,imgproxy,inbucket,vector,supavisor
+
+      - name: Replay every migration against the clean database
+        run: supabase db reset --local --yes
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Audit schema, RLS policies, functions, triggers and constraints
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file supabase/tests/migration_catalog_audit.sql
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
