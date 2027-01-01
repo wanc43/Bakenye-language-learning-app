@@ -8,6 +8,8 @@ on:
       - 'supabase/tests/**'
       - 'docs/supabase-migration-reconciliation.md'
       - 'scripts/verify_migration_inventory.py'
+      - 'scripts/verify_catalog_fingerprint.py'
+      - 'supabase/tests/production_catalog_fingerprint.*'
       - '.github/workflows/supabase-migration-validation.yml'
   workflow_dispatch:
 
@@ -64,6 +66,11 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --no-psqlrc --set ON_ERROR_STOP=1 \
             --file supabase/tests/reconcile_production_storage_policies.sql
+
+      - name: Compare replayed catalog with captured production fingerprint
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: python scripts/verify_catalog_fingerprint.py
 
       - name: Audit schema, RLS policies, functions, triggers and constraints
         env:
