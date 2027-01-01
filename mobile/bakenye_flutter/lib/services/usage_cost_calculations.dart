@@ -16,6 +16,9 @@ class UsageCostCalculations {
       (playRegistered ? 0 : playFee) +
       (microsoftStoreRegistered ? 0 : microsoftStoreFee);
 
+  static bool canAccessDashboard({required String? role, required String? status}) =>
+      role == 'super_admin' && status == 'active';
+
   static bool overBudgetThreshold(double amount, double budget, double thresholdPercent) =>
       budget > 0 && amount >= budget * thresholdPercent / 100;
 }
