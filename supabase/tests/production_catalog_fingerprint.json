@@ -1,0 +1,31 @@
+{
+  "source_project_ref": "mmkucjtoulveeowyiccv",
+  "captured_on": "2027-01-01",
+  "description": "Read-only production catalog fingerprint. Hashes cover app relations (public/private), columns, constraints, indexes, RLS policies (public/private/storage), function definitions/settings/ACLs (public/private), non-internal triggers (public/private/storage), the ensure_rls event trigger, and the admin-media bucket configuration.",
+  "fingerprints": {
+    "relations": {
+      "count": 45,
+      "md5": "1e9d6605a03a4ca74d227b6689c2ef52"
+    },
+    "policies": {
+      "count": 128,
+      "md5": "8797bedf4206d16d6b9e0896f05e0618"
+    },
+    "functions": {
+      "count": 65,
+      "md5": "32f12ce5f13258506d3c165b50d4e12b"
+    },
+    "triggers": {
+      "count": 47,
+      "md5": "6ba6342d4cadf5f68cb6b93c459b2366"
+    },
+    "event_triggers": {
+      "count": 1,
+      "md5": "55fa697a8f90fbe5904bd2a2e67bb335"
+    },
+    "admin_media_bucket": {
+      "present": true,
+      "md5": "f2061fedf005c9970274b41e20504134"
+    }
+  }
+}
