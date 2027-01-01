@@ -19,13 +19,13 @@ create policy "Active admins manage Lukenye music"
   using ((select private."current_role"()) in ('admin', 'super_admin'))
   with check ((select private."current_role"()) in ('admin', 'super_admin'));
 
+grant insert, update, delete on public.lukenye_music_tracks to authenticated;
+
 alter table public.lukenye_music_tracks
   drop constraint if exists lukenye_music_permission_before_publish;
 alter table public.lukenye_music_tracks
   add constraint lukenye_music_permission_before_publish
   check (not is_published or permission_confirmed);
-
-grant insert, update, delete on public.lukenye_music_tracks to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
