@@ -15,6 +15,7 @@ class _AdminLearningStudioPageState extends State<AdminLearningStudioPage> {
   Future<List<Map<String,dynamic>>> loadCourses() async {
     final rows = await db.from('learning_courses')
       .select('id,slug,title,description,level,status,review_status,is_demo,sort_order')
+      .eq('is_demo', false)
       .order('sort_order').order('title');
     return rows.map((e) => Map<String,dynamic>.from(e)).toList();
   }
@@ -81,7 +82,7 @@ class _AdminLearningStudioPageState extends State<AdminLearningStudioPage> {
       final rows=s.data ?? [];
       return ListView(padding:const EdgeInsets.all(16),children:[
         const Text('Course and lesson authoring',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
-        const Text('Changes are saved as drafts and require fresh review. Demo content is protected.'),
+        const Text('Changes are saved as drafts and require fresh review. Only verified content can be published.'),
         for(final row in rows) Card(child:ListTile(
           leading:Icon(row['is_demo']==true?Icons.science_outlined:Icons.menu_book_outlined),
           title:Text(row['title'].toString()),
@@ -113,7 +114,7 @@ class _StudioLessonsPageState extends State<_StudioLessonsPage>{
   Future<List<Map<String,dynamic>>> load()async{
     final rows=await db.from('learning_lessons')
       .select('id,course_id,slug,title,summary,lesson_order,estimated_minutes,xp_reward,content,status,review_status,is_demo')
-      .eq('course_id',widget.course['id']).order('lesson_order');
+      .eq('course_id',widget.course['id']).eq('is_demo', false).order('lesson_order');
     return rows.map((e)=>Map<String,dynamic>.from(e)).toList();
   }
   void refresh(){if(mounted)setState(()=>lessons=load());}
@@ -247,7 +248,7 @@ class _StudioExercisesPageState extends State<_StudioExercisesPage>{
   final db=Supabase.instance.client;
   late Future<List<Map<String,dynamic>>> exercises=load();
   Future<List<Map<String,dynamic>>> load()async{
-    final rows=await db.from('learning_exercises').select('id,exercise_order,exercise_type,prompt,options,explanation,points,is_demo').eq('lesson_id',widget.lesson['id']).order('exercise_order');
+    final rows=await db.from('learning_exercises').select('id,exercise_order,exercise_type,prompt,options,explanation,points,is_demo').eq('lesson_id',widget.lesson['id']).eq('is_demo', false).order('exercise_order');
     return rows.map((e)=>Map<String,dynamic>.from(e)).toList();
   }
   void refresh(){

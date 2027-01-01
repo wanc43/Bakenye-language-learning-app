@@ -69,7 +69,9 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
           'id,title,review_status,is_demo,learning_courses!inner(status,review_status,is_demo)',
         )
             .eq('status', 'published')
+            .eq('is_demo', false)
             .eq('learning_courses.status', 'published')
+            .eq('learning_courses.is_demo', false)
             .order('lesson_order'),
         db.from('app_news').select('id,title')
             .eq('is_published', true)
@@ -83,11 +85,9 @@ class _AdminMediaManagerPageState extends State<AdminMediaManagerPage> {
         final courseReview = course['review_status'];
         final courseIsDemo = course['is_demo'] == true;
         final lessonIsLearnerVisible =
-            (lessonReview == 'approved' && !lessonIsDemo) ||
-            (lessonReview == 'demo' && lessonIsDemo);
+            lessonReview == 'approved' && !lessonIsDemo;
         final courseIsLearnerVisible =
-            (courseReview == 'approved' && !courseIsDemo) ||
-            (courseReview == 'demo' && courseIsDemo);
+            courseReview == 'approved' && !courseIsDemo;
         return lessonIsLearnerVisible && courseIsLearnerVisible;
       }).map((row) => Map<String, dynamic>.from(row)).toList();
       newsTargets = results[1].map((row) => Map<String, dynamic>.from(row)).toList();

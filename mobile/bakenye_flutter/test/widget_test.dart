@@ -42,82 +42,24 @@ void main() {
     expect(find.text('Lukenye music & song'), findsOneWidget);
   });
 
-  testWidgets('demo catalogue opens and checks a sample lesson locally',
+  testWidgets('learner navigation does not expose local demo content',
       (WidgetTester tester) async {
     await tester.pumpWidget(const BakenyeApp());
 
-    await tester.tap(find.text('Open Learn Lukenye'));
-    await tester.pumpAndSettle();
-    expect(find.text('Learn Lukenye'), findsOneWidget);
-
-    await tester.tap(find.text('Open interactive demo courses'));
-    await tester.pumpAndSettle();
-    expect(find.text('Demo learning catalogue'), findsOneWidget);
-    expect(find.text('Getting started with Bakenye'), findsOneWidget);
-
-    await tester.tap(find.text('Getting started with Bakenye'));
-    await tester.pumpAndSettle();
-    expect(find.text('How to use a learning path'), findsOneWidget);
-
-    await tester.tap(find.text('How to use a learning path'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('DEMO CONTENT'), findsOneWidget);
-
-    final demoAnswer = find.text('To check what you understood');
-    await tester.scrollUntilVisible(
-      demoAnswer,
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(demoAnswer, findsOneWidget);
-    await tester.tap(demoAnswer);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Check answer'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Correct. Practice helps learners'), findsOneWidget);
-  });
-
-  testWidgets('guest can browse the course and open a lesson',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(const BakenyeApp());
+    expect(find.textContaining('demo'), findsNothing);
+    expect(find.textContaining('sample'), findsNothing);
 
     await tester.tap(find.text('Learn'));
     await tester.pumpAndSettle();
-    expect(find.text('Lukenye foundations'), findsOneWidget);
 
-    await tester.tap(find.text('Lukenye foundations'));
-    await tester.pumpAndSettle();
-    expect(find.text('Welcome to Bakenye'), findsOneWidget);
-
-    await tester.tap(find.text('Welcome to Bakenye'));
-    await tester.pumpAndSettle();
-    expect(find.text('Quick check'), findsOneWidget);
-    expect(find.textContaining('PRODUCT PREVIEW'), findsOneWidget);
-  });
-
-  testWidgets('lesson exercise provides immediate answer feedback',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(const BakenyeApp());
-
-    await tester.tap(find.text('Learn'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lukenye foundations'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Welcome to Bakenye'));
-    await tester.pumpAndSettle();
-
-    final correctOption = find.text('Knowledgeable speakers supply and review it');
-    await tester.scrollUntilVisible(
-      correctOption,
-      250,
-      scrollable: find.byType(Scrollable).last,
+    expect(
+      find.text(
+        'Published Lukenye lessons are unavailable until the Bakenye service is connected.',
+      ),
+      findsOneWidget,
     );
-    await tester.tap(correctOption);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Check answer'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Correct.'), findsOneWidget);
+    expect(find.textContaining('demo'), findsNothing);
+    expect(find.textContaining('sample'), findsNothing);
   });
 
   testWidgets('profile explains guest access and account availability',

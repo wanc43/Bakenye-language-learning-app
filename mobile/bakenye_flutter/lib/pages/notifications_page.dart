@@ -94,7 +94,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Future<void> _openArchive(String id) async {
     final document = await db.from('community_documents')
         .select('id,title,description,file_name,storage_path,mime_type,file_size')
-        .eq('id', id).eq('review_status', 'approved').eq('is_published', true).maybeSingle();
+        .eq('id', id).eq('review_status', 'approved').eq('is_published', true)
+        .eq('is_demo', false).maybeSingle();
     if (!mounted) return;
     if (document != null) {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>

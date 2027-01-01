@@ -82,11 +82,12 @@ Publishing checks require each lesson to have at least one exercise and a privat
 
 Do not publish invented Lukenye material. Obtain speaker-verified wording, meanings and correct answers, then review and approve them before publishing.
 
-## Demo content across the app
+## Learner-facing content
 
-The Flutter app includes a local demo catalogue with two sample courses, three English-language sample lessons and interactive knowledge checks. Home links to the demo catalogue, the Learn tab exposes it alongside the live published catalogue, Heritage shows archive-entry templates, and Profile shows a clearly labelled sample overview.
+The learner app shows only published, non-demo courses, lessons and media. Local demo catalogues, sample announcements, archive examples and placeholder music tracks are not part of the learner experience. Demo seed records are not shown in learner or administrator content lists. The underlying records are left untouched, and defensive read-only safeguards remain in place. Empty catalogues show a clear empty state rather than fabricated content.
 
-Demo material is deliberately separate from the live Supabase learning tables. Completing a demo question does not submit a learning attempt, create a learner-progress row, award XP, or publish course content. The demo text demonstrates product behaviour only; it is not Lukenye vocabulary, a translation, or a claim about Bakenye history or cultural practice. Replace it with speaker-supplied and reviewed source material before treating content as authentic.
+Authentic Lukenye words, meanings, examples and pronunciation recordings must come from knowledgeable Bakenye speakers and be reviewed before publication. Do not invent language material.
+
 
 
 ## Android release signing (Phase 4)

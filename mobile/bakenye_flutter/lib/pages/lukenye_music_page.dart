@@ -2,7 +2,6 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'demo_preview.dart';
 
 class LukenyeMusicPage extends StatefulWidget {
   const LukenyeMusicPage({
@@ -50,22 +49,11 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
 
   Future<List<Map<String, dynamic>>> _loadTracks() async {
     final client = Supabase.instance.client;
-    // These independent catalogue requests run concurrently.
-    final results = await Future.wait([
-      client
-          .from('lukenye_music_tracks')
-          .select('id, title, artist, album, cultural_context, audio_url, audio_storage_path, duration_seconds')
-          .eq('is_published', true)
-          .order('created_at', ascending: false),
-      client
-          .from('learning_media_assets')
-          .select('id, title, description, media_url, duration_seconds')
-          .eq('collection_key', 'music')
-          .eq('is_published', true)
-          .eq('is_demo', true),
-    ]);
-    final rows = results[0];
-    final placeholders = results[1];
+    final rows = await client
+        .from('lukenye_music_tracks')
+        .select('id, title, artist, album, cultural_context, audio_url, audio_storage_path, duration_seconds')
+        .eq('is_published', true)
+        .order('created_at', ascending: false);
     final tracks = <Map<String, dynamic>>[];
     for (final row in rows) {
       final track = Map<String, dynamic>.from(row);
@@ -81,19 +69,11 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
       }
       tracks.add(track);
     }
-    for (final row in placeholders) {
-      tracks.add({
-        'id': row['id'],
-        'title': row['title'],
-        'artist': 'Demo placeholder',
-        'cultural_context': row['description'],
-        'audio_url': row['media_url'],
-        'duration_seconds': row['duration_seconds'],
-        'is_placeholder': true,
-      });
-    }
-    return tracks;
+    return tracks.where((track) =>
+        (track['audio_url'] as String?)?.startsWith('https://') == true ||
+        track['audio_unavailable'] == true).toList(growable: false);
   }
+
   Future<void> _toggleTrack(Map<String, dynamic> track) async {
     final id = track['id'].toString();
     if (_playingId == id && _playerState == PlayerState.playing) {
@@ -106,7 +86,7 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
     }
     final url = track['audio_url'] as String?;
     if (url == null || !url.startsWith('https://')) {
-      setState(() => _error = track['audio_unavailable'] == true ? 'The recording is temporarily unavailable. Refresh and try again.' : 'This is a catalogue placeholder. Add a permission-cleared recording before playback.');
+      setState(() => _error = 'The recording is temporarily unavailable. Refresh and try again.');
       return;
     }
     try {
@@ -167,7 +147,6 @@ class _LukenyeMusicPageState extends State<LukenyeMusicPage> {
                   ],
                 ),
               ),
-              const DemoPreview(section: 'Music'),
               const SizedBox(height: 22),
               Row(children: [
                 Expanded(child: Text('Music collection',
