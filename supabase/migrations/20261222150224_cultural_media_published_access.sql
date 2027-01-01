@@ -1,33 +1,10 @@
--- Separate anonymous access from authenticated owner/admin access so
--- anonymous requests never need EXECUTE on the private admin helper.
+-- Published archive media is readable only when the linked cultural record
+-- is approved, consented and within the caller's access level. Pending uploads
+-- remain private because they have no published cultural_records row.
 
-drop policy if exists cultural_media_read_own_or_admin on storage.objects;
 drop policy if exists cultural_media_read_published_archive on storage.objects;
-drop policy if exists cultural_media_read_authorized on storage.objects;
-drop policy if exists cultural_media_read_authenticated on storage.objects;
-drop policy if exists cultural_media_read_public on storage.objects;
-
-create policy cultural_media_read_authenticated
-on storage.objects for select to authenticated
-using (
-  bucket_id = 'cultural-media'
-  and (
-    (storage.foldername(name))[1] = (select auth.uid())::text
-    or (select private.is_admin())
-    or exists (
-      select 1
-      from public.cultural_records as record
-      where record.media_path = storage.objects.name
-        and record.is_published = true
-        and record.review_status = 'approved'
-        and record.permission_confirmed = true
-        and record.access_level in ('public','community')
-    )
-  )
-);
-
-create policy cultural_media_read_public
-on storage.objects for select to anon
+create policy cultural_media_read_published_archive
+on storage.objects for select to anon, authenticated
 using (
   bucket_id = 'cultural-media'
   and exists (
@@ -37,6 +14,12 @@ using (
       and record.is_published = true
       and record.review_status = 'approved'
       and record.permission_confirmed = true
-      and record.access_level = 'public'
+      and (
+        record.access_level = 'public'
+        or (
+          record.access_level = 'community'
+          and (select auth.uid()) is not null
+        )
+      )
   )
 );
