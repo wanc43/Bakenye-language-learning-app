@@ -4,4 +4,8 @@
 -- matches the current production catalog without rewriting migration history.
 
 DROP POLICY IF EXISTS cultural_media_read_own_or_admin ON storage.objects;
+
+-- This historical partial index is absent from the current production catalog.
+-- Remove it only from the ephemeral replay database to match production state.
+DROP INDEX IF EXISTS public.cultural_records_source_submission_uidx;
 DROP POLICY IF EXISTS cultural_media_read_published_archive ON storage.objects;
