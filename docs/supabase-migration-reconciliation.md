@@ -184,13 +184,15 @@ These fixtures are test-environment prerequisites, not recovered production migr
   - 281 public constraints.
 - Supabase migration replay, Flutter Android MVP, and Flutter Windows Desktop workflows passed on PR head `4de53284b4fef2165703037809b3a6384b3767f8` on 2027-01-01.
 - No review submissions or unresolved inline review threads were present at the time of final review.
-- The catalog audit reports 43/43 public tables with RLS enabled, 99 public RLS policies, 29 storage policies, 34 public functions (10 SECURITY DEFINER), 36 public triggers, and 281 public constraints. The audit script emits catalog definitions and enforces selected invariants; these aggregate counts are recorded review results, not all independently asserted count constraints in the SQL script.
+- The existing catalog audit reports 43/43 public tables with RLS enabled, 99 public RLS policies, 29 storage policies, 34 public functions (10 SECURITY DEFINER), 36 public triggers, and 281 public constraints. The strengthened audit also rejects unvalidated application constraints and invalid/unready application indexes.
+- The production catalog fingerprint comparison is now part of CI; its result is pending a fresh run on the updated PR head.
 
 ## Final review notes and limitations
 
 - The two test-only fixtures are required to reproduce project-level prerequisites absent from the 101 recorded migration versions. They are injected only into the ephemeral CI migration directory and are not committed as production migrations.
 - `public.admin_media_assets` was provisioned outside the recorded migration history. Its test fixture is reconstructed from the live catalog; the original DDL was not recovered. Treat this as a documented limitation, not as a recovered migration.
-- The catalog audit checks migration counts, selected baseline objects, core learning objects, storage-policy count and selected policy/function/trigger invariants, then prints catalog definitions. It is not a complete automated semantic diff of every production policy/function/trigger definition.
+- The new catalog fingerprint is a strict regression comparison against a read-only production catalog snapshot. It covers public/private relations and their columns, constraints and indexes; public/private/storage RLS policies; public/private function definitions, security mode, settings and ACLs; non-internal triggers in public/private/storage; the project `ensure_rls` event trigger; and the admin-media bucket configuration.
+- The fingerprint does not compare every PostgreSQL object class (for example, all extension-owned objects, roles, grants on every relation, or data contents). It complements—not replaces—the targeted invariant audit. The snapshot must be deliberately refreshed and reviewed whenever an approved production schema change is made.
 - All three CI checks passed on the reviewed head, but any subsequent push requires fresh CI validation before merge.
 
 ## Merge gate
