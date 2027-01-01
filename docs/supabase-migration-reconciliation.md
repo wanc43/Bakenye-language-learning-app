@@ -159,15 +159,33 @@ The source column records the retained branch and original filename for Git-reco
 | 20261227132335 | `voice_note_message_notifications_and_immutability` | `feature/voice-notes/20261227132500_voice_note_message_notifications_and_immutability.sql` |
 | 20261229145020 | `music_publication_notifications` | `main/20261229145020_music_publication_notifications.sql` |
 
-## Out-of-history prerequisite
+## Test-only production baseline fixtures
 
-`public.admin_media_assets` exists in production but has no corresponding row in `supabase_migrations.schema_migrations`. The original creation SQL was not found in the merged Media Manager PR #32 or its retained branch. The test-only bootstrap captures the pre-`media_record_linking` columns, constraints, RLS policies, and index from the production catalog. Later recorded migrations still add the record-linking fields, constraints, validation function, and trigger. This makes the replay test representative without pretending that an original migration file was recovered or changing production.
+The 101 recorded migrations depend on project-level objects that were configured outside the recorded migration history. The clean replay workflow adds two temporary SQL files to the local migration directory only; neither file is committed as a production migration or applied to the hosted project.
+
+1. `20261221175248_test_only_project_rls_event_trigger` reproduces the production `public.rls_auto_enable()` function and `ensure_rls` event trigger. The second recorded migration revokes grants on this pre-existing function, so it must exist before the recorded sequence starts.
+2. `20261225162414_test_only_admin_media_assets` reproduces the pre-existing `public.admin_media_assets` table, its initial RLS policies/indexes, the private `admin-media` bucket and four admin-media storage policies. It also removes two obsolete cultural-media storage policies created by historical migrations but absent from the current production catalog. The later recorded media-linking migration still adds `target_record_type`, its constraints, validation function and trigger.
+
+These fixtures are test-environment prerequisites, not recovered production migrations. The isolated database therefore records 103 applied entries (101 production migrations plus two test-only baselines), while the production migration history remains 101 versions.
+
+## Final validation results
+
+- Production migration history: 101 rows and 101 unique versions.
+- Inventory check: passed; 101 SQL files, 101 unique prefixes, no missing, unexpected or duplicate versions.
+- Source reconciliation: 75 retained Git sources match applied SQL after SQL-comment and whitespace normalization; 26 files (the two missing sources plus 24 mismatched Git copies) were restored from the exact statements recorded in `supabase_migrations.schema_migrations`.
+- Clean replay: passed; all 101 production migrations applied successfully after the two isolated test-only prerequisites.
+- Catalog audit: passed.
+  - 43 public tables; all 43 have RLS enabled.
+  - 99 public RLS policies.
+  - 29 storage policies; names match the production catalog exactly.
+  - 34 public functions, including 10 SECURITY DEFINER functions; none is missing a configured `search_path`.
+  - 36 public triggers.
+  - 281 public constraints.
+- Android and Windows CI for the latest PR commit remain the final outstanding checks.
 
 ## Next safe steps
 
-1. Verify the full 101-file migration inventory against production and check version uniqueness.
-2. Replay all 101 recorded migrations after the two isolated test-only prerequisites.
-3. Verify schema objects, RLS policies, functions, triggers, storage policies, and seed data against production.
-4. Only after the clean replay succeeds, reconcile any remaining CLI metadata and resume feature migrations.
-
+1. Wait for Android and Windows CI to finish on the final PR commit.
+2. Review the completed migration inventory, test-only baseline fixtures and catalog audit.
+3. Keep PR #70 draft and unmerged until those checks are green and the final review is complete.
 No production database changes were made during this reconciliation.
