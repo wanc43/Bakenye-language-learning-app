@@ -3,14 +3,14 @@
 **Production project:** `mmkucjtoulveeowyiccv`  
 **Audit snapshot:** 2027-01-01  
 **Production migration records:** 101  
-**Restored canonical SQL files:** 99  
+**Restored canonical SQL files:** 100  
 **Unresolved source files:** 1
 
 ## Status
 
 This branch restores 100 migration SQL sources under filenames whose 14-digit prefixes match the versions recorded by the production Supabase migration history. Existing SQL blobs were reused from retained Git branches; the SQL bodies were not rewritten.
 
-Five local files whose prefixes did not match the production history were removed and replaced with correctly versioned filenames. The resulting `supabase/migrations` directory has 99 files, 99 unique version prefixes, no unexpected versions, and no duplicate prefixes.
+Five local files whose prefixes did not match the production history were removed and replaced with correctly versioned filenames. The resulting `supabase/migrations` directory has 100 files, 100 unique version prefixes, no unexpected versions, and no duplicate prefixes.
 
 **This is not yet a complete reproducible migration history. Do not run `supabase db push`, `supabase migration repair`, or a production schema change based on this branch.** A clean-database replay must wait until the two missing source files are recovered and the full sequence is tested in an isolated database.
 
