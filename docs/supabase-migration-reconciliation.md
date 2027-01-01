@@ -14,7 +14,7 @@ This branch contains all 101 production migration SQL files. The 75 sources reta
 
 Five local files whose prefixes did not match the production history were removed and replaced with correctly versioned filenames. The expected inventory is 101 files, 101 unique version prefixes, with no missing production versions, unexpected versions, or duplicate prefixes. The source inventory is reconciled against all 101 production migration records.
 
-**This is not yet a complete reproducible migration history. Do not run `supabase db push`, `supabase migration repair`, or a production schema change based on this branch.** A clean-database replay and schema-object audit are now the remaining validation gates. Do not run `supabase db push`, `supabase migration repair`, or a production schema change based on this branch.
+**The 101 recorded migration SQL sources are reconciled, but the original DDL for `public.admin_media_assets` is not present in the production migration history or retained PR #32.** The table was provisioned outside those 101 records. For isolated replay only, `supabase/tests/bootstrap_admin_media_assets.sql` recreates its pre-linking structure from the live catalog; the workflow inserts it as a clearly named test-only prerequisite after the foundation migration. This is a catalog-derived test baseline, not a recovered original migration and not a production migration. The clean replay and schema-object audit remain required. Do not run `supabase db push`, `supabase migration repair`, or a production schema change based on this branch.
 
 ## Migrations restored from production history
 
@@ -159,12 +159,15 @@ The source column records the retained branch and original filename for Git-reco
 | 20261227132335 | `voice_note_message_notifications_and_immutability` | `feature/voice-notes/20261227132500_voice_note_message_notifications_and_immutability.sql` |
 | 20261229145020 | `music_publication_notifications` | `main/20261229145020_music_publication_notifications.sql` |
 
+## Out-of-history prerequisite
+
+`public.admin_media_assets` exists in production but has no corresponding row in `supabase_migrations.schema_migrations`. The original creation SQL was not found in the merged Media Manager PR #32 or its retained branch. The test-only bootstrap captures the pre-`media_record_linking` columns, constraints, RLS policies, and index from the production catalog. Later recorded migrations still add the record-linking fields, constraints, validation function, and trigger. This makes the replay test representative without pretending that an original migration file was recovered or changing production.
+
 ## Next safe steps
 
 1. Verify the full 101-file migration inventory against production and check version uniqueness.
-2. Compare all 101 SQL sources against the production migration sequence and inspect any historical manual SQL deployments.
-3. Replay the full sequence against a disposable clean Postgres/Supabase environment.
-4. Verify schema objects, RLS policies, functions, triggers, storage policies, and seed data against production.
-5. Only after the clean replay succeeds, reconcile any remaining CLI metadata and resume feature migrations.
+2. Replay all 101 recorded migrations after the two isolated test-only prerequisites.
+3. Verify schema objects, RLS policies, functions, triggers, storage policies, and seed data against production.
+4. Only after the clean replay succeeds, reconcile any remaining CLI metadata and resume feature migrations.
 
 No production database changes were made during this reconciliation.
