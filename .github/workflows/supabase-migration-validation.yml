@@ -1,0 +1,85 @@
+name: Supabase Migration Replay
+# Keep the post-replay storage-policy reconciliation before the catalog audit.
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - 'docs/supabase-migration-reconciliation.md'
+      - 'scripts/verify_migration_inventory.py'
+      - 'scripts/verify_catalog_fingerprint.py'
+      - 'supabase/tests/production_catalog_fingerprint.*'
+      - '.github/workflows/supabase-migration-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-migration-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clean-database-replay:
+    name: Replay 101 production migrations plus 2 test-only baselines and audit schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify all production migration versions
+        run: python scripts/verify_migration_inventory.py
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+
+      - name: Initialize isolated local Supabase configuration
+        run: supabase init
+
+      - name: Add production project baseline prerequisite for the isolated test only
+        run: cp supabase/tests/bootstrap_project_rls_event_trigger.sql supabase/migrations/20261221175248_test_only_project_rls_event_trigger.sql
+
+      - name: Add out-of-history admin media table baseline for the isolated test only
+        run: cp supabase/tests/bootstrap_admin_media_assets.sql supabase/migrations/20261221175250_test_only_admin_media_assets.sql
+
+      - name: Start clean local Supabase stack and replay all migrations
+        run: supabase start -x studio,imgproxy,inbucket,vector,supavisor
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Reconcile storage policies removed manually from production
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file supabase/tests/reconcile_production_storage_policies.sql
+
+      - name: Compare replayed catalog with captured production fingerprint
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: python scripts/verify_catalog_fingerprint.py
+
+      - name: Audit schema, RLS policies, functions, triggers and constraints
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --no-psqlrc --set ON_ERROR_STOP=1 \
+            --file supabase/tests/migration_catalog_audit.sql
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
