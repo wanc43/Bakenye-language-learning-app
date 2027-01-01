@@ -86,9 +86,6 @@ void main() {
     expect(find.text('Online now'), findsOneWidget);
   });
 
-}
-
-
   test('safety report reasons retain safeguarding categories', () {
     expect(memberSafetyReportReasons, contains('self_harm'));
     expect(memberSafetyReportReasons, contains('underage_safety'));
@@ -141,3 +138,6 @@ void main() {
     expect(socialNotificationDestinationForType('news_published'), 5);
     expect(socialNotificationDestinationForType('music_published'), 6);
   });
+
+}
+
